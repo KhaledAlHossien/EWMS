@@ -30,8 +30,8 @@ namespace Application.Features.CentralStudies.Requests.Commands.Create
             entity.MainBeneficiary = beneficiary.Name;
             entity.EntityCode = beneficiary.Code;
             StudyRequestSupport.Normalize(entity);
-            if (await _service.NumberExistsAsync(entity.RequestNumber))
-                throw new InvalidOperationException($"رقم طلب الدراسة «{entity.RequestNumber}» مستخدم في طلب آخر — تحقق من الرقم الوارد من الديوان المركزي");
+            if (!entity.IsVerbal && await _service.NumberExistsAsync(entity.RequestNumber))
+                throw new InvalidOperationException(string.Format(StudyRequestSupport.DuplicateNumber, entity.RequestNumber));
             entity.StudyBranchId = studyBranch.Id;
             entity.BranchId = studyBranch.BranchId;
             entity.CreatedByUserId = viewer.Id;
@@ -40,7 +40,8 @@ namespace Application.Features.CentralStudies.Requests.Commands.Create
 
             await _service.AddAsync(entity);
             await _kit.LogAsync(entity.Id, StudyEntityType.Request, entity.Id, StudyLogAction.Created,
-                $"سجّل طلب تجهيز الدراسة {entity.RequestNumber}", $"{entity.MainBeneficiary} — فرع الدراسة: {studyBranch.Name}");
+                entity.IsVerbal ? "سجّل طلب تجهيز دراسة شفهياً (بانتظار رقمه الرسمي)" : $"سجّل طلب تجهيز الدراسة {entity.RequestNumber}",
+                $"{entity.MainBeneficiary} — فرع الدراسة: {studyBranch.Name}");
             return await _support.DetailAsync(entity.Id, viewer);
         }
     }

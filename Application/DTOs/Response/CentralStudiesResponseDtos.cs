@@ -174,6 +174,8 @@ namespace Application.DTOs.Response
     {
         public int Id { get; set; }
         public string RequestNumber { get; set; } = string.Empty;
+        /// <summary>طلب شفهي: RequestNumber = XXX إلى أن يُسجَّل الرقم الرسمي (CanSetOfficialNumber)</summary>
+        public bool IsVerbal { get; set; }
         public DateTime RequestDate { get; set; }
         public int Urgency { get; set; }
         public string UrgencyName { get; set; } = string.Empty;
@@ -212,6 +214,8 @@ namespace Application.DTOs.Response
         public bool CanCreateAssignment { get; set; }
         /// <summary>يمكن إحالته إلى فرعه الآن (طلب لفرع جغرافي، معتمد وبلا مشروع)</summary>
         public bool CanCreateRegionalProject { get; set; }
+        /// <summary>طلب شفهي غير ملغى ولدى المستخدم EditStudyRequest: يسجّل رقمه الرسمي (PUT StudyRequests/OfficialNumber/{id})</summary>
+        public bool CanSetOfficialNumber { get; set; }
     }
 
     public class StudyAssignmentDto : StudyDocumentDtoBase

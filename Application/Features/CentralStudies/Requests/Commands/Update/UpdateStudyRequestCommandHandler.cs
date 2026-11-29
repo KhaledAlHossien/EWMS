@@ -24,8 +24,8 @@ namespace Application.Features.CentralStudies.Requests.Commands.Update
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureEditable(entity.Status);
             await _support.EnsureSiteAsync(request.Dto.SiteId);
-            if (await _service.NumberExistsAsync(request.Dto.RequestNumber.Trim(), entity.Id))
-                throw new InvalidOperationException($"رقم طلب الدراسة «{request.Dto.RequestNumber.Trim()}» مستخدم في طلب آخر — تحقق من الرقم الوارد من الديوان المركزي");
+            if (!request.Dto.IsVerbal && await _service.NumberExistsAsync(request.Dto.RequestNumber.Trim(), entity.Id))
+                throw new InvalidOperationException(string.Format(StudyRequestSupport.DuplicateNumber, request.Dto.RequestNumber.Trim()));
 
             var beneficiary = await _support.BeneficiaryAsync(request.Dto.MainBeneficiaryId, entity);
             // فرع الدراسة يتغير في المسودة (لا مستند بعدها بعد)، ومعه فرع الطلب في النظام
