@@ -38,7 +38,8 @@ namespace Application.Features.CentralStudies.StartOrders.Commands.Create
                 throw new InvalidOperationException("يتطلب أمر البدء معاملة ديوان معتمدة بقرار موافقة مركزي");
             if (await _service.ExistsForResponseAsync(response.Id))
                 throw new InvalidOperationException("للرد أمر بدء مسبقاً — أمر واحد لكل رد");
-            await _support.ValidateAsync(request.Dto, branchId);
+            StudyRules.EnsureRegionalFollower(viewer, response.Assignment);
+            await _support.ValidateAsync(request.Dto, response.Assignment);
 
             var entity = new StudyStartOrder
             {

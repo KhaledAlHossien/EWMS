@@ -192,9 +192,9 @@
             new("DeleteStudyRequest", "حذف طلب تجهيز دراسة ما زال مسودة (في فرعه)"),
 
             new("ViewStudyAssignments",  "عرض التكليفات الداخلية IPA (تكليفات طلبات فرعه)"),
-            new("CreateStudyAssignment", "إصدار تكليف داخلي IPA لطلب معتمد في فرعه"),
-            new("EditStudyAssignment",   "تعديل تكليف داخلي وإرساله للاعتماد (المسودة أو المرفوض، في فرعه)"),
-            new("DeleteStudyAssignment", "حذف تكليف داخلي ما زال مسودة (في فرعه)"),
+            new("CreateStudyAssignment", "إصدار تكليف داخلي IPA لطلب معتمد في فرعه (تكليف دراسة الفرع الجغرافي لموظفي التنسيق والارتباط، وهو قسمه المتابع)"),
+            new("EditStudyAssignment",   "تعديل تكليف داخلي وإرساله للاعتماد (المسودة أو المرفوض، في فرعه؛ تكليف الفرع الجغرافي لموظفي قسمه المتابع)"),
+            new("DeleteStudyAssignment", "حذف تكليف داخلي ما زال مسودة (في فرعه؛ تكليف الفرع الجغرافي لموظفي قسمه المتابع)"),
 
             new("ViewStudyResponses",  "عرض إشعارات الرد على التكليف (ردود فرعه)"),
             new("CreateStudyResponse", "كتابة جزء القسم المتابع من إشعار الرد على تكليف معتمد (لموظفي القسم المتابع للتكليف)"),
@@ -209,9 +209,9 @@
             new("HandleStudyDiwanRejection",   "استلام معاملة الديوان المرفوضة مركزياً وإحالتها: تعديل تخطيطي للرد أو تعديل فني يعيده إلى القسم المتابع مع السبب (في فرعه)"),
 
             new("ViewStudyStartOrders",  "عرض أوامر بدء الدراسة PIO (أوامر فرعه)"),
-            new("CreateStudyStartOrder", "إصدار أمر بدء دراسة PIO من معاملة ديوان معتمدة بقرار موافقة مركزي (في فرعه)"),
-            new("EditStudyStartOrder",   "تعديل أمر بدء الدراسة وإرساله للاعتماد (المسودة أو المرفوض، في فرعه)"),
-            new("DeleteStudyStartOrder", "حذف أمر بدء ما زال مسودة (في فرعه)"),
+            new("CreateStudyStartOrder", "إصدار أمر بدء دراسة PIO من معاملة ديوان معتمدة بقرار موافقة مركزي (في فرعه؛ أمر بدء الفرع الجغرافي لموظفي التنسيق والارتباط)"),
+            new("EditStudyStartOrder",   "تعديل أمر بدء الدراسة وإرساله للاعتماد (المسودة أو المرفوض، في فرعه؛ أمر بدء الفرع الجغرافي لموظفي التنسيق والارتباط)"),
+            new("DeleteStudyStartOrder", "حذف أمر بدء ما زال مسودة (في فرعه؛ أمر بدء الفرع الجغرافي لموظفي التنسيق والارتباط)"),
 
             new("CancelStudyDocuments", "إلغاء مستندات الدراسات ومشاريعها في فرعه مع ذكر السبب، وإعادة تفعيل المشاريع الملغاة ذات أمر بدء معتمد"),
 
@@ -229,8 +229,7 @@
             new("ViewFullStudyProject",      "رؤية مشاريع فرعه كاملة: كل المراحل والمهام والمخطط الزمني والفريق والمرفقات والتواقيع وسجل النشاط (بلاها يرى ما يخص قسمه ومكتبه فقط؛ ومدير المشروع يرى مشروعه كاملاً)"),
             new("ViewDepartmentStudyTasks",  "رؤية كل مهام قسمه في المشاريع: مراحل قسمه والمهام المسندة لقسمه أو مكاتبه أو موظفيه، وأعضاء فريق قسمه"),
             new("ViewOfficeStudyTasks",      "رؤية مهام مكتبه وموظفيه في المشاريع، وأعضاء فريق مكتبه"),
-            new("CreateStudyProject", "إنشاء مشروع من أمر بدء معتمد في فرعه"),
-            new("CreateRegionalStudyProject", "إحالة طلب دراسة معتمد لفرع جغرافي إلى فرعه: إنشاء مشروع التنسيق والمتابعة وتوليد كوده (طلبات فرعه)"),
+            new("CreateStudyProject", "إنشاء مشروع من أمر بدء معتمد في فرعه (مشروع الفرع الجغرافي لموظفي التنسيق والارتباط)"),
             new("EditStudyProject",   "تعديل بيانات مشروع وطلب اعتماد إنجازه (مشاريع فرعه)"),
             new("DeleteStudyProject", "حذف مشروع لا مهام ولا مخططات ولا مرفقات له (مشاريع فرعه)"),
             new("AddStudyProjectDepartment",    "إضافة قسم مشارك إلى مشروع (مشاريع فرعه)"),
@@ -315,7 +314,7 @@
                 "CreateStudyRequest", "EditStudyRequest", "ViewStudyRequests", "ViewStudyProjects"],
             // قائمة موظفي فرع الدراسة (بلا بيانات حساسة): لمن يختار مدير المشروع أو المهندسين أو أعضاء الفريق
             ["AnyStudyEmployeePick"] = ["CreateStudyResponse", "EditStudyResponse", "CreateStudyStartOrder", "EditStudyStartOrder",
-                "EditStudyProject", "AddStudyProjectMember", "CreateRegionalStudyProject"],
+                "EditStudyProject", "AddStudyProjectMember"],
             // رفع مرفق أو حذفه: بصلاحية تعديل صاحبه (يفحصها الـ handler)
             ["AnyStudyAttachmentWrite"] = ["EditStudyRequest", "EditStudyAssignment", "EditStudyResponse", "EditStudyDiwanTransaction", "EditStudyStartOrder",
                 "EditStudyProject", "EditStudyDrawing", "EditArchitecturalVersion"],

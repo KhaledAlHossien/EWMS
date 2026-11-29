@@ -34,7 +34,6 @@ namespace Application.Features.CentralStudies
         public const string ViewFullProject = "ViewFullStudyProject";
         public const string ViewDepartmentTasks = "ViewDepartmentStudyTasks";
         public const string ViewOfficeTasks = "ViewOfficeStudyTasks";
-        public const string CreateRegionalProject = "CreateRegionalStudyProject";
         public const string HandleDiwanRejection = "HandleStudyDiwanRejection";
         public const string SignAsBranchHead = "SignStudyAsBranchHead";
         public const string SignAsPlanning = "SignStudyAsPlanning";
@@ -249,12 +248,24 @@ namespace Application.Features.CentralStudies
         public static StudyTrack TrackOf(StudyRequest request) =>
             request.StudyBranch?.Track ?? throw new InvalidOperationException("فرع الدراسة غير محمَّل مع الطلب");
 
-        /// <summary>التكليف الداخلي وما بعده لطلبات المركزية فقط؛ طلب الفرع الجغرافي يُحال إلى فرعه</summary>
-        public static void EnsureFullTrack(StudyRequest request)
+        /// <summary>
+        /// دراسة فرع جغرافي (مسار التنسيق): السلسلة نفسها (تكليف ← رد ← ديوان ← أمر بدء ← مشروع)، لكن قسم الدراسات في الفرع
+        /// الجغرافي ليس في النظام، فيعبّئ مستنداته قسم التنسيق والارتباط نيابةً عنه (قرار المستخدم 2026-11-29).
+        /// </summary>
+        public static bool IsRegional(StudyRequest request) => TrackOf(request) == StudyTrack.Coordination;
+
+        public const string RegionalFollowerOnly = "مستندات دراسات الأفرع الجغرافية يعبّئها قسم التنسيق والارتباط نيابةً عن الفرع";
+
+        /// <summary>
+        /// مستندات دراسة الفرع الجغرافي بعد التكليف (التكليف نفسه، أمر البدء، المشروع) يعدّلها موظفو القسم المتابع للتكليف،
+        /// وهو قسم التنسيق والارتباط (يُفحص عند إنشاء التكليف). المركزية بلا هذا القيد؛ مدير النظام مستثنى.
+        /// </summary>
+        public static bool RegionalFollowerOk(Viewer viewer, StudyAssignment assignment) =>
+            !IsRegional(assignment.Request) || InDepartment(viewer, assignment.FollowingDepartmentId);
+
+        public static void EnsureRegionalFollower(Viewer viewer, StudyAssignment assignment)
         {
-            if (TrackOf(request) != StudyTrack.Full)
-                throw new InvalidOperationException(
-                    $"الطلب لفرع {request.StudyBranch.Name}: لا تكليف داخلي له — يُحال إلى الفرع ويتابعه التنسيق والارتباط");
+            if (!RegionalFollowerOk(viewer, assignment)) throw new UnauthorizedAccessException(RegionalFollowerOnly);
         }
 
         // ════════════════════ التواقيع ════════════════════

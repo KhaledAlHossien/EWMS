@@ -28,21 +28,38 @@ namespace Application.Features.CentralStudies.StartOrders
         {
             var dto = _kit.Mapper.Map<StudyStartOrderDto>(e);
             var inScope = StudyRules.InScope(viewer, e.Response.Assignment.Request.BranchId);
-            dto.CanEdit = inScope && viewer.Has("EditStudyStartOrder") && StudyRules.IsEditable(e.Status);
+            // أمر بدء دراسة الفرع الجغرافي ومشروعها لموظفي التنسيق والارتباط (القسم المتابع للتكليف)
+            var follower = StudyRules.RegionalFollowerOk(viewer, e.Response.Assignment);
+            dto.CanEdit = inScope && follower && viewer.Has("EditStudyStartOrder") && StudyRules.IsEditable(e.Status);
             dto.CanSubmit = dto.CanEdit;
-            dto.CanDelete = inScope && viewer.Has("DeleteStudyStartOrder") && e.Status == StudyDocumentStatus.Draft;
+            dto.CanDelete = inScope && follower && viewer.Has("DeleteStudyStartOrder") && e.Status == StudyDocumentStatus.Draft;
             dto.CanCancel = inScope && viewer.Has(StudyPermissions.CancelDocuments)
                             && e.Status is not (StudyDocumentStatus.Draft or StudyDocumentStatus.Cancelled)
                             && (e.Project == null || e.Project.Status == StudyProjectStatus.Cancelled);
-            dto.CanCreateProject = inScope && viewer.Has("CreateStudyProject") && e.Status == StudyDocumentStatus.Approved && e.Project == null;
+            dto.CanCreateProject = inScope && follower && viewer.Has("CreateStudyProject") && e.Status == StudyDocumentStatus.Approved && e.Project == null;
             return dto;
         }
 
-        public async Task ValidateAsync(StudyStartOrderFormDto dto, int branchId)
+        /// <summary>
+        /// القسم المختص ومدير المشروع والمهندسون من فرع الدراسة. أمر بدء دراسة الفرع الجغرافي (قرار المستخدم 2026-11-29) يصدره
+        /// التنسيق والارتباط: القسم المختص هو القسم المتابع للتكليف، والمدير رئيس قسم التنسيق والارتباط، والمهندسون اختياريون
+        /// (مهندسو الفرع الجغرافي ليسوا في النظام).
+        /// </summary>
+        public async Task ValidateAsync(StudyStartOrderFormDto dto, StudyAssignment assignment)
         {
+            var branchId = assignment.Request.BranchId;
             var department = await _departments.GetByIdAsync(dto.CompetentDepartmentId) ?? throw new KeyNotFoundException("القسم المختص غير موجود");
             if (department.BranchId != branchId)
                 throw new InvalidOperationException("القسم المختص يجب أن يكون من أقسام فرع الطلب");
+
+            if (StudyRules.IsRegional(assignment.Request))
+            {
+                if (dto.CompetentDepartmentId != assignment.FollowingDepartmentId)
+                    throw new InvalidOperationException("القسم المختص في أمر بدء دراسة الفرع الجغرافي هو قسم التنسيق والارتباط المتابع للتكليف");
+                if (!(await _kit.CoordinationHeadsAsync(branchId)).Any(u => u.Id == dto.ProjectManagerUserId))
+                    throw new InvalidOperationException(
+                        "مدير مشروع الفرع الجغرافي هو رئيس قسم التنسيق والارتباط: من يملك صلاحية «التوقيع بصفة التنسيق والارتباط» في فرع الدراسة");
+            }
 
             StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(dto.ProjectManagerUserId), branchId, "مدير المشروع");
 

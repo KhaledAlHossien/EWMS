@@ -39,13 +39,23 @@ public class StudyTrackTests
     }
 
     [Theory]
-    [InlineData(StudyTrack.Full, false)]
-    [InlineData(StudyTrack.Coordination, true)]
-    public void Only_central_requests_get_an_internal_assignment(StudyTrack track, bool throws)
+    [InlineData(StudyTrack.Full, 9, true)]           // المركزية بلا قيد القسم
+    [InlineData(StudyTrack.Coordination, 18, true)]  // موظف التنسيق والارتباط (القسم المتابع)
+    [InlineData(StudyTrack.Coordination, 9, false)]  // قسم آخر لا يعبّئ مستندات الفرع الجغرافي
+    public void Regional_documents_after_the_assignment_belong_to_its_following_department(StudyTrack track, int viewerDepartment, bool allowed)
     {
-        var request = new StudyRequest { StudyBranch = new StudyBranch { Name = "الوسطى", Code = 3, Track = track } };
-        if (throws) Assert.Throws<InvalidOperationException>(() => StudyRules.EnsureFullTrack(request));
-        else StudyRules.EnsureFullTrack(request);
+        var assignment = new StudyAssignment
+        {
+            FollowingDepartmentId = 18,
+            Request = new StudyRequest { StudyBranch = new StudyBranch { Name = "الوسطى", Code = 3, Track = track } }
+        };
+        var viewer = new Viewer(new User { BranchId = 1, DepartmentId = viewerDepartment, FullName = "u", Email = "u@example.invalid", PasswordHash = "x", RoleId = 1 },
+            new HashSet<string>());
+
+        Assert.Equal(track == StudyTrack.Coordination, StudyRules.IsRegional(assignment.Request));
+        Assert.Equal(allowed, StudyRules.RegionalFollowerOk(viewer, assignment));
+        if (allowed) StudyRules.EnsureRegionalFollower(viewer, assignment);
+        else Assert.Throws<UnauthorizedAccessException>(() => StudyRules.EnsureRegionalFollower(viewer, assignment));
     }
 
     [Theory]

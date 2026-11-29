@@ -12,6 +12,7 @@ namespace Infrastructure.Persistence.Repositories
 
         private IQueryable<StudyDiwanTransaction> WithDetails() => _context.StudyDiwanTransactions
             .Include(t => t.Response).ThenInclude(r => r.Assignment).ThenInclude(a => a.Request).ThenInclude(q => q.Branch)
+            .Include(t => t.Response).ThenInclude(r => r.Assignment).ThenInclude(a => a.Request).ThenInclude(q => q.StudyBranch)
             .Include(t => t.Response).ThenInclude(r => r.StartOrder)
             .Include(t => t.CreatedBy)
             .Include(t => t.Rounds).ThenInclude(r => r.ReferredBy)

@@ -21,7 +21,8 @@ namespace Application.Features.CentralStudies.Requests
             _lookups = lookups;
         }
 
-        public StudyRequestDto ToDto(StudyRequest entity, Viewer viewer)
+        /// <summary>coordinationStaff: المستخدم من موظفي التنسيق والارتباط (StudyKit.IsCoordinationStaffAsync) — يصدر تكليف دراسة الفرع الجغرافي</summary>
+        public StudyRequestDto ToDto(StudyRequest entity, Viewer viewer, bool coordinationStaff)
         {
             var dto = _kit.Mapper.Map<StudyRequestDto>(entity);
             var inScope = StudyRules.InScope(viewer, entity.BranchId);
@@ -32,12 +33,12 @@ namespace Application.Features.CentralStudies.Requests
                             && entity.Status != StudyDocumentStatus.Cancelled && entity.Status != StudyDocumentStatus.Draft
                             && (entity.Assignment == null || entity.Assignment.Status == StudyDocumentStatus.Cancelled)
                             && (entity.Project == null || entity.Project.Status == StudyProjectStatus.Cancelled);
-            // الخطوة التالية بحسب مسار فرع الدراسة: تكليف داخلي للمركزية، أو إحالة إلى الفرع الجغرافي
-            var track = StudyRules.TrackOf(entity);
+            // الخطوة التالية في المسارين التكليف الداخلي؛ تكليف دراسة الفرع الجغرافي يصدره موظفو التنسيق والارتباط.
+            // مشروع فرع جغرافي قديم أُنشئ بالإحالة المباشرة (بلا تكليف) يمنع تكليفاً جديداً ما دام قائماً.
             var approved = inScope && entity.Status == StudyDocumentStatus.Approved;
-            dto.CanCreateAssignment = approved && track == StudyTrack.Full && viewer.Has("CreateStudyAssignment") && entity.Assignment == null;
-            dto.CanCreateRegionalProject = approved && track == StudyTrack.Coordination && viewer.Has(StudyPermissions.CreateRegionalProject)
-                                           && entity.Project == null;
+            dto.CanCreateAssignment = approved && viewer.Has("CreateStudyAssignment") && entity.Assignment == null
+                                      && (entity.Project == null || entity.Project.Status == StudyProjectStatus.Cancelled)
+                                      && (!StudyRules.IsRegional(entity) || coordinationStaff);
             // الرقم الرسمي لطلب شفهي يُسجَّل في أي وقت ما لم يُلغَ الطلب (في المسودة يكفي التعديل العادي أيضاً)
             dto.CanSetOfficialNumber = inScope && viewer.Has("EditStudyRequest") && entity.IsVerbal
                                        && entity.Status != StudyDocumentStatus.Cancelled;
@@ -112,7 +113,7 @@ namespace Application.Features.CentralStudies.Requests
         public async Task<StudyRequestDto> DetailAsync(int id, Viewer viewer)
         {
             var entity = await LoadAsync(id, viewer);
-            var dto = ToDto(entity, viewer);
+            var dto = ToDto(entity, viewer, await _kit.IsCoordinationStaffAsync());
             dto.Chain = await _kit.ChainAsync(entity.Id);
             await _kit.AddWhoIsNextAsync(dto, StudyEntityType.Request, entity.Id);
             return dto;

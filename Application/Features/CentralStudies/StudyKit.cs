@@ -237,19 +237,23 @@ namespace Application.Features.CentralStudies
         }
 
         /// <summary>المستند التالي بعد مستند معتمد: صلاحية من يصدره وحدّه، وبيانات الطلب لنص الإشعار</summary>
+        /// <summary>DepartmentIds: عدة أقسام (أقسام التنسيق والارتباط لتكليف دراسة الفرع الجغرافي) بدل قسم واحد</summary>
         private sealed record NextStepTarget(string Permission, string NextName, int BranchId, int? DepartmentId, StudyRequest Request, string Number,
-            string? NotificationTitle = null);
+            string? NotificationTitle = null, IReadOnlyCollection<int>? DepartmentIds = null);
 
+        /// <summary>
+        /// المستند التالي بعد مستند معتمد. دراسة الفرع الجغرافي تسير بالسلسلة نفسها، لكن من يصدر التكليف وأمر البدء والمشروع
+        /// موظفو التنسيق والارتباط (قسم التكليف المتابع)، لا حاملو الصلاحية في الفرع كله.
+        /// </summary>
         private async Task<NextStepTarget?> NextStepOfAsync(StudyEntityType approvedType, int docId)
         {
             switch (approvedType)
             {
                 case StudyEntityType.Request:
-                    // طلب المركزية ← التكليف الداخلي، وطلب الفرع الجغرافي ← الإحالة إلى فرعه (مشروع التنسيق)
                     var request = await _requests.GetByIdAsync(docId) ?? throw new KeyNotFoundException("الطلب غير موجود");
-                    return StudyRules.TrackOf(request) == StudyTrack.Coordination
-                        ? new(StudyPermissions.CreateRegionalProject, $"الإحالة إلى فرع {request.StudyBranch.Name}", request.BranchId, null,
-                            request, request.RequestNumber)
+                    return StudyRules.IsRegional(request)
+                        ? new("CreateStudyAssignment", $"التكليف الداخلي لفرع {request.StudyBranch.Name}", request.BranchId, null,
+                            request, request.RequestNumber, DepartmentIds: await CoordinationDepartmentsAsync(request.BranchId))
                         : new("CreateStudyAssignment", "التكليف الداخلي", request.BranchId, null, request, request.RequestNumber);
                 case StudyEntityType.Assignment:
                     var assignment = await _assignments.GetByIdAsync(docId) ?? throw new KeyNotFoundException("التكليف غير موجود");
@@ -273,21 +277,34 @@ namespace Application.Features.CentralStudies
                     if (diwan.Stage != StudyDiwanStage.CentralApproved || diwan.CentralDecision != StudyDiwanDecision.Approved
                         || diwan.Response.Recommendation == StudyRecommendation.NotAvailable || diwan.Response.StartOrder != null)
                         return null;
-                    return new("CreateStudyStartOrder", "أمر البدء", diwan.Response.Assignment.Request.BranchId, null,
-                        diwan.Response.Assignment.Request, diwan.TransactionNumber);
+                    return new("CreateStudyStartOrder", "أمر البدء", diwan.Response.Assignment.Request.BranchId,
+                        RegionalFollowerDepartment(diwan.Response.Assignment), diwan.Response.Assignment.Request, diwan.TransactionNumber);
                 case StudyEntityType.StartOrder:
                     var order = await _startOrders.GetByIdAsync(docId) ?? throw new KeyNotFoundException("أمر البدء غير موجود");
-                    return new("CreateStudyProject", "مشروع الدراسة", order.Response.Assignment.Request.BranchId, null,
-                        order.Response.Assignment.Request, order.OrderNumber);
+                    return new("CreateStudyProject", "مشروع الدراسة", order.Response.Assignment.Request.BranchId,
+                        RegionalFollowerDepartment(order.Response.Assignment), order.Response.Assignment.Request, order.OrderNumber);
                 default:
                     return null;
             }
         }
 
-        private Task<List<User>> IssuersOfAsync(NextStepTarget t) =>
-            t.DepartmentId is int dept
-                ? _permissions.GetUsersWithPermissionAsync(t.Permission, departmentId: dept)
-                : _permissions.GetUsersWithPermissionAsync(t.Permission, branchId: t.BranchId);
+        /// <summary>قسم التكليف المتابع (التنسيق والارتباط) لدراسة فرع جغرافي، وإلا لا قسم (الفرع كله كالمركزية)</summary>
+        private static int? RegionalFollowerDepartment(StudyAssignment assignment) =>
+            StudyRules.IsRegional(assignment.Request) ? assignment.FollowingDepartmentId : null;
+
+        private async Task<List<User>> IssuersOfAsync(NextStepTarget t)
+        {
+            if (t.DepartmentIds is { } departments)
+            {
+                var holders = new List<User>();
+                foreach (var department in departments)
+                    holders.AddRange(await _permissions.GetUsersWithPermissionAsync(t.Permission, departmentId: department));
+                return holders.GroupBy(u => u.Id).Select(g => g.First()).ToList();
+            }
+            return t.DepartmentId is int dept
+                ? await _permissions.GetUsersWithPermissionAsync(t.Permission, departmentId: dept)
+                : await _permissions.GetUsersWithPermissionAsync(t.Permission, branchId: t.BranchId);
+        }
 
         /// <summary>حاملو صلاحية في قسم واحد (مثل موظفي القسم المتابع الذين يعدّلون الرد)</summary>
         public Task<List<User>> DepartmentHoldersAsync(string permission, int departmentId) =>
@@ -301,6 +318,26 @@ namespace Application.Features.CentralStudies
             (await _permissions.GetUsersWithPermissionAsync(StudyRules.SignPermission(StudySignerRole.Coordination), branchId: branchId))
                 .Where(u => u.DepartmentId != null && !OrganizationRole.IsSystemAdmin(u))
                 .GroupBy(u => u.Id).Select(g => g.First()).OrderBy(u => u.FullName).ToList();
+
+        /// <summary>أقسام التنسيق والارتباط في فرع الدراسة = أقسام رؤسائه (المتابع لدراسات الأفرع الجغرافية)</summary>
+        public async Task<HashSet<int>> CoordinationDepartmentsAsync(int branchId) =>
+            (await CoordinationHeadsAsync(branchId)).Select(u => u.DepartmentId!.Value).ToHashSet();
+
+        private bool? _coordinationStaff;
+
+        /// <summary>
+        /// المستخدم الحالي من موظفي التنسيق والارتباط في فرعه (مدير النظام نعم دائماً) — لأعلام قوائم دراسات الأفرع الجغرافية
+        /// قبل وجود التكليف، مثل «يصدر التكليف». مخزّن للطلب الواحد.
+        /// </summary>
+        public async Task<bool> IsCoordinationStaffAsync()
+        {
+            if (_coordinationStaff is bool known) return known;
+            var viewer = await ViewerAsync();
+            _coordinationStaff = viewer.IsSuperAdmin
+                || (viewer.User.DepartmentId is int department && viewer.User.BranchId is int branch
+                    && (await CoordinationDepartmentsAsync(branch)).Contains(department));
+            return _coordinationStaff.Value;
+        }
 
         /// <summary>
         /// انتقال في معاملة الديوان: لحاملي صلاحية صاحب الخطوة التالية ضمن حدّها (القسم إن حُدد، وإلا فرع الدراسة)،
@@ -415,9 +452,9 @@ namespace Application.Features.CentralStudies
             var cancelled = (int)StudyDocumentStatus.Cancelled;
             return type switch
             {
-                StudyEntityType.Request => c.Track == (int)StudyTrack.Coordination
-                    ? c.ProjectId == null || c.ProjectStatus == (int)StudyProjectStatus.Cancelled
-                    : c.AssignmentId == null || c.AssignmentStatus == cancelled,
+                // المساران بالتكليف بعد الطلب؛ مشروع فرع جغرافي قديم أُنشئ بالإحالة المباشرة (قبل 2026-11-29) بلا تكليف يُعدّ تالياً
+                StudyEntityType.Request => (c.AssignmentId == null || c.AssignmentStatus == cancelled)
+                                           && (c.ProjectId == null || c.ProjectStatus == (int)StudyProjectStatus.Cancelled),
                 StudyEntityType.Assignment => c.ResponseId == null || c.ResponseStatus == cancelled,
                 StudyEntityType.Response => c.DiwanId == null || c.DiwanStage == (int)StudyDiwanStage.ReadyToResend,
                 StudyEntityType.DiwanTransaction => c.StartOrderId == null || c.StartOrderStatus == cancelled,

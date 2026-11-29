@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using Application.Features.CentralStudies;
+using Application.Features.CentralStudies.Assignments;
 using Application.Features.CentralStudies.Projects;
 using Application.Helper.Profiles;
 using Application.Interfaces;
 using AutoMapper;
 using Domain.Entities;
+using Domain.Entities.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
 using Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Http;
@@ -81,6 +83,43 @@ public sealed class StudyRegionalManagerTests : IDisposable
             await Support(Admin).CoordinationManagerAsync(6, null, await Viewer(Admin)));
         Assert.Contains("التوقيع بصفة التنسيق والارتباط", empty.Message);
     }
+
+    [Fact]
+    public async Task A_regional_assignment_follows_the_coordination_department_and_is_issued_by_its_staff()
+    {
+        _db.Departments.Add(new Department { Id = 20, BranchId = 5, Name = "قسم المتابعة" });
+        AddUser(27, 5, 20, false, "موظف قسم آخر");
+        await _db.SaveChangesAsync();
+        var regional = new StudyRequest { BranchId = 5, StudyBranch = new StudyBranch { Name = "الوسطى", Code = 3, Track = StudyTrack.Coordination } };
+        var central = new StudyRequest { BranchId = 5, StudyBranch = new StudyBranch { Name = "المركزية", Code = 0, Track = StudyTrack.Full } };
+
+        await Assignments(Employee).EnsureRegionalFollowingAsync(regional, 18, await Viewer(Employee));   // موظف التنسيق والارتباط
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await Assignments(Employee).EnsureRegionalFollowingAsync(regional, 20, await Viewer(Employee)));   // القسم المتابع غير التنسيق
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
+            await Assignments(27).EnsureRegionalFollowingAsync(regional, 18, await Viewer(27)));             // يصدره موظفو التنسيق فقط
+        await Assignments(Admin).EnsureRegionalFollowingAsync(regional, 18, await Viewer(Admin));         // مدير النظام مستثنى
+        await Assignments(27).EnsureRegionalFollowingAsync(central, 20, await Viewer(27));                // المركزية بلا قيد
+
+        var noHeads = new StudyRequest { BranchId = 6, StudyBranch = regional.StudyBranch };
+        _db.Users.Single(u => u.Id == OtherBranchHead).IsActive = false;
+        await _db.SaveChangesAsync();
+        var none = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await Assignments(Admin).EnsureRegionalFollowingAsync(noHeads, 19, await Viewer(Admin)));
+        Assert.Contains("التوقيع بصفة التنسيق والارتباط", none.Message);
+    }
+
+    [Fact]
+    public async Task Coordination_staff_are_the_members_of_a_coordination_head_department()
+    {
+        Assert.True(await Kit(Employee).IsCoordinationStaffAsync());
+        Assert.True(await Kit(Head).IsCoordinationStaffAsync());
+        Assert.True(await Kit(Admin).IsCoordinationStaffAsync());
+        Assert.False(await Kit(HeadWithoutDepartment).IsCoordinationStaffAsync());
+        Assert.Equal([18], await Kit(Admin).CoordinationDepartmentsAsync(5));
+    }
+
+    private StudyAssignmentSupport Assignments(int user) => new(new StudyAssignmentService(_db), new DepartmentService(_db), Kit(user));
 
     private StudyProjectSupport Support(int user) => new(new StudyProjectService(_db), new StudyStageService(_db), Kit(user));
 
