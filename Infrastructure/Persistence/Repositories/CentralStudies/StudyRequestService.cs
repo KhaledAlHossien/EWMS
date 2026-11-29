@@ -66,7 +66,11 @@ namespace Infrastructure.Persistence.Repositories
         }
 
         public async Task<bool> NumberExistsAsync(string number, int? excludeRequestId = null) =>
-            await _context.StudyRequests.AnyAsync(r => r.RequestNumber == number && r.Id != excludeRequestId);
+            await _context.StudyRequests.AnyAsync(r => !r.IsVerbal && r.RequestNumber == number && r.Id != excludeRequestId);
+
+        public async Task<bool> ProjectCodeUsedElsewhereAsync(string code, int requestId) =>
+            await _context.StudyAssignments.AnyAsync(a => a.ProjectCode == code && a.RequestId != requestId)
+            || await _context.StudyProjects.AnyAsync(p => p.Code == code && p.RequestId != requestId);
 
         public async Task<StudyRequest> AddAsync(StudyRequest request)
         {

@@ -95,7 +95,8 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.MainBeneficiaryEntity).WithMany().HasForeignKey(x => x.MainBeneficiaryId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
 
-                e.HasIndex(x => x.RequestNumber).IsUnique();
+                // الطلبات الشفهية تشترك في الرقم المؤقت XXX، فالتفرّد للأرقام الرسمية فقط
+                e.HasIndex(x => x.RequestNumber).IsUnique().HasFilter("[IsVerbal] = 0");
                 e.HasIndex(x => new { x.BranchId, x.Status, x.CreatedAt });
                 e.HasIndex(x => x.MainBeneficiary);
             });

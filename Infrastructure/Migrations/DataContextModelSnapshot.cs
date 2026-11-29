@@ -1949,6 +1949,9 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(4)
                         .HasColumnType("nvarchar(4)");
 
+                    b.Property<bool>("IsVerbal")
+                        .HasColumnType("bit");
+
                     b.Property<string>("MainBeneficiary")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -2017,7 +2020,8 @@ namespace Infrastructure.Migrations
                     b.HasIndex("MainBeneficiaryId");
 
                     b.HasIndex("RequestNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsVerbal] = 0");
 
                     b.HasIndex("SiteId");
 

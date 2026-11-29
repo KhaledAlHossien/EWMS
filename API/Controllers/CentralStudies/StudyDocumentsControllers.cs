@@ -21,6 +21,7 @@ using Application.Features.CentralStudies.DiwanTransactions.Queries.Search;
 using Application.Features.CentralStudies.Requests.Commands.Cancel;
 using Application.Features.CentralStudies.Requests.Commands.Create;
 using Application.Features.CentralStudies.Requests.Commands.Delete;
+using Application.Features.CentralStudies.Requests.Commands.SetOfficialNumber;
 using Application.Features.CentralStudies.Requests.Commands.Submit;
 using Application.Features.CentralStudies.Requests.Commands.Update;
 using Application.Features.CentralStudies.Requests.Queries.GetById;
@@ -91,6 +92,12 @@ namespace API.Controllers
         [HttpPut("Submit/{id}")]
         [Authorize(Policy = "EditStudyRequest")]
         public async Task<ActionResult<StudyRequestDto>> Submit(int id) => Ok(await _mediator.Send(new SubmitStudyRequestCommand(id)));
+
+        /// <summary>الرقم الرسمي لطلب شفهي وصل كتابه: يحل محل XXX في الطلب وفي كود المشروع، في أي مرحلة ما لم يُلغَ الطلب</summary>
+        [HttpPut("OfficialNumber/{id}")]
+        [Authorize(Policy = "EditStudyRequest")]
+        public async Task<ActionResult<StudyRequestDto>> OfficialNumber(int id, [FromBody] StudyRequestOfficialNumberDto dto)
+            => Ok(await _mediator.Send(new SetStudyRequestOfficialNumberCommand(id, dto)));
 
         [HttpPut("Cancel/{id}")]
         [Authorize(Policy = "CancelStudyDocuments")]

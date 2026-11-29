@@ -61,11 +61,20 @@ namespace Application.DTOs.Request
         public string Reason { get; set; } = string.Empty;
     }
 
+    /// <summary>الرقم الرسمي لطلب شفهي وصل كتابه: يحل محل XXX في الطلب وفي كود المشروع</summary>
+    public class StudyRequestOfficialNumberDto
+    {
+        public string RequestNumber { get; set; } = string.Empty;
+        public byte[]? RowVersion { get; set; }
+    }
+
     /// <summary>طلب تجهيز دراسة تكاليف</summary>
     public class StudyRequestFormDto
     {
-        /// <summary>رقم الطلب الوارد من الديوان المركزي — إدخال يدوي إلزامي</summary>
+        /// <summary>رقم الطلب الوارد من الديوان المركزي — إدخال يدوي إلزامي ما لم يكن الطلب شفهياً</summary>
         public string RequestNumber { get; set; } = string.Empty;
+        /// <summary>طلب شفهي: يُتجاهل RequestNumber ويُحفظ XXX (ويدخل في كود المشروع) إلى أن يُسجَّل الرقم الرسمي</summary>
+        public bool IsVerbal { get; set; }
         public DateTime RequestDate { get; set; }
         /// <summary>1 مستعجل، 2 عادي</summary>
         public int Urgency { get; set; }
