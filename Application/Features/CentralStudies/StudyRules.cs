@@ -54,6 +54,20 @@ namespace Application.Features.CentralStudies
         /// <summary>نص اختياري: الفراغ يصبح null والباقي يُقصّ (كان ضمن معالج الطلبات)</summary>
         public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+        /// <summary>
+        /// رقم كتاب أو طلب يُكتب يدوياً (رقم الطلب من الديوان المركزي، رقم الصادر، رقم الرد المركزي — لا رقم المتابع، فهو يقبل الرموز):
+        /// أحرف (عربية أو لاتينية) وأرقام، ويُسمح بالمسافة والشرطة - والخط المائل / فاصلاً، مع حرف أو رقم واحد على الأقل
+        /// (طلب المستخدم 2026-11-29). فارغ = صالح (الإلزام قاعدة منفصلة).
+        /// </summary>
+        public static bool IsLettersAndDigits(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return true;
+            var text = value.Trim();
+            return text.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '/') && text.Any(char.IsLetterOrDigit);
+        }
+
+        public const string LettersAndDigitsHint = "يقبل الأحرف والأرقام فقط (ويُسمح بالمسافة والشرطة - والخط المائل /)";
+
         public static (int Page, int PageSize) NormalizePaging(int page, int pageSize) =>
             (Math.Max(1, page), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, MaxPageSize));
 
@@ -224,7 +238,8 @@ namespace Application.Features.CentralStudies
         {
             StudyEntityType.Assignment => [StudySignerRole.BranchHead],
             StudyEntityType.Response => [StudySignerRole.FollowingDepartment, StudySignerRole.PlanningAndProjects],
-            StudyEntityType.StartOrder => [StudySignerRole.CompetentDepartmentHead, StudySignerRole.BranchHead],
+            // أمر البدء: رئيس الفرع وحده (قرار المستخدم 2026-11-29 — أُلغي توقيع رئيس القسم المختص، ويبقى القسم المختص حقلاً في بياناته)
+            StudyEntityType.StartOrder => [StudySignerRole.BranchHead],
             StudyEntityType.DesignApproval => [StudySignerRole.SendingDepartment, StudySignerRole.DesignManagement, StudySignerRole.QualityControl],
             StudyEntityType.Project when track == StudyTrack.Coordination => [StudySignerRole.Coordination, StudySignerRole.QualityControl],
             StudyEntityType.Project => [StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
@@ -255,6 +270,7 @@ namespace Application.Features.CentralStudies
         {
             StudySignerRole.FollowingDepartment => "SignStudyAsFollowingDepartment",
             StudySignerRole.PlanningAndProjects => "SignStudyAsPlanning",
+            // صفة قديمة لسطور أوامر بدء موقّعة قبل 2026-11-29 فقط؛ حُذفت صلاحيتها فلا يحملها أحد
             StudySignerRole.CompetentDepartmentHead => "SignStudyAsCompetentDepartment",
             StudySignerRole.BranchHead => "SignStudyAsBranchHead",
             StudySignerRole.SendingDepartment => "SignStudyAsSendingDepartment",
