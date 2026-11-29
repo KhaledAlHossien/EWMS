@@ -28,10 +28,13 @@ namespace Application.Features.CentralStudies.Assignments.Commands.Create
             var studyRequest = await _requests.GetByIdAsync(request.Dto.RequestId) ?? throw new KeyNotFoundException("الطلب غير موجود");
             StudyRules.EnsureInScope(viewer, studyRequest.BranchId);
             StudyRules.EnsureApproved(studyRequest.Status, "الطلب");
-            StudyRules.EnsureFullTrack(studyRequest);
             if (await _service.ExistsForRequestAsync(studyRequest.Id))
                 throw new InvalidOperationException("للطلب تكليف داخلي مسبقاً — تكليف واحد لكل طلب");
+            // مشروع فرع جغرافي قديم أُنشئ بالإحالة المباشرة (قبل 2026-11-29) بلا تكليف: لا سلسلة ثانية للطلب نفسه
+            if (studyRequest.Project is { Status: not StudyProjectStatus.Cancelled })
+                throw new InvalidOperationException("للدراسة مشروع قائم — لا يصدر لها تكليف");
             await _support.EnsureDepartmentAsync(request.Dto.FollowingDepartmentId, studyRequest.BranchId);
+            await _support.EnsureRegionalFollowingAsync(studyRequest, request.Dto.FollowingDepartmentId, viewer);
             var projectCode = await _support.NewProjectCodeAsync(studyRequest, request.Dto.AssignmentDate, request.Dto.AdminArchiveNumber);
 
             var entity = new StudyAssignment

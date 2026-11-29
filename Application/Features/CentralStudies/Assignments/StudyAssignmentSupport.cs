@@ -24,9 +24,10 @@ namespace Application.Features.CentralStudies.Assignments
         {
             var dto = _kit.Mapper.Map<StudyAssignmentDto>(e);
             var inScope = StudyRules.InScope(viewer, e.Request.BranchId);
-            dto.CanEdit = inScope && viewer.Has("EditStudyAssignment") && StudyRules.IsEditable(e.Status);
+            var follower = StudyRules.RegionalFollowerOk(viewer, e);   // تكليف الفرع الجغرافي لموظفي التنسيق والارتباط
+            dto.CanEdit = inScope && follower && viewer.Has("EditStudyAssignment") && StudyRules.IsEditable(e.Status);
             dto.CanSubmit = dto.CanEdit;
-            dto.CanDelete = inScope && viewer.Has("DeleteStudyAssignment") && e.Status == StudyDocumentStatus.Draft;
+            dto.CanDelete = inScope && follower && viewer.Has("DeleteStudyAssignment") && e.Status == StudyDocumentStatus.Draft;
             dto.CanCancel = inScope && viewer.Has(StudyPermissions.CancelDocuments)
                             && e.Status is not (StudyDocumentStatus.Draft or StudyDocumentStatus.Cancelled)
                             && (e.Response == null || e.Response.Status == StudyDocumentStatus.Cancelled);
@@ -41,6 +42,24 @@ namespace Application.Features.CentralStudies.Assignments
                 ?? throw new KeyNotFoundException("القسم المتابع غير موجود");
             if (department.BranchId != branchId)
                 throw new InvalidOperationException("القسم المتابع يجب أن يكون من أقسام فرع الطلب");
+        }
+
+        /// <summary>
+        /// تكليف دراسة الفرع الجغرافي (قرار المستخدم 2026-11-29): قسم الدراسات في الفرع ليس في النظام، فالقسم المتابع قسم
+        /// التنسيق والارتباط (أقسام رؤسائه) وهو من يعبّئ الرد، ويصدر التكليف موظفوه نيابةً عن الفرع. المركزية بلا قيد.
+        /// </summary>
+        public async Task EnsureRegionalFollowingAsync(StudyRequest request, int followingDepartmentId, Viewer viewer)
+        {
+            if (!StudyRules.IsRegional(request)) return;
+            var departments = await _kit.CoordinationDepartmentsAsync(request.BranchId);
+            if (departments.Count == 0)
+                throw new InvalidOperationException(
+                    "لا رئيس لقسم التنسيق والارتباط في فرع الدراسة — امنح رئيس القسم صلاحية «التوقيع بصفة التنسيق والارتباط» أولاً");
+            if (!departments.Contains(followingDepartmentId))
+                throw new InvalidOperationException(
+                    $"القسم المتابع لدراسة فرع {request.StudyBranch.Name} هو قسم التنسيق والارتباط، فهو من يعبّئ الرد نيابةً عن الفرع");
+            if (!StudyRules.InDepartment(viewer, followingDepartmentId))
+                throw new UnauthorizedAccessException(StudyRules.RegionalFollowerOnly);
         }
 
         public async Task<string> NewProjectCodeAsync(StudyRequest request, DateTime assignmentDate, string? adminArchiveNumber)

@@ -252,21 +252,6 @@ namespace Application.DTOs.Request
         public byte[]? RowVersion { get; set; }
     }
 
-    /// <summary>إحالة طلب معتمد لفرع جغرافي إلى فرعه: ينشئ مشروع التنسيق والمتابعة ويولّد كوده بسنة الإحالة</summary>
-    public class StudyRegionalProjectFormDto
-    {
-        public int RequestId { get; set; }
-        public string Name { get; set; } = string.Empty;
-        /// <summary>تاريخ الإحالة إلى الفرع: سنته في كود المشروع، وهو بدء المشروع الفعلي</summary>
-        public DateTime ReferralDate { get; set; }
-        public DateTime PlannedStartDate { get; set; }
-        public DateTime PlannedEndDate { get; set; }
-        /// <summary>اختياري: مدير المشروع من موظفي فرع الدراسات النشطين (الافتراضي من يحيل)</summary>
-        public int? ManagerUserId { get; set; }
-        /// <summary>رقم أرشيف ديوان الإدارة إن خلا منه الطلب (مطلوب لتوليد الكود)</summary>
-        public string? AdminArchiveNumber { get; set; }
-    }
-
     public class ProjectDepartmentFormDto
     {
         public int DepartmentId { get; set; }

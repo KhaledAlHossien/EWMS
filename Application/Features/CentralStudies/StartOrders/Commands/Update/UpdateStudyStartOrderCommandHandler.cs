@@ -23,7 +23,8 @@ namespace Application.Features.CentralStudies.StartOrders.Commands.Update
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureEditable(entity.Status);
-            await _support.ValidateAsync(request.Dto, entity.Response.Assignment.Request.BranchId);
+            StudyRules.EnsureRegionalFollower(viewer, entity.Response.Assignment);
+            await _support.ValidateAsync(request.Dto, entity.Response.Assignment);
 
             StudyStartOrderSupport.Apply(request.Dto, entity);
             entity.Status = StudyDocumentStatus.Draft;

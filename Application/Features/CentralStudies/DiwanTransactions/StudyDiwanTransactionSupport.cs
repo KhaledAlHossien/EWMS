@@ -51,7 +51,9 @@ namespace Application.Features.CentralStudies.DiwanTransactions
             dto.CanReturn = dto.CanRefer;
             dto.CanRequestRevision = inScope && viewer.Has(StudyPermissions.HandleDiwanRejection)
                                      && e.Stage == StudyDiwanStage.CentralRejected && responseApproved;
-            dto.CanCreateStartOrder = inScope && viewer.Has("CreateStudyStartOrder") && ReadyForStartOrder(e) && e.Response.StartOrder == null;
+            // أمر بدء دراسة الفرع الجغرافي يصدره التنسيق والارتباط (القسم المتابع للتكليف)
+            dto.CanCreateStartOrder = inScope && viewer.Has("CreateStudyStartOrder") && ReadyForStartOrder(e) && e.Response.StartOrder == null
+                                      && StudyRules.RegionalFollowerOk(viewer, e.Response.Assignment);
             return dto;
         }
 

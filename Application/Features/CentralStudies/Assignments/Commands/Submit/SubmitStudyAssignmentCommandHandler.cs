@@ -23,6 +23,7 @@ namespace Application.Features.CentralStudies.Assignments.Commands.Submit
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureEditable(entity.Status);
+            StudyRules.EnsureRegionalFollower(viewer, entity);
 
             entity.Status = StudyDocumentStatus.PendingApproval;
             entity.UpdatedAt = DateTime.Now;
