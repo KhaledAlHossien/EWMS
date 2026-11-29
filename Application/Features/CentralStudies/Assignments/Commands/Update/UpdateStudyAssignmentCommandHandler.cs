@@ -23,7 +23,9 @@ namespace Application.Features.CentralStudies.Assignments.Commands.Update
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureEditable(entity.Status);
+            StudyRules.EnsureRegionalFollower(viewer, entity);
             await _support.EnsureDepartmentAsync(request.Dto.FollowingDepartmentId, entity.Request.BranchId);
+            await _support.EnsureRegionalFollowingAsync(entity.Request, request.Dto.FollowingDepartmentId, viewer);
             // قبل Apply: الكود الحالي يُقرأ بتاريخ التكليف المحفوظ، ثم يُولَّد بالتاريخ الجديد.
             var projectCode = await _support.RefreshProjectCodeAsync(entity, request.Dto.AssignmentDate, request.Dto.AdminArchiveNumber);
 

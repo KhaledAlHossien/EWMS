@@ -34,6 +34,11 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
             StudyRules.EnsureApproved(order.Status, "أمر البدء");
             if (await _service.ExistsForStartOrderAsync(order.Id))
                 throw new InvalidOperationException("لأمر البدء مشروع مسبقاً — مشروع واحد لكل أمر");
+            // دراسة الفرع الجغرافي: ينشئ مشروعها التنسيق والارتباط، ومديره (مدير أمر البدء) ما زال رئيس القسم،
+            // ومراحله من مسار التنسيق ويتولاها القسم المختص (التنسيق والارتباط)
+            var regional = StudyRules.IsRegional(studyRequest);
+            StudyRules.EnsureRegionalFollower(viewer, assignment);
+            if (regional) await _support.CoordinationManagerAsync(studyRequest.BranchId, order.ProjectManagerUserId, viewer);
 
             // الكود يُنسخ من التكليف، ويُطلب هنا إن خلا التكليف منه
             var code = assignment.ProjectCode ?? StudyRules.Clean(request.Dto.Code)
@@ -61,8 +66,11 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
                 CreatedAt = now
             };
 
-            // المراحل من الأنواع الفعّالة لمسار المركزية بترتيبها؛ المرتبطة بمستند مغلقة وتواريخها من ذلك المستند
-            var types = (await _lookups.GetStageTypesAsync(activeOnly: true)).Where(t => t.Track == StudyTrack.Full).ToList();
+            // المراحل من الأنواع الفعّالة لمسار الدراسة بترتيبها؛ المرتبطة بمستند مغلقة وتواريخها من ذلك المستند
+            var track = regional ? StudyTrack.Coordination : StudyTrack.Full;
+            var types = (await _lookups.GetStageTypesAsync(activeOnly: true)).Where(t => t.Track == track).ToList();
+            if (regional && types.Count == 0)
+                throw new InvalidOperationException("لا مراحل فعّالة لمسار التنسيق — عرّفها من أنواع المراحل قبل إنشاء المشروع");
             var order1 = 0;
             foreach (var type in types)
             {
@@ -71,6 +79,8 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
                     StageTypeId = type.Id,
                     SortOrder = ++order1,
                     Weight = type.DefaultWeight,
+                    // المركزية: يوزّع مدير المشاريع المراحل على الأقسام لاحقاً؛ الفرع الجغرافي: كلها للتنسيق والارتباط
+                    ResponsibleDepartmentId = regional ? order.CompetentDepartmentId : null,
                     Status = StudyStageStatus.NotStarted
                 };
                 (DateTime Start, DateTime End)? dates = type.LinkedDocument switch

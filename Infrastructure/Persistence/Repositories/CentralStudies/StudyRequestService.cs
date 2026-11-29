@@ -272,6 +272,7 @@ namespace Infrastructure.Persistence.Repositories
 
         private IQueryable<StudyStartOrder> WithDetails() => _context.StudyStartOrders
             .Include(o => o.Response).ThenInclude(r => r.Assignment).ThenInclude(a => a.Request).ThenInclude(q => q.Branch)
+            .Include(o => o.Response).ThenInclude(r => r.Assignment).ThenInclude(a => a.Request).ThenInclude(q => q.StudyBranch)
             .Include(o => o.DiwanTransaction)
             .Include(o => o.CompetentDepartment)
             .Include(o => o.ProjectManager)

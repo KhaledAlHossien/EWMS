@@ -210,10 +210,8 @@ namespace Application.DTOs.Response
         public string StudyBranchName { get; set; } = string.Empty;
         public int Track { get; set; }
         public string TrackName { get; set; } = string.Empty;
-        /// <summary>يمكن إصدار تكليف له الآن (طلب للمركزية، معتمد وبلا تكليف)</summary>
+        /// <summary>يمكن إصدار تكليف له الآن (معتمد وبلا تكليف؛ تكليف طلب الفرع الجغرافي لموظفي التنسيق والارتباط)</summary>
         public bool CanCreateAssignment { get; set; }
-        /// <summary>يمكن إحالته إلى فرعه الآن (طلب لفرع جغرافي، معتمد وبلا مشروع)</summary>
-        public bool CanCreateRegionalProject { get; set; }
         /// <summary>طلب شفهي غير ملغى ولدى المستخدم EditStudyRequest: يسجّل رقمه الرسمي (PUT StudyRequests/OfficialNumber/{id})</summary>
         public bool CanSetOfficialNumber { get; set; }
     }
