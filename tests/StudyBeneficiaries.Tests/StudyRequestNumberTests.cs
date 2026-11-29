@@ -78,16 +78,50 @@ public class StudyRequestNumberTests
     [InlineData("م١٢٣", true)]                // حروف عربية وأرقام هندية
     [InlineData("ق-45/2026", true)]
     [InlineData("0933 123 456", true)]
-    [InlineData("12#4", false)]
-    [InlineData("<b>1</b>", false)]
+    [InlineData("12#4", true)]                  // الرموز مقبولة (قرار المستخدم 2026-11-29)
+    [InlineData("+963 (933) 123.456", true)]
+    [InlineData("م_١٢*٣ @ص", true)]
+    [InlineData("#", true)]
     [InlineData("12345678901234567890123456789012345678901234567890", true)]
     [InlineData("123456789012345678901234567890123456789012345678901", false)]
-    public void Follower_number_accepts_letters_and_digits(string? number, bool valid)
+    public void Follower_number_accepts_symbols_within_the_length_limit(string? number, bool valid)
     {
         var dto = ValidRequest();
         dto.FollowerPhone = number;
         var errors = new StudyRequestFormValidator().Validate(dto).Errors;
         Assert.Equal(valid, errors.All(e => e.PropertyName != nameof(StudyRequestFormDto.FollowerPhone)));
+    }
+
+    [Theory]
+    [InlineData("12#4")]
+    [InlineData("<b>1</b>")]
+    [InlineData("1.2")]
+    [InlineData("--/")]
+    public void Request_number_accepts_only_letters_and_digits(string number)
+    {
+        var dto = ValidRequest();
+        dto.RequestNumber = number;
+        Assert.Contains(new StudyRequestFormValidator().Validate(dto).Errors,
+            e => e.PropertyName == nameof(StudyRequestFormDto.RequestNumber) && e.ErrorMessage.Contains("الأحرف والأرقام"));
+    }
+
+    [Theory]
+    [InlineData("123/ص", "45/و/2026", true)]
+    [InlineData("ص-١٢٣", null, true)]                // أرقام هندية، والرد لم يصل بعد
+    [InlineData("AB 12", "CD12", true)]
+    [InlineData("12#4", null, false)]
+    [InlineData("123", "45.6", false)]
+    [InlineData("123", "<x>", false)]
+    [InlineData("/", null, false)]                  // فاصل بلا حرف ولا رقم
+    public void Diwan_dispatch_and_reply_numbers_accept_only_letters_and_digits(string dispatch, string? reply, bool valid)
+    {
+        var dto = new StudyDiwanTransactionFormDto
+        {
+            ResponseId = 1, DispatchNumber = dispatch, DispatchDate = new DateTime(2026, 11, 20),
+            ReplyNumber = reply, ReplyDate = reply == null ? null : new DateTime(2026, 11, 25)
+        };
+        var errors = new Application.Features.CentralStudies.DiwanTransactions.StudyDiwanTransactionFormValidator().Validate(dto).Errors;
+        Assert.Equal(valid, errors.Count == 0);
     }
 
     [Fact]

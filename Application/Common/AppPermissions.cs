@@ -218,7 +218,6 @@
             // التواقيع: صلاحية لكل صفة موقّع
             new("SignStudyAsFollowingDepartment", "التوقيع بصفة القسم المتابع (التكليفات والردود التي قسمه هو المتابع فيها)"),
             new("SignStudyAsPlanning",            "التوقيع بصفة التخطيط وإدارة المشاريع (ردود فرعه)"),
-            new("SignStudyAsCompetentDepartment", "التوقيع بصفة رئيس القسم المختص (أوامر البدء التي قسمه هو المختص فيها)"),
             new("SignStudyAsBranchHead",          "التوقيع بصفة رئيس الفرع (التكليفات وأوامر البدء وإنجاز المشاريع)، وفي معاملات الديوان: الإحالة إلى مدير المشاريع بموافقة أو رفض، أو الإعادة إلى الديوان"),
             new("SignStudyAsSendingDepartment",   "التوقيع بصفة القسم المرسل في اعتماد المخططات الأولي (مخططات قسمه المعمارية)"),
             new("SignStudyAsDesignManagement",    "التوقيع بصفة إدارة التصميم في اعتماد المخططات الأولي (مشاريع فرعه)"),
@@ -302,7 +301,7 @@
                 "ExportMaintenanceRequestsReport", "ExportTechniciansReport", "ExportSparePartMovementsReport", "ExportSparePartStockReport",
                 "ExportInstallationsReport", "ExportSitesReport", "ExportMapEntriesReport"],
             // فرع الدراسات: التوقيع بأي صفة، والقراءة المشتركة (المرفقات والتواقيع والسجل) لمن يرى أي مستند
-            ["AnyStudySign"] = ["SignStudyAsFollowingDepartment", "SignStudyAsPlanning", "SignStudyAsCompetentDepartment", "SignStudyAsBranchHead",
+            ["AnyStudySign"] = ["SignStudyAsFollowingDepartment", "SignStudyAsPlanning", "SignStudyAsBranchHead",
                 "SignStudyAsSendingDepartment", "SignStudyAsDesignManagement", "SignStudyAsQualityControl", "SignStudyAsProjectManagement",
                 "SignStudyAsCoordination"],
             ["AnyStudyView"] = ["ViewStudyRequests", "ViewStudyAssignments", "ViewStudyResponses", "ViewStudyDiwanTransactions", "ViewStudyStartOrders",
