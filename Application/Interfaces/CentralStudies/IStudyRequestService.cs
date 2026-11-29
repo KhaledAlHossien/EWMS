@@ -12,7 +12,11 @@ namespace Application.Interfaces
         /// <summary>branchLimit: null = كل الفروع، 0 = لا شيء، وإلا فرع واحد</summary>
         Task<(List<StudyRequest> Items, int Total)> SearchAsync(StudyDocumentFilterDto filter, int? branchLimit, int page, int pageSize);
 
+        /// <summary>رقم رسمي مستخدم في طلب آخر غير شفهي (الطلبات الشفهية تشترك في XXX)</summary>
         Task<bool> NumberExistsAsync(string number, int? excludeRequestId = null);
+
+        /// <summary>كود مشروع مستخدم في تكليف أو مشروع لطلب آخر (تكليف الطلب نفسه ومشروعه لا يُعدّان)</summary>
+        Task<bool> ProjectCodeUsedElsewhereAsync(string code, int requestId);
 
         Task<StudyRequest> AddAsync(StudyRequest request);
         /// <summary>expectedRowVersion: نسخة السجل التي رآها المستخدم (null = بلا فحص)</summary>

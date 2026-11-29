@@ -38,8 +38,13 @@ namespace Application.Features.CentralStudies.Requests
             dto.CanCreateAssignment = approved && track == StudyTrack.Full && viewer.Has("CreateStudyAssignment") && entity.Assignment == null;
             dto.CanCreateRegionalProject = approved && track == StudyTrack.Coordination && viewer.Has(StudyPermissions.CreateRegionalProject)
                                            && entity.Project == null;
+            // الرقم الرسمي لطلب شفهي يُسجَّل في أي وقت ما لم يُلغَ الطلب (في المسودة يكفي التعديل العادي أيضاً)
+            dto.CanSetOfficialNumber = inScope && viewer.Has("EditStudyRequest") && entity.IsVerbal
+                                       && entity.Status != StudyDocumentStatus.Cancelled;
             return dto;
         }
+
+        public const string DuplicateNumber = "رقم طلب الدراسة «{0}» مستخدم في طلب آخر — تحقق من الرقم الوارد من الديوان المركزي";
 
         /// <summary>
         /// فرع الدراسة المختار في الطلب: ضمن حدود المستخدم (منه فرع الطلب في النظام)، وفعّال ما لم يكن هو المحفوظ في الطلب.
@@ -76,7 +81,8 @@ namespace Application.Features.CentralStudies.Requests
 
         public static void Normalize(StudyRequest e)
         {
-            e.RequestNumber = e.RequestNumber.Trim();
+            // الطلب الشفهي رقمه XXX دائماً (يُتجاهل ما أُرسل) إلى أن يُسجَّل رقمه الرسمي
+            e.RequestNumber = e.IsVerbal ? StudyRules.VerbalRequestNumber : (e.RequestNumber ?? string.Empty).Trim();
             e.MainBeneficiary = e.MainBeneficiary.Trim();
             e.SubBeneficiary = StudyRules.Clean(e.SubBeneficiary);
             e.DiwanRequestNumber = StudyRules.Clean(e.DiwanRequestNumber);

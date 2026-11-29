@@ -32,7 +32,13 @@ namespace Domain.Entities.CentralStudiesBranch
         public int CreatedByUserId { get; set; }
         public User CreatedBy { get; set; } = null!;
 
-        public string RequestNumber { get; set; } = string.Empty;   // رقم الديوان المركزي — إدخال يدوي إلزامي
+        public string RequestNumber { get; set; } = string.Empty;   // رقم الديوان المركزي — إدخال يدوي إلزامي، أو XXX للطلب الشفهي
+
+        /// <summary>
+        /// طلب شفهي لم يصل كتابه الرسمي بعد (قرار المستخدم 2026-11-29): رقمه StudyRules.VerbalRequestNumber ويدخل به في كود المشروع،
+        /// ويُسجَّل الرقم الرسمي لاحقاً (StudyRequests/OfficialNumber) فيُستبدل في الطلب وفي كود المشروع. الرقم فريد للطلبات غير الشفهية فقط.
+        /// </summary>
+        public bool IsVerbal { get; set; }
         public DateTime RequestDate { get; set; }
         public StudyUrgency Urgency { get; set; }
 
@@ -60,7 +66,7 @@ namespace Domain.Entities.CentralStudiesBranch
         public StudyWorkType WorkType { get; set; }
 
         public string? FollowerName { get; set; }
-        /// <summary>رقم المتابع: نص من أحرف وأرقام (اسم الحقل بقي FollowerPhone للتوافق مع الواجهة)</summary>
+        /// <summary>رقم المتابع: نص حر يقبل الرموز (اسم الحقل بقي FollowerPhone للتوافق مع الواجهة)</summary>
         public string? FollowerPhone { get; set; }
         public string? Notes { get; set; }
 

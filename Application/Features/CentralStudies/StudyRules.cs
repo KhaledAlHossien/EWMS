@@ -68,6 +68,13 @@ namespace Application.Features.CentralStudies
 
         public const string LettersAndDigitsHint = "يقبل الأحرف والأرقام فقط (ويُسمح بالمسافة والشرطة - والخط المائل /)";
 
+        /// <summary>رقم الطلب الشفهي إلى أن يصل كتابه الرسمي: يُحفظ في الطلب ويدخل في كود المشروع (قرار المستخدم 2026-11-29)</summary>
+        public const string VerbalRequestNumber = "XXX";
+
+        /// <summary>الرقم المؤقت محجوز للطلب الشفهي، فلا يُقبل رقماً رسمياً (بأي حالة أحرف)</summary>
+        public static bool IsVerbalPlaceholder(string? number) =>
+            string.Equals(number?.Trim(), VerbalRequestNumber, StringComparison.OrdinalIgnoreCase);
+
         public static (int Page, int PageSize) NormalizePaging(int page, int pageSize) =>
             (Math.Max(1, page), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, MaxPageSize));
 
@@ -195,6 +202,33 @@ namespace Application.Features.CentralStudies
             return code.StartsWith(prefix, StringComparison.Ordinal) ? Clean(code[prefix.Length..]) : null;
         }
 
+        /// <summary>
+        /// كود مولّد بعد تسجيل الرقم الرسمي لطلب شفهي: يُستبدل مقطع رقم الطلب وحده ويبقى الفرع والسنة ونوع العمل ورقم الأرشيف.
+        /// السنة تُقرأ من الكود (لا من تاريخ قد يكون عُدّل). null إن لم يطابق الكود صيغة التوليد برقم الطلب الحالي (كود كُتب يدوياً).
+        /// </summary>
+        public static string? CodeWithRequestNumber(StudyRequest request, string? code, string newRequestNumber)
+        {
+            var current = Clean(request.RequestNumber);
+            if (string.IsNullOrEmpty(code) || current == null || request.StudyBranch == null || WorkCode(request.WorkType) is not string work)
+                return null;
+            var head = request.StudyBranch.Code.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-";
+            var middle = $"-{work}-{current}-";
+            var archiveStart = head.Length + 2 + middle.Length;
+            if (code.Length <= archiveStart || !code.StartsWith(head, StringComparison.Ordinal)
+                || !char.IsAsciiDigit(code[head.Length]) || !char.IsAsciiDigit(code[head.Length + 1])
+                || string.CompareOrdinal(code, head.Length + 2, middle, 0, middle.Length) != 0)
+                return null;
+            return $"{head}{code.Substring(head.Length, 2)}-{work}-{newRequestNumber}-{code[archiveStart..]}";
+        }
+
+        private static string? WorkCode(StudyWorkType type) => type switch
+        {
+            StudyWorkType.Construction => "N",
+            StudyWorkType.MaintenanceAndRestoration => "R",
+            StudyWorkType.ConstructionAndMaintenanceAndRestoration => "RN",
+            _ => null
+        };
+
         private static string ProjectCodePrefix(StudyRequest request, DateTime date)
         {
             if (date == default)
@@ -203,13 +237,8 @@ namespace Application.Features.CentralStudies
                 ?? throw new InvalidOperationException("فرع الدراسة غير محدد في الطلب — لا يُولَّد كود المشروع");
             var requestNumber = Clean(request.RequestNumber)
                 ?? throw new InvalidOperationException("رقم طلب الدراسة مطلوب لتوليد كود المشروع");
-            var workCode = request.WorkType switch
-            {
-                StudyWorkType.Construction => "N",
-                StudyWorkType.MaintenanceAndRestoration => "R",
-                StudyWorkType.ConstructionAndMaintenanceAndRestoration => "RN",
-                _ => throw new InvalidOperationException("نوع العمل في طلب الدراسة غير صالح لتوليد كود المشروع")
-            };
+            var workCode = WorkCode(request.WorkType)
+                ?? throw new InvalidOperationException("نوع العمل في طلب الدراسة غير صالح لتوليد كود المشروع");
             return string.Create(System.Globalization.CultureInfo.InvariantCulture,
                 $"{branchCode}-{date:yy}-{workCode}-{requestNumber}-");
         }
