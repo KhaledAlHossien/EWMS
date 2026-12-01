@@ -1,4 +1,4 @@
-namespace Domain.Entities.CentralStudiesBranch
+﻿namespace Domain.Entities.CentralStudiesBranch
 {
     /// <summary>
     /// المشروع — واحد لكل طلب دراسة (RequestId فريد)، محور المرحلة التنفيذية. نسبة التقدم تُحسب من المراحل ولا تُخزَّن.
@@ -86,7 +86,9 @@ namespace Domain.Entities.CentralStudiesBranch
     }
 
     /// <summary>
-    /// مرحلة المشروع: متتالية، تغلقها إدارة المشاريع (لا تُغلق مرحلة قبل ما قبلها). نسبة تقدمها = متوسط مهامها الموزون.
+    /// مرحلة المشروع: متتالية (لا تُغلق مرحلة قبل ما قبلها). نسبة تقدمها = متوسط مهامها الموزون.
+    /// لا أنواع مراحل ثابتة (قرار المستخدم 2026-12-01: المشاريع لا تتشابه): يُنشأ المشروع بمراحل مستنداته فقط،
+    /// ومراحل العمل يضيفها من يدير خطة المشروع باسم يكتبه (StudyRules.CanManagePlan).
     /// </summary>
     public class ProjectStage
     {
@@ -95,8 +97,13 @@ namespace Domain.Entities.CentralStudiesBranch
         public int ProjectId { get; set; }
         public StudyProject Project { get; set; } = null!;
 
-        public int StageTypeId { get; set; }
-        public StudyStageType StageType { get; set; } = null!;
+        /// <summary>اسم المرحلة: فريد في المشروع؛ لمرحلة المستند اسم المستند الثابت</summary>
+        public string Name { get; set; } = string.Empty;
+
+        /// <summary>المستند الذي تمثّله المرحلة (None = مرحلة عمل)</summary>
+        public StudyLinkedDocument LinkedDocument { get; set; }
+
+        public bool IsDocumentStage => LinkedDocument != StudyLinkedDocument.None;
 
         public int? ResponsibleDepartmentId { get; set; }
         public Department? ResponsibleDepartment { get; set; }

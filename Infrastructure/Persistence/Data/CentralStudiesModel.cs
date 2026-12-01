@@ -1,4 +1,4 @@
-using Domain.Entities.CentralStudiesBranch;
+﻿using Domain.Entities.CentralStudiesBranch;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Data
@@ -18,17 +18,6 @@ namespace Infrastructure.Persistence.Data
         public static void Configure(ModelBuilder builder)
         {
             // ==================== المرجعيات ====================
-            builder.Entity<StudyStageType>(e =>
-            {
-                e.Property(x => x.Name).HasMaxLength(100).IsRequired();
-                e.Property(x => x.DefaultWeight).HasPrecision(5, 2);
-                e.Property(x => x.LinkedDocument).HasConversion<int>();
-                e.Property(x => x.Track).HasConversion<int>();
-                e.Property(x => x.RowVersion).IsRowVersion();
-                e.HasIndex(x => x.Name).IsUnique();
-                e.ToTable(t => t.HasCheckConstraint("CK_StudyStageTypes_Weight", "[DefaultWeight] >= 0 AND [DefaultWeight] <= 100"));
-            });
-
             builder.Entity<StudyBranch>(e =>
             {
                 e.Property(x => x.Name).HasMaxLength(100).IsRequired();
@@ -286,6 +275,8 @@ namespace Infrastructure.Persistence.Data
 
             builder.Entity<ProjectStage>(e =>
             {
+                e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+                e.Property(x => x.LinkedDocument).HasConversion<int>();
                 e.Property(x => x.Weight).HasPrecision(5, 2);
                 e.Property(x => x.PlannedStartDate).HasColumnType("date");
                 e.Property(x => x.PlannedEndDate).HasColumnType("date");
@@ -295,12 +286,11 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.RowVersion).IsRowVersion();
 
                 e.HasOne(x => x.Project).WithMany(p => p.Stages).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
-                e.HasOne(x => x.StageType).WithMany().HasForeignKey(x => x.StageTypeId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.ResponsibleDepartment).WithMany().HasForeignKey(x => x.ResponsibleDepartmentId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.ClosedBy).WithMany().HasForeignKey(x => x.ClosedByUserId).OnDelete(DeleteBehavior.Restrict);
 
-                // نوع المرحلة مرة واحدة لكل مشروع؛ الترتيب يُفرض في الكود (فهرس فريد عليه يعرقل إعادة الترتيب)
-                e.HasIndex(x => new { x.ProjectId, x.StageTypeId }).IsUnique();
+                // اسم المرحلة مرة واحدة لكل مشروع؛ الترتيب يُفرض في الكود (فهرس فريد عليه يعرقل إعادة الترتيب)
+                e.HasIndex(x => new { x.ProjectId, x.Name }).IsUnique();
                 e.HasIndex(x => new { x.ProjectId, x.SortOrder });
                 e.ToTable(t => t.HasCheckConstraint("CK_ProjectStages_Weight", "[Weight] >= 0 AND [Weight] <= 100"));
             });

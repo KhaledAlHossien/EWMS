@@ -1,4 +1,4 @@
-using Application.Common;
+﻿using Application.Common;
 using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
 
@@ -110,7 +110,8 @@ namespace Application.Features.CentralStudies
 
         /// <summary>
         /// مهام المرحلة (إنشاء/تعديل/حذف) يديرها القسم المسؤول عن المرحلة فقط؛ مدير النظام مستثنى.
-        /// مرحلة بلا قسم مسؤول (مراحل الوثائق) لا يديرها غيره. تحديث الإنجاز لا يتأثر (يحدّثه من كُلِّف).
+        /// مرحلة بلا قسم مسؤول (مراحل المستندات) لا يديرها غيره. تحديث الإنجاز لا يتأثر (يحدّثه من كُلِّف).
+        /// وفوقها قاعدة المسار CanManagePlan.
         /// </summary>
         public static bool CanManageStageTasks(Viewer viewer, int? responsibleDepartmentId) =>
             InDepartment(viewer, responsibleDepartmentId);
@@ -119,6 +120,39 @@ namespace Application.Features.CentralStudies
         {
             if (!CanManageStageTasks(viewer, stage.ResponsibleDepartmentId))
                 throw new UnauthorizedAccessException("مهام هذه المرحلة يديرها القسم المسؤول عنها");
+        }
+
+        /// <summary>
+        /// خطة المشروع بحسب مساره (قرار المستخدم 2026-12-01): مراحله (إضافة، تعديل، ترتيب، حذف، إغلاق، إعادة فتح) ومهامه
+        /// (إضافة، تعديل، حذف). مشروع الفرع الجغرافي يديره قسم التنسيق والارتباط وحده، ومشروع المركزية لا يديره التنسيق والارتباط
+        /// وإن ملك الصلاحية. coordinationDepartments = أقسام التنسيق في فرع المشروع (StudyKit.CoordinationDepartmentsAsync).
+        /// مدير النظام مستثنى، وتحديث نسبة إنجاز المهمة لا يتأثر (يحدّثه من أُسندت إليه).
+        /// </summary>
+        public static bool CanManagePlan(Viewer viewer, StudyTrack track, IReadOnlySet<int> coordinationDepartments)
+        {
+            if (viewer.IsSuperAdmin) return true;
+            var inCoordination = viewer.User.DepartmentId is int department && coordinationDepartments.Contains(department);
+            return track == StudyTrack.Coordination ? inCoordination : !inCoordination;
+        }
+
+        public static string PlanManagerOnly(StudyTrack track) => track == StudyTrack.Coordination
+            ? "مراحل مشروع الفرع الجغرافي ومهامه يديرها قسم التنسيق والارتباط وحده"
+            : "مراحل مشروع المركزية ومهامه تديرها إدارة المشاريع والأقسام المسؤولة — لا التنسيق والارتباط";
+
+        /// <summary>
+        /// مراحل المستندات بترتيب السلسلة: تُنشأ مغلقة مع المشروع، ولا تُعدَّل ولا تُحذف ولا يُعاد فتحها
+        /// (لا أنواع مراحل ثابتة بعد 2026-12-01 — مراحل العمل يضيفها من يدير الخطة)
+        /// </summary>
+        public static readonly StudyLinkedDocument[] DocumentStages =
+        [
+            StudyLinkedDocument.Request, StudyLinkedDocument.Assignment, StudyLinkedDocument.Response,
+            StudyLinkedDocument.Diwan, StudyLinkedDocument.StartOrder
+        ];
+
+        public static void EnsureWorkStage(ProjectStage stage, string action)
+        {
+            if (stage.LinkedDocument != StudyLinkedDocument.None)
+                throw new InvalidOperationException($"مرحلة المستند («{stage.Name}») تُقرأ من المستند المعتمد — لا {action}");
         }
 
         // ════════════════════ حالات المستند ════════════════════
@@ -346,8 +380,16 @@ namespace Application.Features.CentralStudies
         public static decimal StageProgress(ProjectStage stage) =>
             stage.Status == StudyStageStatus.Closed ? 100 : Weighted(stage.Tasks.Select(t => (t.Progress, t.Weight)));
 
+        /// <summary>
+        /// نسبة المشروع من مراحل العمل وحدها (قرار المستخدم 2026-12-01): مراحل المستندات سجلّ لما سبق المشروع، مغلقة منذ إنشائه،
+        /// فلو دخلت لظهر المشروع الجديد مكتملاً. بلا مراحل عمل = 0.
+        /// </summary>
         public static decimal ProjectProgress(IEnumerable<ProjectStage> stages) =>
-            Weighted(stages.Select(s => (StageProgress(s), s.Weight)));
+            Weighted(stages.Where(s => s.LinkedDocument == StudyLinkedDocument.None).Select(s => (StageProgress(s), s.Weight)));
+
+        /// <summary>يُطلب إنجاز المشروع حين تُغلق كل مراحله وفيها مرحلة عمل واحدة على الأقل</summary>
+        public static bool ReadyForCompletion(IReadOnlyCollection<(StudyLinkedDocument Document, StudyStageStatus Status)> stages) =>
+            stages.Any(s => s.Document == StudyLinkedDocument.None) && stages.All(s => s.Status == StudyStageStatus.Closed);
 
         // ════════════════════ الأسماء العربية ════════════════════
 
@@ -513,7 +555,8 @@ namespace Application.Features.CentralStudies
             StudyLinkedDocument.Assignment => "التكليف الداخلي",
             StudyLinkedDocument.Response => "إشعار الرد",
             StudyLinkedDocument.StartOrder => "أمر البدء",
-            _ => "لا شيء"
+            StudyLinkedDocument.Diwan => "معاملة الديوان",
+            _ => "مرحلة عمل"
         };
 
         public static string Name(StudyEntityType s) => s switch

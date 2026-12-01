@@ -1,4 +1,4 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.DTOs.Request;
 using Application.DTOs.Response;
 using Application.Features.CentralStudies;
@@ -16,17 +16,6 @@ namespace Application.Helper.Profiles
         public CentralStudiesProfile()
         {
             // ----- القوائم -----
-            CreateMap<StudyStageType, StudyStageTypeDto>()
-                .ForMember(d => d.LinkedDocument, o => o.MapFrom(s => (int)s.LinkedDocument))
-                .ForMember(d => d.LinkedDocumentName, o => o.MapFrom(s => StudyRules.Name(s.LinkedDocument)))
-                .ForMember(d => d.Track, o => o.MapFrom(s => (int)s.Track))
-                .ForMember(d => d.TrackName, o => o.MapFrom(s => StudyRules.Name(s.Track)));
-            CreateMap<StudyStageTypeFormDto, StudyStageType>()
-                .ForMember(d => d.Id, o => o.Ignore())
-                .ForMember(d => d.RowVersion, o => o.Ignore())
-                .ForMember(d => d.LinkedDocument, o => o.MapFrom(s => (StudyLinkedDocument)s.LinkedDocument))
-                .ForMember(d => d.Track, o => o.MapFrom(s => (StudyTrack)s.Track));
-
             CreateMap<StudyBranch, StudyBranchDto>()
                 .ForMember(d => d.BranchName, o => o.MapFrom(s => s.Branch != null ? s.Branch.Name : string.Empty))
                 .ForMember(d => d.Track, o => o.MapFrom(s => (int)s.Track))
@@ -207,8 +196,8 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.Offices, o => o.Ignore())
                 .ForMember(d => d.CanManageMembers, o => o.Ignore());
             CreateMap<ProjectStage, ProjectStageDto>()
-                .ForMember(d => d.StageTypeName, o => o.MapFrom(s => s.StageType != null ? s.StageType.Name : string.Empty))
-                .ForMember(d => d.LinkedDocument, o => o.MapFrom(s => s.StageType != null ? (int)s.StageType.LinkedDocument : 0))
+                .ForMember(d => d.LinkedDocument, o => o.MapFrom(s => (int)s.LinkedDocument))
+                .ForMember(d => d.LinkedDocumentName, o => o.MapFrom(s => StudyRules.Name(s.LinkedDocument)))
                 .ForMember(d => d.Status, o => o.MapFrom(s => (int)s.Status))
                 .ForMember(d => d.StatusName, o => o.MapFrom(s => StudyRules.Name(s.Status)))
                 .ForMember(d => d.Progress, o => o.MapFrom(s => StudyRules.StageProgress(s)))
@@ -239,7 +228,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.Approvals, o => o.Ignore());
 
             CreateMap<StageTask, StageTaskDto>()
-                .ForMember(d => d.StageName, o => o.MapFrom(s => s.Stage != null && s.Stage.StageType != null ? s.Stage.StageType.Name : string.Empty))
+                .ForMember(d => d.StageName, o => o.MapFrom(s => s.Stage != null ? s.Stage.Name : string.Empty))
                 .ForMember(d => d.ProjectId, o => o.MapFrom(s => s.Stage != null ? s.Stage.ProjectId : 0))
                 .ForMember(d => d.ProjectCode, o => o.MapFrom(s => s.Stage != null && s.Stage.Project != null ? s.Stage.Project.Code : string.Empty))
                 .ForMember(d => d.ProjectName, o => o.MapFrom(s => s.Stage != null && s.Stage.Project != null ? s.Stage.Project.Name : string.Empty))

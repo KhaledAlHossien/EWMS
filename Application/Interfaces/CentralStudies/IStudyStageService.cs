@@ -1,11 +1,11 @@
-using Domain.Entities.CentralStudiesBranch;
+﻿using Domain.Entities.CentralStudiesBranch;
 
 namespace Application.Interfaces
 {
     /// <summary>مراحل المشاريع ومهامها</summary>
     public interface IStudyStageService
     {
-        /// <summary>مع المشروع ونوع المرحلة والقسم المسؤول ومن أغلقها والمهام</summary>
+        /// <summary>مع المشروع (وطلبه وفرع دراسته — لمساره — وأمر بدئه) والقسم المسؤول ومن أغلقها والمهام</summary>
         Task<ProjectStage?> GetStageAsync(int id);
         Task<List<ProjectStage>> GetStagesAsync(int projectId);
         Task AddStageAsync(ProjectStage stage);

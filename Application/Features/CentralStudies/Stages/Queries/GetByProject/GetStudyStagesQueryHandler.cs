@@ -22,7 +22,8 @@ namespace Application.Features.CentralStudies.Stages.Queries.GetByProject
             var viewer = await _kit.ViewerAsync();
             var project = await _support.LoadProjectAsync(request.ProjectId, viewer);
             var stages = await _support.VisibleStagesAsync(project, await _service.GetStagesAsync(request.ProjectId), viewer);
-            return stages.Select(s => _support.StageDto(s, project, viewer)).ToList();
+            var managesPlan = await _kit.ManagesPlanAsync(viewer, project);
+            return stages.Select(s => _support.StageDto(s, project, viewer, managesPlan)).ToList();
         }
     }
 }

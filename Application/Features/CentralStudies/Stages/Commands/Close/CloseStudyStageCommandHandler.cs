@@ -24,6 +24,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Close
             var stage = await _support.LoadStageAsync(request.Id, viewer);
             StudyStageSupport.EnsureOpen(stage.Project);
             StudyStageSupport.EnsureStageOpen(stage);
+            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
             var stages = await _service.GetStagesAsync(stage.ProjectId);
             if (stages.Any(s => s.SortOrder < stage.SortOrder && s.Status != StudyStageStatus.Closed))
                 throw new InvalidOperationException("المراحل متتالية — أغلق المراحل السابقة أولاً");
@@ -36,7 +37,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Close
             stage.ActualStartDate ??= stage.Tasks.Min(t => t.ActualStartDate) ?? DateTime.Today;
             stage.ActualEndDate ??= DateTime.Today;
             await _service.UpdateStageAsync(stage);
-            await _support.LogAsync(stage.ProjectId, StudyEntityType.Stage, stage.Id, StudyLogAction.Closed, $"أغلق المرحلة «{stage.StageType.Name}»");
+            await _support.LogAsync(stage.ProjectId, StudyEntityType.Stage, stage.Id, StudyLogAction.Closed, $"أغلق المرحلة «{stage.Name}»");
             return await _support.StageDetailAsync(stage.Id, viewer);
         }
     }

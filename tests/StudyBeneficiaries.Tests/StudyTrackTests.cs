@@ -71,7 +71,7 @@ public class StudyTrackTests
             StartOrderId = null, StartOrderStatus = 0, RequestStatus = (int)requestStatus
         };
 
-        StudyProjectSupport.ApplyFlags(dto, viewer);
+        StudyProjectSupport.ApplyFlags(dto, viewer, managesPlan: true);
 
         Assert.Equal(canReactivate, dto.CanReactivate);
     }

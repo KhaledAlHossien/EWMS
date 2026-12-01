@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+﻿using Application.DTOs.Request;
 using Application.DTOs.Response;
 using Application.Features.CentralStudies.Lookups.Catalogs.Commands.Create;
 using Application.Features.CentralStudies.Lookups.Catalogs.Commands.Delete;
@@ -7,10 +7,6 @@ using Application.Features.CentralStudies.Lookups.Catalogs.Queries.GetAll;
 using Application.Features.CentralStudies.Lookups.CoordinationHeads.Queries.GetCoordinationHeads;
 using Application.Features.CentralStudies.Lookups.Employees.Queries.GetEmployees;
 using Application.Features.CentralStudies.Lookups.Enums.Queries.GetEnums;
-using Application.Features.CentralStudies.Lookups.StageTypes.Commands.Create;
-using Application.Features.CentralStudies.Lookups.StageTypes.Commands.Delete;
-using Application.Features.CentralStudies.Lookups.StageTypes.Commands.Update;
-using Application.Features.CentralStudies.Lookups.StageTypes.Queries.GetAll;
 using Application.Features.CentralStudies.Lookups.StudyBranches.Commands.Create;
 using Application.Features.CentralStudies.Lookups.StudyBranches.Commands.Delete;
 using Application.Features.CentralStudies.Lookups.StudyBranches.Commands.Update;
@@ -58,31 +54,6 @@ namespace API.Controllers
         [Authorize(Policy = "AnyStudyCoordinationPick")]
         public async Task<ActionResult<List<StudyPersonDto>>> CoordinationHeads([FromQuery] int? branchId)
             => Ok(await _mediator.Send(new GetCoordinationHeadsQuery(branchId)));
-
-        // ════════ أنواع المراحل ════════
-
-        [HttpGet("StageTypes/GetAll")]
-        [Authorize(Policy = "ViewStudyLookups")]
-        public async Task<ActionResult<List<StudyStageTypeDto>>> GetStageTypes([FromQuery] bool activeOnly = false)
-            => Ok(await _mediator.Send(new GetStudyStageTypesQuery(activeOnly)));
-
-        [HttpPost("StageTypes/Create")]
-        [Authorize(Policy = "CreateStudyLookup")]
-        public async Task<ActionResult<StudyStageTypeDto>> CreateStageType([FromBody] StudyStageTypeFormDto dto)
-            => Ok(await _mediator.Send(new CreateStudyStageTypeCommand(dto)));
-
-        [HttpPut("StageTypes/Update/{id}")]
-        [Authorize(Policy = "EditStudyLookup")]
-        public async Task<ActionResult<StudyStageTypeDto>> UpdateStageType(int id, [FromBody] StudyStageTypeFormDto dto)
-            => Ok(await _mediator.Send(new UpdateStudyStageTypeCommand(id, dto)));
-
-        [HttpDelete("StageTypes/Delete/{id}")]
-        [Authorize(Policy = "DeleteStudyLookup")]
-        public async Task<ActionResult> DeleteStageType(int id)
-        {
-            await _mediator.Send(new DeleteStudyStageTypeCommand(id));
-            return Ok(new { message = "تم حذف نوع المرحلة" });
-        }
 
         // ════════ أفرع الدراسات (المركزية والأفرع الجغرافية) ════════
 

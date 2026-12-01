@@ -23,6 +23,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Reorder
             var viewer = await _kit.ViewerAsync();
             var project = await _support.LoadProjectAsync(request.ProjectId, viewer);
             StudyStageSupport.EnsureOpen(project);
+            await _kit.EnsureManagesPlanAsync(viewer, project);
             var stages = await _service.GetStagesAsync(project.Id);
             if (request.StageIds.Count != stages.Count || request.StageIds.Distinct().Count() != stages.Count
                 || stages.Any(s => !request.StageIds.Contains(s.Id)))
@@ -38,7 +39,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Reorder
             await _service.SaveAsync();
             await _support.LogAsync(project.Id, StudyEntityType.Project, project.Id, StudyLogAction.Edited, $"أعاد ترتيب مراحل المشروع {project.Code}");
             var visible = await _support.VisibleStagesAsync(project, await _service.GetStagesAsync(project.Id), viewer);
-            return visible.Select(s => _support.StageDto(s, project, viewer)).ToList();
+            return visible.Select(s => _support.StageDto(s, project, viewer, managesPlan: true)).ToList();
         }
     }
 }

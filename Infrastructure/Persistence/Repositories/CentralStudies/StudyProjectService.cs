@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using Application.DTOs.Request;
 using Application.DTOs.Response;
 using Application.Interfaces;
@@ -23,7 +23,6 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(p => p.Branch)
                 .Include(p => p.Manager)
                 .Include(p => p.CreatedBy)
-                .Include(p => p.Stages).ThenInclude(s => s.StageType)
                 .Include(p => p.Stages).ThenInclude(s => s.ResponsibleDepartment)
                 .Include(p => p.Stages).ThenInclude(s => s.ClosedBy)
                 .Include(p => p.Stages).ThenInclude(s => s.Tasks)
@@ -142,9 +141,8 @@ namespace Infrastructure.Persistence.Repositories
                 {
                     Id = s.Id,
                     ProjectId = s.ProjectId,
-                    StageTypeId = s.StageTypeId,
-                    StageTypeName = s.StageType.Name,
-                    LinkedDocument = (int)s.StageType.LinkedDocument,
+                    Name = s.Name,
+                    LinkedDocument = (int)s.LinkedDocument,
                     SortOrder = s.SortOrder,
                     Weight = s.Weight,
                     PlannedStartDate = s.PlannedStartDate,
@@ -173,6 +171,7 @@ namespace Infrastructure.Persistence.Repositories
                 stage.TasksTotal = stageTasks.Count;
                 stage.TasksDone = stageTasks.Count(t => t.Status == StudyTaskStatus.Done);
                 stage.StatusName = StudyRules.Name((StudyStageStatus)stage.Status);
+                stage.LinkedDocumentName = StudyRules.Name((StudyLinkedDocument)stage.LinkedDocument);
                 stage.Progress = (StudyStageStatus)stage.Status == StudyStageStatus.Closed
                     ? 100
                     : StudyRules.Weighted(stageTasks.Select(t => (t.Progress, t.Weight)));
@@ -182,7 +181,9 @@ namespace Infrastructure.Persistence.Repositories
                 project.Stages = stagesByProject[project.Id].OrderBy(s => s.SortOrder).ThenBy(s => s.Id).ToList();
                 project.StatusName = StudyRules.Name((StudyProjectStatus)project.Status);
                 project.TrackName = StudyRules.Name((StudyTrack)project.Track);
-                project.Progress = StudyRules.Weighted(project.Stages.Select(s => (s.Progress, s.Weight)));
+                // مراحل العمل وحدها (StudyRules.ProjectProgress)
+                project.Progress = StudyRules.Weighted(project.Stages
+                    .Where(s => s.LinkedDocument == (int)StudyLinkedDocument.None).Select(s => (s.Progress, s.Weight)));
             }
             return (projects.OrderBy(p => ids.IndexOf(p.Id)).ToList(), total);
         }
@@ -204,6 +205,10 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<int> GetRequestIdAsync(int projectId) =>
             await _context.StudyProjects.Where(p => p.Id == projectId)
                 .Select(p => p.RequestId).FirstOrDefaultAsync();
+
+        public async Task<StudyTrack> GetTrackAsync(int projectId) =>
+            await _context.StudyProjects.Where(p => p.Id == projectId)
+                .Select(p => p.Request.StudyBranch.Track).FirstOrDefaultAsync();
 
         public async Task<StudyProject> AddAsync(StudyProject project)
         {
@@ -335,8 +340,8 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<ProjectStage?> GetStageAsync(int id) =>
             await _context.ProjectStages
-                .Include(s => s.Project)
-                .Include(s => s.StageType)
+                .Include(s => s.Project).ThenInclude(p => p.Request).ThenInclude(r => r.StudyBranch)
+                .Include(s => s.Project).ThenInclude(p => p.StartOrder)
                 .Include(s => s.ResponsibleDepartment)
                 .Include(s => s.ClosedBy)
                 .Include(s => s.Tasks)
@@ -345,7 +350,6 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<List<ProjectStage>> GetStagesAsync(int projectId) =>
             await _context.ProjectStages.Where(s => s.ProjectId == projectId)
-                .Include(s => s.StageType)
                 .Include(s => s.ResponsibleDepartment)
                 .Include(s => s.ClosedBy)
                 .Include(s => s.Tasks)
@@ -373,7 +377,6 @@ namespace Infrastructure.Persistence.Repositories
 
         private IQueryable<StageTask> TasksWithDetails() => _context.StageTasks
             .Include(t => t.Stage).ThenInclude(s => s.Project)
-            .Include(t => t.Stage).ThenInclude(s => s.StageType)
             .Include(t => t.Department)
             .Include(t => t.Office)
             .Include(t => t.Assignee)

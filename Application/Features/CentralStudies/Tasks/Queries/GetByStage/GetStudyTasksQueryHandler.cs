@@ -24,7 +24,7 @@ namespace Application.Features.CentralStudies.Tasks.Queries.GetByStage
             var stage = await _support.LoadStageAsync(request.StageId, viewer);
             var scope = ProjectScope.For(viewer, stage.Project);
             await _support.EnsureStageVisibleAsync(scope, stage);
-            return (await _service.GetTasksAsync(request.StageId, scope.TaskFilter())).Select(t => _support.TaskDto(t, viewer)).ToList();
+            return await _support.TaskDtosAsync(await _service.GetTasksAsync(request.StageId, scope.TaskFilter()), viewer);
         }
     }
 }

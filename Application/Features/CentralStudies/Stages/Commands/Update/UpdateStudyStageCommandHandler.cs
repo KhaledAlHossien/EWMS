@@ -23,12 +23,17 @@ namespace Application.Features.CentralStudies.Stages.Commands.Update
             var viewer = await _kit.ViewerAsync();
             var stage = await _support.LoadStageAsync(request.Id, viewer);
             StudyStageSupport.EnsureOpen(stage.Project);
-            await _support.EnsureResponsibleAsync(request.Dto.ResponsibleDepartmentId, stage.Project.BranchId);
+            StudyRules.EnsureWorkStage(stage, "تُعدَّل");
+            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
+            var name = StudyStageSupport.EnsureUniqueName(request.Dto.Name, await _service.GetStagesAsync(stage.ProjectId), stage.Id);
+            var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, stage.Project);
 
+            var oldName = stage.Name;
+            stage.Name = name;
             stage.Weight = request.Dto.Weight;
             stage.PlannedStartDate = request.Dto.PlannedStartDate?.Date;
             stage.PlannedEndDate = request.Dto.PlannedEndDate?.Date;
-            stage.ResponsibleDepartmentId = request.Dto.ResponsibleDepartmentId;
+            stage.ResponsibleDepartmentId = responsible;
             if (stage.Status != StudyStageStatus.Closed)
             {
                 stage.ActualStartDate = request.Dto.ActualStartDate?.Date ?? stage.ActualStartDate;
@@ -39,7 +44,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Update
                 }
             }
             await _service.UpdateStageAsync(stage, request.Dto.RowVersion);
-            await _support.LogAsync(stage.ProjectId, StudyEntityType.Stage, stage.Id, StudyLogAction.Edited, $"عدّل المرحلة «{stage.StageType.Name}»");
+            await _support.LogAsync(stage.ProjectId, StudyEntityType.Stage, stage.Id, StudyLogAction.Edited, oldName == stage.Name ? $"عدّل المرحلة «{stage.Name}»" : $"عدّل المرحلة «{oldName}» ← «{stage.Name}»");
             return await _support.StageDetailAsync(stage.Id, viewer);
         }
     }

@@ -9,6 +9,8 @@ namespace Application.Features.CentralStudies.Stages
     {
         public StudyStageFormValidator()
         {
+            RuleFor(x => x.Name).NotEmpty().WithMessage("اكتب اسم المرحلة")
+                .MaximumLength(200).WithMessage("اسم المرحلة 200 حرف على الأكثر");
             RuleFor(x => x.Weight).InclusiveBetween(0, 100).WithMessage("وزن المرحلة بين 0 و100");
             RuleFor(x => x.PlannedEndDate).GreaterThanOrEqualTo(x => x.PlannedStartDate)
                 .When(x => x.PlannedStartDate != null && x.PlannedEndDate != null).WithMessage("الانتهاء المخطط لا يسبق البدء");
