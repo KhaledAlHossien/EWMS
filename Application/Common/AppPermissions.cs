@@ -315,6 +315,10 @@
             // قائمة موظفي فرع الدراسة (بلا بيانات حساسة): لمن يختار مدير المشروع أو المهندسين أو أعضاء الفريق
             ["AnyStudyEmployeePick"] = ["CreateStudyResponse", "EditStudyResponse", "CreateStudyStartOrder", "EditStudyStartOrder",
                 "EditStudyProject", "AddStudyProjectMember"],
+            // رؤساء التنسيق والارتباط وأقسامهم: من يصدر التكليف (القسم المتابع لدراسة الفرع الجغرافي) ومن يختار مدير مشروعه
+            ["AnyStudyCoordinationPick"] = ["CreateStudyAssignment", "EditStudyAssignment",
+                "CreateStudyResponse", "EditStudyResponse", "CreateStudyStartOrder", "EditStudyStartOrder",
+                "EditStudyProject", "AddStudyProjectMember"],
             // رفع مرفق أو حذفه: بصلاحية تعديل صاحبه (يفحصها الـ handler)
             ["AnyStudyAttachmentWrite"] = ["EditStudyRequest", "EditStudyAssignment", "EditStudyResponse", "EditStudyDiwanTransaction", "EditStudyStartOrder",
                 "EditStudyProject", "EditStudyDrawing", "EditArchitecturalVersion"],
