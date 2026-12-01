@@ -36,6 +36,8 @@ namespace Application.Features.CentralStudies
         public const string ViewOfficeTasks = "ViewOfficeStudyTasks";
         public const string HandleDiwanRejection = "HandleStudyDiwanRejection";
         public const string SignAsBranchHead = "SignStudyAsBranchHead";
+        /// <summary>ضبط الجودة: توقيع CDA، واعتماد خطوة الجودة في المشروع أو إعادته إلى الأقسام</summary>
+        public const string SignAsQualityControl = "SignStudyAsQualityControl";
         public const string SignAsPlanning = "SignStudyAsPlanning";
     }
 
@@ -135,9 +137,52 @@ namespace Application.Features.CentralStudies
             return track == StudyTrack.Coordination ? inCoordination : !inCoordination;
         }
 
-        public static string PlanManagerOnly(StudyTrack track) => track == StudyTrack.Coordination
-            ? "مراحل مشروع الفرع الجغرافي ومهامه يديرها قسم التنسيق والارتباط وحده"
-            : "مراحل مشروع المركزية ومهامه تديرها إدارة المشاريع والأقسام المسؤولة — لا التنسيق والارتباط";
+        /// <summary>
+        /// من يدير مراحل المشروع ومهامها الآن: Work = مراحل العمل (قاعدة المسار CanManagePlan، وقسم ضبط الجودة ليس منهم)،
+        /// Quality = مراحل خطوة ضبط الجودة (قسم ضبط الجودة وحده). مدير النظام الاثنان.
+        /// </summary>
+        public sealed record PlanAccess(bool Work, bool Quality);
+
+        public static PlanAccess PlanAccessOf(Viewer viewer, StudyTrack track, IReadOnlySet<int> coordinationDepartments,
+            IReadOnlySet<int> qualityDepartments)
+        {
+            if (viewer.IsSuperAdmin) return new(true, true);
+            var inQuality = viewer.User.DepartmentId is int department && qualityDepartments.Contains(department);
+            return new(CanManagePlan(viewer, track, coordinationDepartments) && !inQuality, inQuality);
+        }
+
+        /// <summary>
+        /// المرحلة (ومهامها) تُدار الآن: مرحلة العمل في خطوة العمل لمن يدير خطة المشروع، ومرحلة الجودة في خطوة الجودة لقسمها؛
+        /// بعد اعتماد الجودة لا شيء (رفض الإنجاز يعيد المشروع إلى خطوة العمل)
+        /// </summary>
+        public static bool CanManageStage(PlanAccess access, StudyQualityPhase phase, bool qualityStage) =>
+            qualityStage
+                ? access.Quality && phase == StudyQualityPhase.QualityControl
+                : access.Work && phase == StudyQualityPhase.Execution;
+
+        /// <summary>نوع المرحلة التي تُضاف الآن بحسب الخطوة: مرحلة عمل، أو مرحلة جودة، أو null (اعتمدت الجودة — لا إضافة)</summary>
+        public static bool? NewStageIsQuality(StudyQualityPhase phase) => phase switch
+        {
+            StudyQualityPhase.Execution => false,
+            StudyQualityPhase.QualityControl => true,
+            _ => null
+        };
+
+        /// <summary>400 حين لا تسمح خطوة المشروع بإدارة هذا النوع من المراحل (قبل فحص الشخص)</summary>
+        public static void EnsurePhaseAllows(StudyQualityPhase phase, bool qualityStage)
+        {
+            if (phase == StudyQualityPhase.QualityApproved)
+                throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُعدَّل مراحله ومهامه (رفض الإنجاز يعيده إلى الأقسام)");
+            if (qualityStage && phase != StudyQualityPhase.QualityControl)
+                throw new InvalidOperationException("مراحل ضبط الجودة تُدار والمشروع عنده — أحِله إلى ضبط الجودة أولاً");
+            if (!qualityStage && phase != StudyQualityPhase.Execution)
+                throw new InvalidOperationException("المشروع عند ضبط الجودة — مراحل العمل مقفلة حتى يعيده أو يعتمده");
+        }
+
+        public static string PlanManagerOnly(StudyTrack track, bool qualityStage = false) =>
+            qualityStage ? "مراحل ضبط الجودة ومهامها يديرها قسم ضبط الجودة وحده"
+            : track == StudyTrack.Coordination ? "مراحل مشروع الفرع الجغرافي ومهامه يديرها قسم التنسيق والارتباط وحده"
+            : "مراحل مشروع المركزية ومهامه تديرها إدارة المشاريع والأقسام المسؤولة — لا التنسيق والارتباط ولا ضبط الجودة";
 
         /// <summary>
         /// مراحل المستندات بترتيب السلسلة: تُنشأ مغلقة مع المشروع، ولا تُعدَّل ولا تُحذف ولا يُعاد فتحها
@@ -307,7 +352,7 @@ namespace Application.Features.CentralStudies
 
         /// <summary>
         /// الصفات المطلوبة بالترتيب لكل مستند يُعتمد (الطلب يُسجَّل مباشرة بلا تواقيع).
-        /// إنجاز المشروع بحسب مساره: المركزية = إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي = التنسيق والارتباط ثم ضبط الجودة.
+        /// إنجاز المشروع بحسب مساره (بعد اعتماد خطوة ضبط الجودة): المركزية = إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي = التنسيق والارتباط ثم رئيس الفرع.
         /// </summary>
         public static IReadOnlyList<StudySignerRole> RequiredSigners(StudyEntityType owner, StudyTrack track = StudyTrack.Full) => owner switch
         {
@@ -316,7 +361,8 @@ namespace Application.Features.CentralStudies
             // أمر البدء: رئيس الفرع وحده (قرار المستخدم 2026-11-29 — أُلغي توقيع رئيس القسم المختص، ويبقى القسم المختص حقلاً في بياناته)
             StudyEntityType.StartOrder => [StudySignerRole.BranchHead],
             StudyEntityType.DesignApproval => [StudySignerRole.SendingDepartment, StudySignerRole.DesignManagement, StudySignerRole.QualityControl],
-            StudyEntityType.Project when track == StudyTrack.Coordination => [StudySignerRole.Coordination, StudySignerRole.QualityControl],
+            // ضبط الجودة اعتمد خطوته قبل طلب الإنجاز، فلا يوقّع الإنجاز (قرار المستخدم 2026-12-01؛ كان التنسيق ثم الجودة)
+            StudyEntityType.Project when track == StudyTrack.Coordination => [StudySignerRole.Coordination, StudySignerRole.BranchHead],
             StudyEntityType.Project => [StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             StudyEntityType.DiwanTransaction => [StudySignerRole.BranchHead],
             _ => []
@@ -548,6 +594,14 @@ namespace Application.Features.CentralStudies
         };
 
         public static string Name(StudyTrack s) => s == StudyTrack.Coordination ? "تنسيق ومتابعة (فرع جغرافي)" : "دورة كاملة (المركزية)";
+
+        public static string Name(StudyQualityPhase s) => s switch
+        {
+            StudyQualityPhase.Execution => "عمل الأقسام",
+            StudyQualityPhase.QualityControl => "عند ضبط الجودة",
+            StudyQualityPhase.QualityApproved => "اعتمده ضبط الجودة",
+            _ => s.ToString()
+        };
 
         public static string Name(StudyLinkedDocument s) => s switch
         {

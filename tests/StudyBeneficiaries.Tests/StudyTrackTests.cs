@@ -1,4 +1,4 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.DTOs.Response;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Projects;
@@ -20,10 +20,11 @@ public class StudyTrackTests
     }
 
     [Fact]
-    public void Regional_project_completion_is_signed_by_coordination_then_quality_control()
+    public void Regional_project_completion_is_signed_by_coordination_then_the_branch_head()
     {
+        // ضبط الجودة اعتمد خطوته الإلزامية قبل طلب الإنجاز، فلا يوقّع الإنجاز (2026-12-01)
         var rows = StudyRules.BuildApprovalRows(StudyEntityType.Project, 9, StudyTrack.Coordination);
-        Assert.Equal([StudySignerRole.Coordination, StudySignerRole.QualityControl], rows.Select(r => r.SignerRole));
+        Assert.Equal([StudySignerRole.Coordination, StudySignerRole.BranchHead], rows.Select(r => r.SignerRole));
         Assert.Equal([1, 2], rows.Select(r => r.SortOrder));
         Assert.All(rows, r => Assert.Equal(9, r.ProjectId));
         Assert.Equal("SignStudyAsCoordination", StudyRules.SignPermission(StudySignerRole.Coordination));
@@ -71,7 +72,7 @@ public class StudyTrackTests
             StartOrderId = null, StartOrderStatus = 0, RequestStatus = (int)requestStatus
         };
 
-        StudyProjectSupport.ApplyFlags(dto, viewer, managesPlan: true);
+        StudyProjectSupport.ApplyFlags(dto, viewer, new StudyRules.PlanAccess(true, true));
 
         Assert.Equal(canReactivate, dto.CanReactivate);
     }

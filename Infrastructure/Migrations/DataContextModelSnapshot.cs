@@ -750,6 +750,9 @@ namespace Infrastructure.Migrations
                     b.Property<int?>("ClosedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsQualityControl")
+                        .HasColumnType("bit");
+
                     b.Property<int>("LinkedDocument")
                         .HasColumnType("int");
 
@@ -1846,6 +1849,28 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime>("PlannedStartDate")
                         .HasColumnType("date");
 
+                    b.Property<DateTime?>("QualityApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("QualityApprovedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QualityPhase")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("QualityReferredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("QualityReturnReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("QualityReturnedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("QualitySignatureId")
+                        .HasColumnType("int");
+
                     b.Property<int>("RequestId")
                         .HasColumnType("int");
 
@@ -1876,6 +1901,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ManagerUserId");
 
+                    b.HasIndex("QualityApprovedByUserId");
+
+                    b.HasIndex("QualitySignatureId");
+
                     b.HasIndex("RequestId")
                         .IsUnique();
 
@@ -1884,6 +1913,8 @@ namespace Infrastructure.Migrations
                     b.HasIndex("StartOrderId")
                         .IsUnique()
                         .HasFilter("[StartOrderId] IS NOT NULL");
+
+                    b.HasIndex("BranchId", "QualityPhase");
 
                     b.HasIndex("BranchId", "SiteId");
 
@@ -4748,6 +4779,16 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.User", "QualityApprovedBy")
+                        .WithMany()
+                        .HasForeignKey("QualityApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.UserSignature", "QualitySignature")
+                        .WithMany()
+                        .HasForeignKey("QualitySignatureId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.CentralStudiesBranch.StudyRequest", "Request")
                         .WithOne("Project")
                         .HasForeignKey("Domain.Entities.CentralStudiesBranch.StudyProject", "RequestId")
@@ -4769,6 +4810,10 @@ namespace Infrastructure.Migrations
                     b.Navigation("CreatedBy");
 
                     b.Navigation("Manager");
+
+                    b.Navigation("QualityApprovedBy");
+
+                    b.Navigation("QualitySignature");
 
                     b.Navigation("Request");
 

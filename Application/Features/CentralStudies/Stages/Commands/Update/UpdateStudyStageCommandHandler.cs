@@ -24,9 +24,9 @@ namespace Application.Features.CentralStudies.Stages.Commands.Update
             var stage = await _support.LoadStageAsync(request.Id, viewer);
             StudyStageSupport.EnsureOpen(stage.Project);
             StudyRules.EnsureWorkStage(stage, "تُعدَّل");
-            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
+            await _kit.EnsureCanManageStageAsync(viewer, stage.Project, stage.IsQualityControl);
             var name = StudyStageSupport.EnsureUniqueName(request.Dto.Name, await _service.GetStagesAsync(stage.ProjectId), stage.Id);
-            var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, stage.Project);
+            var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, stage.Project, stage.IsQualityControl, viewer);
 
             var oldName = stage.Name;
             stage.Name = name;

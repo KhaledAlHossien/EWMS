@@ -25,9 +25,10 @@ namespace Application.Features.CentralStudies.Stages.Commands.Reopen
             StudyStageSupport.EnsureOpen(stage.Project);
             if (stage.Status != StudyStageStatus.Closed) throw new InvalidOperationException("المرحلة غير مغلقة");
             StudyRules.EnsureWorkStage(stage, "يُعاد فتحها");
-            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
+            await _kit.EnsureCanManageStageAsync(viewer, stage.Project, stage.IsQualityControl);
             var stages = await _service.GetStagesAsync(stage.ProjectId);
-            if (stages.Any(s => s.SortOrder > stage.SortOrder && s.Status == StudyStageStatus.Closed))
+            // آخر مرحلة مغلقة من نوعها (مراحل الجودة تبقى بعد مراحل العمل، فإعادة الأقسام لا تعلق بها)
+            if (stages.Any(s => s.IsQualityControl == stage.IsQualityControl && s.SortOrder > stage.SortOrder && s.Status == StudyStageStatus.Closed))
                 throw new InvalidOperationException("أُغلقت مراحل بعدها — يُعاد فتح آخر مرحلة مغلقة فقط");
 
             stage.Status = StudyStageStatus.InProgress;

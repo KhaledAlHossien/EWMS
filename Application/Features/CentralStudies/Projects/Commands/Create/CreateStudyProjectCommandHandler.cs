@@ -63,6 +63,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
                 PlannedEndDate = request.Dto.PlannedEndDate.Date,
                 ActualStartDate = (request.Dto.ActualStartDate ?? order.StudyStartDate).Date,
                 Status = StudyProjectStatus.Running,
+                QualityPhase = StudyQualityPhase.Execution,   // ضبط الجودة خطوة إلزامية بعد عمل الأقسام
                 CreatedAt = now
             };
 

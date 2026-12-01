@@ -22,6 +22,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(p => p.StartOrder)
                 .Include(p => p.Branch)
                 .Include(p => p.Manager)
+                .Include(p => p.QualityApprovedBy)
                 .Include(p => p.CreatedBy)
                 .Include(p => p.Stages).ThenInclude(s => s.ResponsibleDepartment)
                 .Include(p => p.Stages).ThenInclude(s => s.ClosedBy)
@@ -88,6 +89,7 @@ namespace Infrastructure.Persistence.Repositories
             // يخدمه الفهرس (BranchId, SiteId)؛ حدّ فرع المستخدم أعلاه يبقى مطبَّقاً فلا يرى أحد مشاريع موقع خارج فرعه
             if (filter.SiteId is int siteId) query = query.Where(p => p.SiteId == siteId);
             if (filter.StudyBranchId is int studyBranchId) query = query.Where(p => p.Request.StudyBranchId == studyBranchId);
+            if (filter.QualityPhase is int qualityPhase) query = query.Where(p => (int)p.QualityPhase == qualityPhase);
             if (filter.Status is int status) query = query.Where(p => (int)p.Status == status);
             if (filter.From is DateTime from) query = query.Where(p => p.PlannedStartDate >= from.Date);
             if (filter.To is DateTime to) query = query.Where(p => p.PlannedStartDate <= to.Date);
@@ -128,6 +130,12 @@ namespace Infrastructure.Persistence.Repositories
                     ActualStartDate = p.ActualStartDate,
                     ActualEndDate = p.ActualEndDate,
                     Status = (int)p.Status,
+                    QualityPhase = (int)p.QualityPhase,
+                    QualityReferredAt = p.QualityReferredAt,
+                    QualityReturnedAt = p.QualityReturnedAt,
+                    QualityReturnReason = p.QualityReturnReason,
+                    QualityApprovedAt = p.QualityApprovedAt,
+                    QualityApprovedByName = p.QualityApprovedBy == null ? null : p.QualityApprovedBy.FullName,
                     StartOrderStatus = p.StartOrder == null ? 0 : (int)p.StartOrder.Status,
                     CreatedByName = p.CreatedBy.FullName,
                     CreatedAt = p.CreatedAt,
@@ -143,6 +151,7 @@ namespace Infrastructure.Persistence.Repositories
                     ProjectId = s.ProjectId,
                     Name = s.Name,
                     LinkedDocument = (int)s.LinkedDocument,
+                    IsQualityControl = s.IsQualityControl,
                     SortOrder = s.SortOrder,
                     Weight = s.Weight,
                     PlannedStartDate = s.PlannedStartDate,
@@ -180,6 +189,7 @@ namespace Infrastructure.Persistence.Repositories
             {
                 project.Stages = stagesByProject[project.Id].OrderBy(s => s.SortOrder).ThenBy(s => s.Id).ToList();
                 project.StatusName = StudyRules.Name((StudyProjectStatus)project.Status);
+                project.QualityPhaseName = StudyRules.Name((StudyQualityPhase)project.QualityPhase);
                 project.TrackName = StudyRules.Name((StudyTrack)project.Track);
                 // مراحل العمل وحدها (StudyRules.ProjectProgress)
                 project.Progress = StudyRules.Weighted(project.Stages

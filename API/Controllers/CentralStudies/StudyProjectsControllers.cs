@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+﻿using Application.DTOs.Request;
 using Application.DTOs.Response;
 using Application.Features.CentralStudies.ActivityLogs.Queries.GetByProject;
 using Application.Features.CentralStudies.ActivityLogs.Queries.GetByRequest;
@@ -10,7 +10,10 @@ using Application.Features.CentralStudies.Projects.Commands.Delete;
 using Application.Features.CentralStudies.Projects.Commands.Reactivate;
 using Application.Features.CentralStudies.Projects.Commands.RemoveDepartment;
 using Application.Features.CentralStudies.Projects.Commands.RemoveMember;
+using Application.Features.CentralStudies.Projects.Commands.ApproveQuality;
+using Application.Features.CentralStudies.Projects.Commands.ReferToQuality;
 using Application.Features.CentralStudies.Projects.Commands.RequestCompletion;
+using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Projects.Commands.Update;
 using Application.Features.CentralStudies.Projects.Queries.GetById;
 using Application.Features.CentralStudies.Projects.Queries.Search;
@@ -86,7 +89,27 @@ namespace API.Controllers
         public async Task<ActionResult<StudyProjectDto>> Reactivate(int id)
             => Ok(await _mediator.Send(new ReactivateStudyProjectCommand(id)));
 
-        /// <summary>بعد إغلاق كل المراحل: يُرسل الإنجاز للتوقيع — المركزية: إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي: التنسيق والارتباط ثم ضبط الجودة</summary>
+        // ════════ خطوة ضبط الجودة الإلزامية ════════
+
+        /// <summary>بعد إغلاق كل مراحل العمل: يحيله من يديرها (إدارة المشاريع، أو التنسيق والارتباط في الفرع الجغرافي) إلى ضبط الجودة</summary>
+        [HttpPut("ReferToQuality/{id}")]
+        [Authorize(Policy = "EditStudyProject")]
+        public async Task<ActionResult<StudyProjectDto>> ReferToQuality(int id)
+            => Ok(await _mediator.Send(new ReferStudyProjectToQualityCommand(id)));
+
+        /// <summary>قسم ضبط الجودة يعتمد خطوته بتوقيعه بعد إغلاق مراحله، فيُطلب الإنجاز</summary>
+        [HttpPut("QualityApprove/{id}")]
+        [Authorize(Policy = "SignStudyAsQualityControl")]
+        public async Task<ActionResult<StudyProjectDto>> QualityApprove(int id)
+            => Ok(await _mediator.Send(new ApproveStudyProjectQualityCommand(id)));
+
+        /// <summary>قسم ضبط الجودة يعيد المشروع إلى الأقسام بسبب</summary>
+        [HttpPut("QualityReturn/{id}")]
+        [Authorize(Policy = "SignStudyAsQualityControl")]
+        public async Task<ActionResult<StudyProjectDto>> QualityReturn(int id, [FromBody] StudyQualityReturnDto dto)
+            => Ok(await _mediator.Send(new ReturnStudyProjectFromQualityCommand(id, dto.Reason)));
+
+        /// <summary>بعد اعتماد ضبط الجودة: يُرسل الإنجاز للتوقيع — المركزية: إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي: التنسيق والارتباط ثم رئيس الفرع</summary>
         [HttpPut("RequestCompletion/{id}")]
         [Authorize(Policy = "EditStudyProject")]
         public async Task<ActionResult<StudyProjectDto>> RequestCompletion(int id)
