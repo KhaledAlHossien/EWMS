@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+﻿using Application.DTOs.Request;
 using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
 
@@ -30,6 +30,8 @@ namespace Application.Interfaces
         Task<bool> HasContentAsync(int projectId);
         /// <summary>رقم الطلب جذر الدراسة (لسجل الدراسة)</summary>
         Task<int> GetRequestIdAsync(int projectId);
+        /// <summary>مسار المشروع (من فرع دراسة طلبه) — لقاعدة إدارة الخطة دون تحميل الطلب</summary>
+        Task<StudyTrack> GetTrackAsync(int projectId);
 
         Task<StudyProject> AddAsync(StudyProject project);
         Task UpdateAsync(StudyProject project, byte[]? expectedRowVersion = null);

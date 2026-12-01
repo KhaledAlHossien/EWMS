@@ -10,16 +10,16 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
         private readonly IStudyProjectService _service;
         private readonly IStudyStartOrderService _startOrders;
         private readonly IStudyAssignmentService _assignments;
-        private readonly IStudyLookupService _lookups;
+        private readonly IStudyDiwanTransactionService _diwan;
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _support;
 
-        public CreateStudyProjectCommandHandler(IStudyProjectService service, IStudyStartOrderService startOrders, IStudyAssignmentService assignments, IStudyLookupService lookups, StudyKit kit, StudyProjectSupport support)
+        public CreateStudyProjectCommandHandler(IStudyProjectService service, IStudyStartOrderService startOrders, IStudyAssignmentService assignments, IStudyDiwanTransactionService diwan, StudyKit kit, StudyProjectSupport support)
         {
             _service = service;
             _startOrders = startOrders;
             _assignments = assignments;
-            _lookups = lookups;
+            _diwan = diwan;
             _kit = kit;
             _support = support;
         }
@@ -35,7 +35,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
             if (await _service.ExistsForStartOrderAsync(order.Id))
                 throw new InvalidOperationException("لأمر البدء مشروع مسبقاً — مشروع واحد لكل أمر");
             // دراسة الفرع الجغرافي: ينشئ مشروعها التنسيق والارتباط، ومديره (مدير أمر البدء) ما زال رئيس القسم،
-            // ومراحله من مسار التنسيق ويتولاها القسم المختص (التنسيق والارتباط)
+            // ويدير مراحله ومهامه التنسيق والارتباط وحده (StudyRules.CanManagePlan)
             var regional = StudyRules.IsRegional(studyRequest);
             StudyRules.EnsureRegionalFollower(viewer, assignment);
             if (regional) await _support.CoordinationManagerAsync(studyRequest.BranchId, order.ProjectManagerUserId, viewer);
@@ -66,41 +66,40 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
                 CreatedAt = now
             };
 
-            // المراحل من الأنواع الفعّالة لمسار الدراسة بترتيبها؛ المرتبطة بمستند مغلقة وتواريخها من ذلك المستند
-            var track = regional ? StudyTrack.Coordination : StudyTrack.Full;
-            var types = (await _lookups.GetStageTypesAsync(activeOnly: true)).Where(t => t.Track == track).ToList();
-            if (regional && types.Count == 0)
-                throw new InvalidOperationException("لا مراحل فعّالة لمسار التنسيق — عرّفها من أنواع المراحل قبل إنشاء المشروع");
-            var order1 = 0;
-            foreach (var type in types)
+            // مراحل المستندات وحدها، مغلقة وتواريخها من المستند، بترتيب السلسلة (لا أنواع مراحل ثابتة — قرار المستخدم 2026-12-01:
+            // المشاريع لا تتشابه). مراحل العمل يضيفها بعدها من يدير خطة المشروع بحسب مساره. معاملة الديوان إن وُجدت (الأوامر الأقدم بلا معاملة).
+            var diwan = order.DiwanTransactionId is int diwanId ? await _diwan.GetByIdAsync(diwanId) : null;
+            var sortOrder = 0;
+            foreach (var document in StudyRules.DocumentStages)
             {
-                var stage = new ProjectStage
-                {
-                    StageTypeId = type.Id,
-                    SortOrder = ++order1,
-                    Weight = type.DefaultWeight,
-                    // المركزية: يوزّع مدير المشاريع المراحل على الأقسام لاحقاً؛ الفرع الجغرافي: كلها للتنسيق والارتباط
-                    ResponsibleDepartmentId = regional ? order.CompetentDepartmentId : null,
-                    Status = StudyStageStatus.NotStarted
-                };
-                (DateTime Start, DateTime End)? dates = type.LinkedDocument switch
+                (DateTime Start, DateTime End)? dates = document switch
                 {
                     StudyLinkedDocument.Request => (studyRequest.RequestDate, (studyRequest.UpdatedAt ?? studyRequest.CreatedAt).Date),
                     StudyLinkedDocument.Assignment => (assignment.AssignmentDate, (assignment.UpdatedAt ?? assignment.CreatedAt).Date),
                     StudyLinkedDocument.Response => (order.Response.ResponseDate, (order.Response.UpdatedAt ?? order.Response.CreatedAt).Date),
+                    // من أول إرسال إلى الديوان المركزي حتى ردّه الأخير (الجولات تبدّل تاريخ الإرسال في المعاملة)
+                    StudyLinkedDocument.Diwan when diwan != null => (
+                        diwan.Rounds.Count > 0 ? diwan.Rounds.Min(r => r.DispatchDate) : diwan.DispatchDate,
+                        (diwan.ReplyDate ?? diwan.UpdatedAt ?? diwan.CreatedAt).Date),
                     StudyLinkedDocument.StartOrder => (order.OrderDate, (order.UpdatedAt ?? order.CreatedAt).Date),
                     _ => null
                 };
-                if (dates is { } range)
+                if (dates is not { } range) continue;
+                var (start, end) = (range.Start.Date, range.End.Date);
+                project.Stages.Add(new ProjectStage
                 {
-                    var (start, end) = range;
-                    stage.Status = StudyStageStatus.Closed;
-                    stage.PlannedStartDate = stage.ActualStartDate = start;
-                    stage.PlannedEndDate = stage.ActualEndDate = end < start ? start : end;
-                    stage.ClosedByUserId = viewer.Id;
-                    stage.ClosedAt = now;
-                }
-                project.Stages.Add(stage);
+                    Name = StudyRules.Name(document),
+                    LinkedDocument = document,
+                    SortOrder = ++sortOrder,
+                    Weight = 0,   // لا تدخل في نسبة الإنجاز (StudyRules.ProjectProgress)
+                    Status = StudyStageStatus.Closed,
+                    PlannedStartDate = start,
+                    ActualStartDate = start,
+                    PlannedEndDate = end < start ? start : end,
+                    ActualEndDate = end < start ? start : end,
+                    ClosedByUserId = viewer.Id,
+                    ClosedAt = now
+                });
             }
 
             project.Departments.Add(new ProjectDepartment

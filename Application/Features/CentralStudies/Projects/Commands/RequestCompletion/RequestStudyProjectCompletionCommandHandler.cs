@@ -26,8 +26,10 @@ namespace Application.Features.CentralStudies.Projects.Commands.RequestCompletio
             var entity = await _support.LoadAsync(request.Id, viewer);
             if (entity.Status != StudyProjectStatus.Running)
                 throw new InvalidOperationException("يُطلب اعتماد الإنجاز لمشروع جارٍ فقط");
-            if (entity.Stages.Count == 0 || entity.Stages.Any(s => s.Status != StudyStageStatus.Closed))
-                throw new InvalidOperationException("أغلق كل مراحل المشروع قبل طلب اعتماد الإنجاز");
+            if (!StudyRules.ReadyForCompletion(entity.Stages.Select(s => (s.LinkedDocument, s.Status)).ToList()))
+                throw new InvalidOperationException(entity.Stages.Any(s => s.LinkedDocument == StudyLinkedDocument.None)
+                    ? "أغلق كل مراحل المشروع قبل طلب اعتماد الإنجاز"
+                    : "لا مراحل عمل في المشروع — أضف مراحله وأغلقها قبل طلب اعتماد الإنجاز");
             var rows = await _approvals.GetForOwnerAsync(StudyEntityType.Project, entity.Id);
             if (rows.Any(r => r.Decision == StudyDecision.Pending) && rows.All(r => r.Decision != StudyDecision.Rejected))
                 throw new InvalidOperationException("طلب اعتماد الإنجاز قيد التوقيع مسبقاً");

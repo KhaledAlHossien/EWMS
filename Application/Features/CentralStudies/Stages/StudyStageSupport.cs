@@ -24,11 +24,45 @@ namespace Application.Features.CentralStudies.Stages
             _kit = kit;
         }
 
-        public async Task EnsureResponsibleAsync(int? departmentId, int branchId)
+        /// <summary>
+        /// القسم المسؤول بحسب مسار المشروع (قرار المستخدم 2026-12-01) — مهام المرحلة يديرها قسمها المسؤول، فلا تبقى مرحلة لا يديرها أحد:
+        /// الفرع الجغرافي = قسم التنسيق والارتباط دائماً (الفارغ يُملأ بالقسم المختص في أمر البدء، أو بقسم التنسيق الوحيد في الفرع)؛
+        /// المركزية = أي قسم من فرعه غير التنسيق والارتباط، أو فارغ.
+        /// </summary>
+        public async Task<int?> ResolveResponsibleAsync(int? departmentId, StudyProject project)
         {
-            if (departmentId is not int id) return;
-            var department = await _departments.GetByIdAsync(id) ?? throw new KeyNotFoundException("القسم المسؤول غير موجود");
-            if (department.BranchId != branchId) throw new InvalidOperationException("القسم المسؤول يجب أن يكون من أقسام فرع المشروع");
+            if (departmentId is int id)
+            {
+                var department = await _departments.GetByIdAsync(id) ?? throw new KeyNotFoundException("القسم المسؤول غير موجود");
+                if (department.BranchId != project.BranchId) throw new InvalidOperationException("القسم المسؤول يجب أن يكون من أقسام فرع المشروع");
+            }
+            var coordination = await _kit.CoordinationDepartmentsAsync(project.BranchId);
+            if (await _kit.TrackOfAsync(project) != StudyTrack.Coordination)
+            {
+                if (departmentId is int central && coordination.Contains(central))
+                    throw new InvalidOperationException("لا يتولى التنسيق والارتباط مراحل مشاريع المركزية — اختر قسماً آخر");
+                return departmentId;
+            }
+            if (departmentId is int chosen)
+                return coordination.Contains(chosen) ? chosen
+                    : throw new InvalidOperationException("مراحل مشروع الفرع الجغرافي يتولاها قسم التنسيق والارتباط");
+            if (project.StartOrder?.CompetentDepartmentId is int competent && coordination.Contains(competent)) return competent;
+            return coordination.Count switch
+            {
+                1 => coordination.First(),
+                0 => throw new InvalidOperationException(
+                    "لا قسم للتنسيق والارتباط في فرع الدراسة — امنح رئيسه صلاحية «التوقيع بصفة التنسيق والارتباط» أولاً"),
+                _ => throw new InvalidOperationException("حدد القسم المسؤول من أقسام التنسيق والارتباط")
+            };
+        }
+
+        /// <summary>اسم مرحلة العمل: لا يتكرر في المشروع (ومنه أسماء مراحل المستندات)</summary>
+        public static string EnsureUniqueName(string name, IEnumerable<ProjectStage> stages, int? excludeStageId = null)
+        {
+            var clean = name.Trim();
+            if (stages.Any(s => s.Id != excludeStageId && string.Equals(s.Name.Trim(), clean, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"في المشروع مرحلة باسم «{clean}» — اختر اسماً آخر");
+            return clean;
         }
 
         public static void EnsureStageOpen(ProjectStage s)
@@ -37,7 +71,7 @@ namespace Application.Features.CentralStudies.Stages
         }
 
         public async Task<StageTaskDto> TaskDetailAsync(int id, Viewer viewer) =>
-            TaskDto(await _service.GetTaskAsync(id) ?? throw new KeyNotFoundException("المهمة غير موجودة"), viewer);
+            await TaskDtoAsync(await _service.GetTaskAsync(id) ?? throw new KeyNotFoundException("المهمة غير موجودة"), viewer);
 
         /// <summary>
         /// الجهة من فريق المشروع: قسم مشارك، مكتب من قسم مشارك، أو عضو في الفريق.
@@ -116,27 +150,37 @@ namespace Application.Features.CentralStudies.Stages
         public async Task<ProjectStageDto> StageDetailAsync(int id, Viewer viewer)
         {
             var stage = await _service.GetStageAsync(id) ?? throw new KeyNotFoundException("المرحلة غير موجودة");
-            return StageDto(stage, stage.Project, viewer);
+            return StageDto(stage, stage.Project, viewer, await _kit.ManagesPlanAsync(viewer, stage.Project));
         }
 
-        public ProjectStageDto StageDto(ProjectStage stage, StudyProject project, Viewer viewer)
+        /// <param name="managesPlan">StudyKit.ManagesPlanAsync للمشروع — يُحسب مرة لكل مشروع</param>
+        public ProjectStageDto StageDto(ProjectStage stage, StudyProject project, Viewer viewer, bool managesPlan)
         {
             var dto = _kit.Mapper.Map<ProjectStageDto>(stage);
-            dto.CanAddTask = IsOpen(project) && stage.Status != StudyStageStatus.Closed
+            dto.CanAddTask = IsOpen(project) && stage.Status != StudyStageStatus.Closed && managesPlan
                 && StudyRules.InScope(viewer, project.BranchId) && viewer.Has("CreateStudyTask")
                 && StudyRules.CanManageStageTasks(viewer, stage.ResponsibleDepartmentId);
             return dto;
         }
 
-        public StageTaskDto TaskDto(StageTask t, Viewer viewer)
+        public async Task<StageTaskDto> TaskDtoAsync(StageTask t, Viewer viewer)
         {
             var dto = _kit.Mapper.Map<StageTaskDto>(t);
             var editable = IsOpen(t.Stage.Project) && t.Stage.Status != StudyStageStatus.Closed;
-            // التعديل والحذف لمدير النظام أو القسم المسؤول عن المرحلة فقط (تحديث الإنجاز بقاعدته الخاصة أدناه)
+            // التعديل والحذف لمدير النظام أو القسم المسؤول عن المرحلة فقط، وبقاعدة مسار المشروع (تحديث الإنجاز بقاعدته الخاصة أدناه)
             dto.CanEdit = editable && viewer.Has("EditStudyTask") && StudyRules.InScope(viewer, t.Stage.Project.BranchId)
-                && StudyRules.CanManageStageTasks(viewer, t.Stage.ResponsibleDepartmentId);
+                && StudyRules.CanManageStageTasks(viewer, t.Stage.ResponsibleDepartmentId)
+                && await _kit.ManagesPlanAsync(viewer, t.Stage.Project);
             dto.CanUpdateProgress = editable && viewer.Has(StudyPermissions.UpdateTaskProgress) && IsTarget(viewer, t);
             return dto;
+        }
+
+        /// <summary>قائمة مهام بأعلامها (بالتتابع: سياق قاعدة البيانات واحد، والمسار وأقسام التنسيق محفوظة لكل مشروع وفرع)</summary>
+        public async Task<List<StageTaskDto>> TaskDtosAsync(IEnumerable<StageTask> tasks, Viewer viewer)
+        {
+            var list = new List<StageTaskDto>();
+            foreach (var task in tasks) list.Add(await TaskDtoAsync(task, viewer));
+            return list;
         }
 
         public static bool IsOpen(StudyProject p) => p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended;

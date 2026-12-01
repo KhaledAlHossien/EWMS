@@ -25,6 +25,7 @@ namespace Application.Features.CentralStudies.Tasks.Commands.Update
             var task = await _service.GetTaskAsync(request.Id) ?? throw new KeyNotFoundException("المهمة غير موجودة");
             StudyRules.EnsureInScope(viewer, task.Stage.Project.BranchId);
             StudyRules.EnsureCanManageStageTasks(viewer, task.Stage);
+            await _kit.EnsureManagesPlanAsync(viewer, task.Stage.Project);
             StudyStageSupport.EnsureOpen(task.Stage.Project);
             StudyStageSupport.EnsureStageOpen(task.Stage);
             await _support.ValidateTargetAsync(request.Dto, task.Stage, viewer);

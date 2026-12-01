@@ -22,12 +22,12 @@ namespace Application.Features.CentralStudies.Stages.Commands.Delete
             var viewer = await _kit.ViewerAsync();
             var stage = await _support.LoadStageAsync(request.Id, viewer);
             StudyStageSupport.EnsureOpen(stage.Project);
-            if (stage.StageType.LinkedDocument != StudyLinkedDocument.None)
-                throw new InvalidOperationException("مرحلة المستند (الطلب/التكليف/الرد/أمر البدء) لا تُحذف");
+            StudyRules.EnsureWorkStage(stage, "تُحذف");
+            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
             if (stage.Tasks.Count > 0) throw new InvalidOperationException("للمرحلة مهام — احذفها أولاً");
             if (stage.Status == StudyStageStatus.Closed) throw new InvalidOperationException("المرحلة مغلقة — لا تُحذف");
 
-            var (projectId, name) = (stage.ProjectId, stage.StageType.Name);
+            var (projectId, name) = (stage.ProjectId, stage.Name);
             await _service.DeleteStageAsync(stage);
             await _support.LogAsync(projectId, StudyEntityType.Stage, request.Id, StudyLogAction.Deleted, $"حذف المرحلة «{name}»");
             return Unit.Value;

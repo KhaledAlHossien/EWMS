@@ -1,17 +1,11 @@
-using Application.DTOs.Response;
+﻿using Application.DTOs.Response;
 using Domain.Entities.CentralStudiesBranch;
 
 namespace Application.Interfaces
 {
-    /// <summary>قوائم فرع الدراسات: أنواع المراحل، أنواع المرفقات، الاختصاصات الهندسية، الجهات المستفيدة</summary>
+    /// <summary>قوائم فرع الدراسات: أفرع الدراسات، أنواع المرفقات، الاختصاصات الهندسية، الجهات المستفيدة</summary>
     public interface IStudyLookupService
     {
-        Task<List<StudyStageType>> GetStageTypesAsync(bool activeOnly);
-        Task<StudyStageType?> GetStageTypeAsync(int id);
-        Task<bool> StageTypeNameExistsAsync(string name, int? excludeId = null);
-        /// <summary>حراسة الحذف: نوع مستخدم في مراحل مشاريع</summary>
-        Task<bool> StageTypeInUseAsync(int id);
-
         /// <summary>أفرع الدراسات مع فرعها في النظام — branchLimit: حدّ المستخدم (null = كل الفروع)، branchId: تصفية اختيارية</summary>
         Task<List<StudyBranch>> GetStudyBranchesAsync(int? branchLimit, int? branchId, bool activeOnly);
         Task<StudyBranch?> GetStudyBranchAsync(int id);

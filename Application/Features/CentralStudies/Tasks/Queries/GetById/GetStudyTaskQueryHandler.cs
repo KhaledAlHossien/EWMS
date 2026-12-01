@@ -28,7 +28,7 @@ namespace Application.Features.CentralStudies.Tasks.Queries.GetById
                           && (scope.IsFull || await _service.IsTaskVisibleAsync(task.Id, scope.TaskFilter()!)))
                          || (viewer.Has(StudyPermissions.UpdateTaskProgress) && StudyStageSupport.IsTarget(viewer, task));
             if (!canSee) throw new UnauthorizedAccessException("لا تملك صلاحية عرض هذه المهمة");
-            return _support.TaskDto(task, viewer);
+            return await _support.TaskDtoAsync(task, viewer);
         }
     }
 }

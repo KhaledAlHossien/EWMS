@@ -24,7 +24,7 @@ namespace Application.Features.CentralStudies.Tasks.Queries.GetByProject
             var project = await _support.LoadProjectAsync(request.ProjectId, viewer);
             var scope = ProjectScope.For(viewer, project);
             var (items, total) = await _service.GetProjectTasksAsync(request.ProjectId, StudyRules.MaxProjectTasks, scope.TaskFilter());
-            return new StudyProjectTasksResult(items.Select(t => _support.TaskDto(t, viewer)).ToList(), total);
+            return new StudyProjectTasksResult(await _support.TaskDtosAsync(items, viewer), total);
         }
     }
 }

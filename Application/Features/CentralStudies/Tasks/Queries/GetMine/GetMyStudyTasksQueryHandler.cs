@@ -26,7 +26,7 @@ namespace Application.Features.CentralStudies.Tasks.Queries.GetMine
                 request.OpenOnly, page, size);
             return new PagedResultDto<StageTaskDto>
             {
-                Items = items.Select(t => _support.TaskDto(t, viewer)).ToList(),
+                Items = await _support.TaskDtosAsync(items, viewer),
                 TotalCount = total,
                 Page = page,
                 PageSize = size

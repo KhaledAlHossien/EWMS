@@ -1,4 +1,4 @@
-namespace Domain.Entities.CentralStudiesBranch
+﻿namespace Domain.Entities.CentralStudiesBranch
 {
     // تعدادات فرع الدراسات المركزية — تُحفظ أرقاماً (INT). القيم ثابتة: لا يُعاد ترقيمها بعد النشر.
 
@@ -61,13 +61,16 @@ namespace Domain.Entities.CentralStudiesBranch
     }
 
     /// <summary>
-    /// مسار فرع الدراسة: المركزية تسير بالدورة الكاملة (التكليف ← الرد ← الديوان ← أمر البدء ← المشروع)،
-    /// والأفرع الجغرافية بالتنسيق والمتابعة (الطلب ← إحالة إلى الفرع = مشروع يتابعه التنسيق والارتباط).
+    /// مسار فرع الدراسة: كلاهما بالسلسلة نفسها (التكليف ← الرد ← الديوان ← أمر البدء ← المشروع)، لكن مستندات الفرع
+    /// الجغرافي بعد التكليف ومشروعه (مراحله ومهامه) يتولاها التنسيق والارتباط نيابةً عن الفرع (2026-11-29، 2026-12-01).
     /// </summary>
     public enum StudyTrack { Full = 1, Coordination = 2 }
 
-    /// <summary>نوع المرحلة المرتبط بمستند: تُنشأ مغلقة تلقائياً مع المشروع وتواريخها من المستند</summary>
-    public enum StudyLinkedDocument { None = 0, Request = 1, Assignment = 2, Response = 3, StartOrder = 4 }
+    /// <summary>
+    /// مرحلة المستند: تُنشأ مغلقة تلقائياً مع المشروع (بترتيب السلسلة: الطلب ← التكليف ← الرد ← الديوان ← أمر البدء)
+    /// وتواريخها من المستند، ولا تدخل في نسبة الإنجاز. None = مرحلة عمل يضيفها القسم. لا تُعاد الأرقام (بيانات محفوظة).
+    /// </summary>
+    public enum StudyLinkedDocument { None = 0, Request = 1, Assignment = 2, Response = 3, StartOrder = 4, Diwan = 5 }
 
     /// <summary>عدّاد الترقيم: رقم متسلسل لكل نوع وسنة</summary>
     public enum StudyDocumentType { Request = 1, Assignment = 2, StartOrder = 3, DesignApproval = 4, Response = 5, Diwan = 6 }

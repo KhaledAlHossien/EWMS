@@ -1,4 +1,4 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.DTOs.Response;
 using Application.Interfaces;
 using AutoMapper;
@@ -76,6 +76,8 @@ namespace Application.Features.CentralStudies
         private readonly IStudyProjectService _projects;
         private readonly IStudyDrawingService _drawings;
         private Viewer? _viewer;
+        private readonly Dictionary<int, HashSet<int>> _coordinationByBranch = [];
+        private readonly Dictionary<int, StudyTrack> _projectTracks = [];
 
         public IMapper Mapper { get; }
 
@@ -313,6 +315,37 @@ namespace Application.Features.CentralStudies
         /// <summary>أقسام التنسيق والارتباط في فرع الدراسة = أقسام رؤسائه (المتابع لدراسات الأفرع الجغرافية)</summary>
         public async Task<HashSet<int>> CoordinationDepartmentsAsync(int branchId) =>
             (await CoordinationHeadsAsync(branchId)).Select(u => u.DepartmentId!.Value).ToHashSet();
+
+        /// <summary>أقسام التنسيق مرة واحدة لكل فرع في الطلب (أعلام القوائم تسأل عنها لكل مشروع ومهمة)</summary>
+        private async Task<HashSet<int>> CoordinationDepartmentsCachedAsync(int branchId)
+        {
+            if (!_coordinationByBranch.TryGetValue(branchId, out var departments))
+                _coordinationByBranch[branchId] = departments = await CoordinationDepartmentsAsync(branchId);
+            return departments;
+        }
+
+        /// <summary>يدير المستخدم خطة مشروع بهذا الفرع والمسار (StudyRules.CanManagePlan) — دون الصلاحية وحدّ الفرع</summary>
+        public async Task<bool> ManagesPlanAsync(Viewer viewer, int branchId, StudyTrack track) =>
+            viewer.IsSuperAdmin || StudyRules.CanManagePlan(viewer, track, await CoordinationDepartmentsCachedAsync(branchId));
+
+        /// <summary>مسار المشروع: من طلبه إن حُمِّل، وإلا باستعلام واحد لكل مشروع في الطلب</summary>
+        public async Task<StudyTrack> TrackOfAsync(StudyProject project)
+        {
+            if (project.Request?.StudyBranch is { } studyBranch) return studyBranch.Track;
+            if (!_projectTracks.TryGetValue(project.Id, out var track))
+                _projectTracks[project.Id] = track = await _projects.GetTrackAsync(project.Id);
+            return track;
+        }
+
+        public async Task<bool> ManagesPlanAsync(Viewer viewer, StudyProject project) =>
+            viewer.IsSuperAdmin || await ManagesPlanAsync(viewer, project.BranchId, await TrackOfAsync(project));
+
+        /// <summary>403 لمن لا يدير خطة هذا المشروع بحسب مساره</summary>
+        public async Task EnsureManagesPlanAsync(Viewer viewer, StudyProject project)
+        {
+            if (!await ManagesPlanAsync(viewer, project))
+                throw new UnauthorizedAccessException(StudyRules.PlanManagerOnly(await TrackOfAsync(project)));
+        }
 
         /// <summary>
         /// انتقال في معاملة الديوان: لحاملي صلاحية صاحب الخطوة التالية ضمن حدّها (القسم إن حُدد، وإلا فرع الدراسة)،

@@ -68,7 +68,6 @@ namespace Infrastructure.Persistence.Data
         public DbSet<ToDoItem> ToDoItems { get; set; }
 
         // ==================== فرع الدراسات المركزية (التكوين في CentralStudiesModel) ====================
-        public DbSet<StudyStageType> StudyStageTypes { get; set; }
         public DbSet<StudyBranch> StudyBranches { get; set; }
         public DbSet<StudyAttachmentType> StudyAttachmentTypes { get; set; }
         public DbSet<StudyBeneficiary> StudyBeneficiaries { get; set; }

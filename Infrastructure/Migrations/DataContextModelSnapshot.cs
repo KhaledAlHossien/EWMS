@@ -750,6 +750,14 @@ namespace Infrastructure.Migrations
                     b.Property<int?>("ClosedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<int>("LinkedDocument")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime?>("PlannedEndDate")
                         .HasColumnType("date");
 
@@ -771,9 +779,6 @@ namespace Infrastructure.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
-                    b.Property<int>("StageTypeId")
-                        .HasColumnType("int");
-
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -787,12 +792,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ResponsibleDepartmentId");
 
-                    b.HasIndex("StageTypeId");
+                    b.HasIndex("ProjectId", "Name")
+                        .IsUnique();
 
                     b.HasIndex("ProjectId", "SortOrder");
-
-                    b.HasIndex("ProjectId", "StageTypeId")
-                        .IsUnique();
 
                     b.ToTable("ProjectStages", t =>
                         {
@@ -2030,52 +2033,6 @@ namespace Infrastructure.Migrations
                     b.HasIndex("BranchId", "Status", "CreatedAt");
 
                     b.ToTable("StudyRequests");
-                });
-
-            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyStageType", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("DefaultOrder")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("DefaultWeight")
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("LinkedDocument")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<int>("Track")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("StudyStageTypes", t =>
-                        {
-                            t.HasCheckConstraint("CK_StudyStageTypes_Weight", "[DefaultWeight] >= 0 AND [DefaultWeight] <= 100");
-                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyStartOrder", b =>
@@ -4375,19 +4332,11 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("ResponsibleDepartmentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyStageType", "StageType")
-                        .WithMany()
-                        .HasForeignKey("StageTypeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.Navigation("ClosedBy");
 
                     b.Navigation("Project");
 
                     b.Navigation("ResponsibleDepartment");
-
-                    b.Navigation("StageType");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.ResponseBuilding", b =>
