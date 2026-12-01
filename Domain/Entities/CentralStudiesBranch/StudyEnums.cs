@@ -33,6 +33,13 @@
 
     public enum StudyStageStatus { NotStarted = 1, InProgress = 2, Closed = 3 }
 
+    /// <summary>
+    /// خطوة ضبط الجودة في المشروع — إلزامية في المسارين (قرار المستخدم 2026-12-01):
+    /// Execution تعمل الأقسام (مراحل العمل لمن يدير خطة المشروع) ← إحالة ← QualityControl: قسم ضبط الجودة وحده يضيف مراحله ومهامها
+    /// ← اعتماد بتوقيع رئيسه ← QualityApproved: يُطلب الإنجاز. إعادة الجودة (بسبب) ورفض الإنجاز يعيدان المشروع إلى Execution.
+    /// </summary>
+    public enum StudyQualityPhase { Execution = 1, QualityControl = 2, QualityApproved = 3 }
+
     public enum StudyTaskStatus { NotStarted = 1, InProgress = 2, Done = 3 }
 
     /// <summary>مهمة المرحلة تُسند إلى قسم مشارك أو مكتب منه أو عضو في الفريق (نفس آلية لوحة المهام، بلا ارتباط بها)</summary>

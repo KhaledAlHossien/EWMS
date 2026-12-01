@@ -23,7 +23,7 @@ namespace Application.Features.CentralStudies.Projects
         public async Task<StudyProjectDto> ToDtoAsync(StudyProject e, Viewer viewer)
         {
             var dto = _kit.Mapper.Map<StudyProjectDto>(e);
-            ApplyFlags(dto, viewer, await _kit.ManagesPlanAsync(viewer, e));
+            ApplyFlags(dto, viewer, await _kit.PlanAccessAsync(viewer, e));
             ProjectScope.For(viewer, e).Stamp(dto);
             return dto;
         }
@@ -63,9 +63,9 @@ namespace Application.Features.CentralStudies.Projects
 
         /// <summary>
         /// أعلام الأزرار من الـ DTO نفسه (حالة المشروع ومراحله وعدد مهامها) — قاعدة واحدة للتفاصيل والقائمة.
-        /// managesPlan = StudyKit.ManagesPlanAsync (قاعدة مسار المشروع لمراحله ومهامه).
+        /// access = StudyKit.PlanAccessAsync (من يدير مراحل العمل ومراحل الجودة)، والخطوة من dto.QualityPhase.
         /// </summary>
-        public static void ApplyFlags(StudyProjectDto dto, Viewer viewer, bool managesPlan)
+        public static void ApplyFlags(StudyProjectDto dto, Viewer viewer, StudyRules.PlanAccess access)
         {
             var status = (StudyProjectStatus)dto.Status;
             var open = status is StudyProjectStatus.Running or StudyProjectStatus.Suspended;
@@ -81,21 +81,64 @@ namespace Application.Features.CentralStudies.Projects
                 ? dto.StartOrderStatus == (int)StudyDocumentStatus.Approved
                 : dto.RequestStatus == (int)StudyDocumentStatus.Approved;
             dto.CanReactivate = canCancelDocuments && status == StudyProjectStatus.Cancelled && originApproved;
-            dto.CanRequestCompletion = dto.CanEdit && status == StudyProjectStatus.Running && StudyRules.ReadyForCompletion(
-                dto.Stages.Select(s => ((StudyLinkedDocument)s.LinkedDocument, (StudyStageStatus)s.Status)).ToList());
-            // مراحل المشروع بقاعدة مساره (الفرع الجغرافي للتنسيق والارتباط وحده، والمركزية لغيره)
-            var plan = open && inScope && managesPlan;
+            var phase = (StudyQualityPhase)dto.QualityPhase;
+            var running = inScope && status == StudyProjectStatus.Running;
+            dto.CanRequestCompletion = dto.CanEdit && status == StudyProjectStatus.Running && phase == StudyQualityPhase.QualityApproved
+                && StudyRules.ReadyForCompletion(dto.Stages.Select(s => ((StudyLinkedDocument)s.LinkedDocument, (StudyStageStatus)s.Status)).ToList());
+
+            // خطوة ضبط الجودة الإلزامية: إحالة من يدير مراحل العمل، واعتماد قسم الجودة أو إعادته
+            var workStages = dto.Stages.Where(s => !s.IsQualityControl && s.LinkedDocument == (int)StudyLinkedDocument.None).ToList();
+            var qualityStages = dto.Stages.Where(s => s.IsQualityControl).ToList();
+            dto.CanReferToQuality = running && phase == StudyQualityPhase.Execution && access.Work && viewer.Has(StudyPermissions.EditProject)
+                && workStages.Count > 0 && dto.Stages.Where(s => !s.IsQualityControl).All(s => s.Status == (int)StudyStageStatus.Closed);
+            var qualityDecider = running && phase == StudyQualityPhase.QualityControl && access.Quality
+                && viewer.Has(StudyPermissions.SignAsQualityControl);
+            dto.CanReturnFromQuality = qualityDecider;
+            dto.CanApproveQuality = qualityDecider && qualityStages.Count > 0
+                && qualityStages.All(s => s.Status == (int)StudyStageStatus.Closed);
+
+            // مراحل الخطوة الحالية: العمل بقاعدة المسار، والجودة لقسمها، وبعد اعتماد الجودة لا شيء
+            var plan = StudyRules.NewStageIsQuality(phase) is bool current && open && inScope
+                && StudyRules.CanManageStage(access, phase, current);
             dto.CanAddStage = plan && viewer.Has("CreateStudyStage");
             dto.CanEditStages = plan && viewer.Has("EditStudyStage");
             dto.CanDeleteStages = plan && viewer.Has("DeleteStudyStage");
             dto.CanCloseStages = plan && viewer.Has("CloseStudyStage");
-            // إضافة مهمة: القسم المسؤول عن المرحلة فقط — القاعدة نفسها في StudyStageSupport.StageDto
+            // إضافة مهمة: القسم المسؤول عن المرحلة فقط، ومرحلة الخطوة الحالية — القاعدة نفسها في StudyStageSupport.StageDto
             foreach (var s in dto.Stages)
-                s.CanAddTask = plan && s.Status != (int)StudyStageStatus.Closed && viewer.Has("CreateStudyTask")
+                s.CanAddTask = open && inScope && StudyRules.CanManageStage(access, phase, s.IsQualityControl)
+                               && s.Status != (int)StudyStageStatus.Closed && viewer.Has("CreateStudyTask")
                                && StudyRules.CanManageStageTasks(viewer, s.ResponsibleDepartmentId);
         }
 
         public static bool IsOpen(StudyProject p) => p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended;
+
+        /// <summary>
+        /// قرار ضبط الجودة (اعتماد أو إعادة): مشروع جارٍ عند ضبط الجودة، ومتخذه من قسم ضبط الجودة
+        /// (صلاحية SignStudyAsQualityControl على المسار نفسه)؛ مدير النظام مستثنى
+        /// </summary>
+        public async Task<StudyProject> LoadQualityStepAsync(int id, Viewer viewer)
+        {
+            var project = await LoadAsync(id, viewer);
+            if (project.Status != StudyProjectStatus.Running)
+                throw new InvalidOperationException("المشروع غير جارٍ");
+            if (project.QualityPhase != StudyQualityPhase.QualityControl)
+                throw new InvalidOperationException("المشروع ليس عند ضبط الجودة");
+            if (!(await _kit.PlanAccessAsync(viewer, project)).Quality)
+                throw new UnauthorizedAccessException("يقرّر خطوة الجودة قسم ضبط الجودة وحده");
+            return project;
+        }
+
+        /// <summary>
+        /// إشعار من يدير مراحل العمل (حاملو EditStudyProject: في الفرع للمركزية، وفي القسم المختص — التنسيق والارتباط — للفرع الجغرافي)
+        /// ومدير المشروع
+        /// </summary>
+        public async Task NotifyPlanManagersAsync(StudyProject project, string title, string message)
+        {
+            var departmentId = StudyRules.TrackOf(project.Request) == StudyTrack.Coordination ? project.StartOrder?.CompetentDepartmentId : null;
+            await _kit.NotifyHoldersAsync(StudyPermissions.EditProject, project.BranchId, departmentId, title, message,
+                StudyEntityType.Project, project.Id, [project.ManagerUserId]);
+        }
 
         public async Task<StudyProject> LoadAsync(int id, Viewer viewer)
         {
@@ -143,7 +186,7 @@ namespace Application.Features.CentralStudies.Projects
             dto.Approvals = await _kit.ApprovalsAsync(ApprovalOwner.Of(entity, requestId));
             // طلب إنجاز معلّق (سطر لم يُقرَّر بعد ولم يُرفض الطلب)
             if (dto.Approvals.Any(a => a.Decision == (int)StudyDecision.Pending) && dto.Approvals.All(a => a.Decision != (int)StudyDecision.Rejected))
-                dto.CanRequestCompletion = false;
+                dto.CanRequestCompletion = dto.CanReferToQuality = false;
             // تواقيع الإنجاز لمن وقّع سطراً منها أو يملك صلاحية توقيع سطر منها (أو الرؤية الكاملة)
             if (!scope.CanSeeApprovals(viewer, dto.Approvals)) dto.Approvals = [];
             return dto;

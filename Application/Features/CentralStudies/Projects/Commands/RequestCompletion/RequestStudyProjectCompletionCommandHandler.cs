@@ -26,6 +26,8 @@ namespace Application.Features.CentralStudies.Projects.Commands.RequestCompletio
             var entity = await _support.LoadAsync(request.Id, viewer);
             if (entity.Status != StudyProjectStatus.Running)
                 throw new InvalidOperationException("يُطلب اعتماد الإنجاز لمشروع جارٍ فقط");
+            if (entity.QualityPhase != StudyQualityPhase.QualityApproved)
+                throw new InvalidOperationException("ضبط الجودة خطوة إلزامية — أحِل المشروع إليه، ويُطلب الإنجاز بعد اعتماده");
             if (!StudyRules.ReadyForCompletion(entity.Stages.Select(s => (s.LinkedDocument, s.Status)).ToList()))
                 throw new InvalidOperationException(entity.Stages.Any(s => s.LinkedDocument == StudyLinkedDocument.None)
                     ? "أغلق كل مراحل المشروع قبل طلب اعتماد الإنجاز"
@@ -34,7 +36,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.RequestCompletio
             if (rows.Any(r => r.Decision == StudyDecision.Pending) && rows.All(r => r.Decision != StudyDecision.Rejected))
                 throw new InvalidOperationException("طلب اعتماد الإنجاز قيد التوقيع مسبقاً");
 
-            // المركزية: إدارة المشاريع ثم رئيس الفرع؛ الفرع الجغرافي: التنسيق والارتباط ثم ضبط الجودة
+            // المركزية: إدارة المشاريع ثم رئيس الفرع؛ الفرع الجغرافي: التنسيق والارتباط ثم رئيس الفرع
             await _kit.ResetApprovalsAsync(StudyEntityType.Project, entity.Id, StudyRules.TrackOf(entity.Request));
             entity.UpdatedAt = DateTime.Now;
             await _service.UpdateAsync(entity);

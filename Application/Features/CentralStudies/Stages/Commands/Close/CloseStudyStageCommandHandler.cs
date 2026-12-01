@@ -24,7 +24,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Close
             var stage = await _support.LoadStageAsync(request.Id, viewer);
             StudyStageSupport.EnsureOpen(stage.Project);
             StudyStageSupport.EnsureStageOpen(stage);
-            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
+            await _kit.EnsureCanManageStageAsync(viewer, stage.Project, stage.IsQualityControl);
             var stages = await _service.GetStagesAsync(stage.ProjectId);
             if (stages.Any(s => s.SortOrder < stage.SortOrder && s.Status != StudyStageStatus.Closed))
                 throw new InvalidOperationException("المراحل متتالية — أغلق المراحل السابقة أولاً");

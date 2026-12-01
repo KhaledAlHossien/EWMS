@@ -399,6 +399,8 @@
         /// </summary>
         public int LinkedDocument { get; set; }
         public string LinkedDocumentName { get; set; } = string.Empty;
+        /// <summary>مرحلة من خطوة ضبط الجودة: يديرها قسم ضبط الجودة وحده، وتبقى آخر المراحل</summary>
+        public bool IsQualityControl { get; set; }
         public int SortOrder { get; set; }
         public decimal Weight { get; set; }
         public DateTime? PlannedStartDate { get; set; }
@@ -451,6 +453,18 @@
         public DateTime? ActualEndDate { get; set; }
         public int Status { get; set; }
         public string StatusName { get; set; } = string.Empty;
+        /// <summary>
+        /// خطوة ضبط الجودة الإلزامية (2026-12-01): 1 عمل الأقسام، 2 عند ضبط الجودة (مراحله ومهامه لقسم الجودة وحده، ومراحل العمل مقفلة)،
+        /// 3 اعتمده ضبط الجودة (يُطلب الإنجاز). إعادة الجودة أو رفض الإنجاز يعيدان إلى 1.
+        /// </summary>
+        public int QualityPhase { get; set; }
+        public string QualityPhaseName { get; set; } = string.Empty;
+        public DateTime? QualityReferredAt { get; set; }
+        /// <summary>آخر إعادة من ضبط الجودة إلى الأقسام وسببها</summary>
+        public DateTime? QualityReturnedAt { get; set; }
+        public string? QualityReturnReason { get; set; }
+        public DateTime? QualityApprovedAt { get; set; }
+        public string? QualityApprovedByName { get; set; }
         public decimal Progress { get; set; }
         public string CreatedByName { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
@@ -461,11 +475,22 @@
         public bool CanDelete { get; set; }
         public bool CanCancel { get; set; }
         public bool CanReactivate { get; set; }
-        /// <summary>كل المراحل مغلقة، وفيها مرحلة عمل واحدة على الأقل، ولا طلب إنجاز معلّق</summary>
+        /// <summary>اعتمد ضبط الجودة المشروع، وكل المراحل مغلقة وفيها مرحلة عمل واحدة على الأقل، ولا طلب إنجاز معلّق</summary>
         public bool CanRequestCompletion { get; set; }
 
         /// <summary>
-        /// خطة المشروع بحسب مساره (2026-12-01): مشروع الفرع الجغرافي يديره التنسيق والارتباط وحده، ومشروع المركزية لا يديره التنسيق.
+        /// إحالة المشروع إلى ضبط الجودة: لمن يدير مراحل العمل (EditStudyProject + قاعدة المسار)، والمشروع جارٍ في عمل الأقسام،
+        /// وفيه مرحلة عمل واحدة على الأقل وكل مراحل العمل مغلقة
+        /// </summary>
+        public bool CanReferToQuality { get; set; }
+        /// <summary>اعتماد خطوة الجودة بالتوقيع: SignStudyAsQualityControl من قسم ضبط الجودة، وفي الخطوة مرحلة جودة واحدة على الأقل وكلها مغلقة</summary>
+        public bool CanApproveQuality { get; set; }
+        /// <summary>إعادة المشروع من ضبط الجودة إلى الأقسام بسبب: الصلاحية نفسها، والمشروع عند ضبط الجودة</summary>
+        public bool CanReturnFromQuality { get; set; }
+
+        /// <summary>
+        /// مراحل الخطوة الحالية (2026-12-01): في عمل الأقسام مراحل العمل — مشروع الفرع الجغرافي يديره التنسيق والارتباط وحده، ومشروع
+        /// المركزية لا يديره التنسيق ولا ضبط الجودة؛ وعند ضبط الجودة مراحل الجودة لقسمه وحده؛ وبعد اعتماده لا شيء.
         /// الأربعة = الصلاحية + فرع المشروع + المشروع مفتوح + هذه القاعدة. CanEditStages يشمل الترتيب، وCanCloseStages إعادة الفتح.
         /// </summary>
         public bool CanAddStage { get; set; }

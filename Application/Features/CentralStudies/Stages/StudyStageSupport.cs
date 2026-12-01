@@ -25,17 +25,35 @@ namespace Application.Features.CentralStudies.Stages
         }
 
         /// <summary>
-        /// القسم المسؤول بحسب مسار المشروع (قرار المستخدم 2026-12-01) — مهام المرحلة يديرها قسمها المسؤول، فلا تبقى مرحلة لا يديرها أحد:
-        /// الفرع الجغرافي = قسم التنسيق والارتباط دائماً (الفارغ يُملأ بالقسم المختص في أمر البدء، أو بقسم التنسيق الوحيد في الفرع)؛
-        /// المركزية = أي قسم من فرعه غير التنسيق والارتباط، أو فارغ.
+        /// القسم المسؤول (قرار المستخدم 2026-12-01) — مهام المرحلة يديرها قسمها المسؤول، فلا تبقى مرحلة لا يديرها أحد:
+        /// مرحلة ضبط الجودة = قسم ضبط الجودة دائماً (الفارغ يُملأ بقسم من يضيفها إن كان منه، أو بقسم الجودة الوحيد)؛
+        /// مرحلة عمل: ليست لضبط الجودة، وفي الفرع الجغرافي = قسم التنسيق والارتباط دائماً (الفارغ يُملأ بالقسم المختص في أمر البدء،
+        /// أو بقسم التنسيق الوحيد)، وفي المركزية = أي قسم من فرعه غير التنسيق والارتباط، أو فارغ.
         /// </summary>
-        public async Task<int?> ResolveResponsibleAsync(int? departmentId, StudyProject project)
+        public async Task<int?> ResolveResponsibleAsync(int? departmentId, StudyProject project, bool qualityStage, Viewer viewer)
         {
             if (departmentId is int id)
             {
                 var department = await _departments.GetByIdAsync(id) ?? throw new KeyNotFoundException("القسم المسؤول غير موجود");
                 if (department.BranchId != project.BranchId) throw new InvalidOperationException("القسم المسؤول يجب أن يكون من أقسام فرع المشروع");
             }
+            var quality = await _kit.QualityDepartmentsAsync(project.BranchId);
+            if (qualityStage)
+            {
+                if (departmentId is int chosenQuality)
+                    return quality.Contains(chosenQuality) ? chosenQuality
+                        : throw new InvalidOperationException("مراحل ضبط الجودة يتولاها قسم ضبط الجودة");
+                if (viewer.User.DepartmentId is int own && quality.Contains(own)) return own;
+                return quality.Count switch
+                {
+                    1 => quality.First(),
+                    0 => throw new InvalidOperationException(
+                        "لا قسم لضبط الجودة في فرع الدراسة — امنح رئيسه صلاحية «التوقيع بصفة ضبط الجودة» أولاً"),
+                    _ => throw new InvalidOperationException("حدد القسم المسؤول من أقسام ضبط الجودة")
+                };
+            }
+            if (departmentId is int work && quality.Contains(work))
+                throw new InvalidOperationException("لا يتولى ضبط الجودة مراحل العمل — له خطوته بعد إحالة المشروع إليه");
             var coordination = await _kit.CoordinationDepartmentsAsync(project.BranchId);
             if (await _kit.TrackOfAsync(project) != StudyTrack.Coordination)
             {
@@ -150,14 +168,15 @@ namespace Application.Features.CentralStudies.Stages
         public async Task<ProjectStageDto> StageDetailAsync(int id, Viewer viewer)
         {
             var stage = await _service.GetStageAsync(id) ?? throw new KeyNotFoundException("المرحلة غير موجودة");
-            return StageDto(stage, stage.Project, viewer, await _kit.ManagesPlanAsync(viewer, stage.Project));
+            return StageDto(stage, stage.Project, viewer, await _kit.PlanAccessAsync(viewer, stage.Project));
         }
 
-        /// <param name="managesPlan">StudyKit.ManagesPlanAsync للمشروع — يُحسب مرة لكل مشروع</param>
-        public ProjectStageDto StageDto(ProjectStage stage, StudyProject project, Viewer viewer, bool managesPlan)
+        /// <param name="access">StudyKit.PlanAccessAsync للمشروع — يُحسب مرة لكل مشروع</param>
+        public ProjectStageDto StageDto(ProjectStage stage, StudyProject project, Viewer viewer, StudyRules.PlanAccess access)
         {
             var dto = _kit.Mapper.Map<ProjectStageDto>(stage);
-            dto.CanAddTask = IsOpen(project) && stage.Status != StudyStageStatus.Closed && managesPlan
+            dto.CanAddTask = IsOpen(project) && stage.Status != StudyStageStatus.Closed
+                && StudyRules.CanManageStage(access, project.QualityPhase, stage.IsQualityControl)
                 && StudyRules.InScope(viewer, project.BranchId) && viewer.Has("CreateStudyTask")
                 && StudyRules.CanManageStageTasks(viewer, stage.ResponsibleDepartmentId);
             return dto;
@@ -170,7 +189,7 @@ namespace Application.Features.CentralStudies.Stages
             // التعديل والحذف لمدير النظام أو القسم المسؤول عن المرحلة فقط، وبقاعدة مسار المشروع (تحديث الإنجاز بقاعدته الخاصة أدناه)
             dto.CanEdit = editable && viewer.Has("EditStudyTask") && StudyRules.InScope(viewer, t.Stage.Project.BranchId)
                 && StudyRules.CanManageStageTasks(viewer, t.Stage.ResponsibleDepartmentId)
-                && await _kit.ManagesPlanAsync(viewer, t.Stage.Project);
+                && StudyRules.CanManageStage(await _kit.PlanAccessAsync(viewer, t.Stage.Project), t.Stage.Project.QualityPhase, t.Stage.IsQualityControl);
             dto.CanUpdateProgress = editable && viewer.Has(StudyPermissions.UpdateTaskProgress) && IsTarget(viewer, t);
             return dto;
         }
