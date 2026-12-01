@@ -40,11 +40,19 @@
         public int? StudyBranchId { get; set; }
         /// <summary>معاملات الديوان فقط: مرحلة واحدة (5 = رفض مركزي بانتظار مدير المشاريع…)</summary>
         public int? DiwanStage { get; set; }
+        /// <summary>المشاريع فقط: خطوة ضبط الجودة (2 = بانتظار ضبط الجودة — قائمة عمل قسم الجودة)</summary>
+        public int? QualityPhase { get; set; }
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 20;
     }
 
     public class StudyCancelDto
+    {
+        public string Reason { get; set; } = string.Empty;
+    }
+
+    /// <summary>إعادة المشروع من ضبط الجودة إلى الأقسام — السبب إلزامي (يُحفظ في المشروع وسجل الدراسة)</summary>
+    public class StudyQualityReturnDto
     {
         public string Reason { get; set; } = string.Empty;
     }

@@ -76,7 +76,7 @@ namespace Application.Features.CentralStudies
         private readonly IStudyProjectService _projects;
         private readonly IStudyDrawingService _drawings;
         private Viewer? _viewer;
-        private readonly Dictionary<int, HashSet<int>> _coordinationByBranch = [];
+        private readonly Dictionary<int, (HashSet<int> Coordination, HashSet<int> Quality)> _planDepartmentsByBranch = [];
         private readonly Dictionary<int, StudyTrack> _projectTracks = [];
 
         public IMapper Mapper { get; }
@@ -316,17 +316,32 @@ namespace Application.Features.CentralStudies
         public async Task<HashSet<int>> CoordinationDepartmentsAsync(int branchId) =>
             (await CoordinationHeadsAsync(branchId)).Select(u => u.DepartmentId!.Value).ToHashSet();
 
-        /// <summary>أقسام التنسيق مرة واحدة لكل فرع في الطلب (أعلام القوائم تسأل عنها لكل مشروع ومهمة)</summary>
-        private async Task<HashSet<int>> CoordinationDepartmentsCachedAsync(int branchId)
+        /// <summary>رؤساء ضبط الجودة: من يملك التوقيع بصفته في فرع الدراسة وله قسم (لا باسم الدور)؛ قسمهم قسم ضبط الجودة</summary>
+        public async Task<List<User>> QualityHeadsAsync(int branchId) =>
+            (await _permissions.GetUsersWithPermissionAsync(StudyPermissions.SignAsQualityControl, branchId: branchId))
+                .Where(u => u.DepartmentId != null && !OrganizationRole.IsSystemAdmin(u))
+                .GroupBy(u => u.Id).Select(g => g.First()).OrderBy(u => u.FullName).ToList();
+
+        /// <summary>أقسام ضبط الجودة في فرع الدراسة = أقسام رؤسائه</summary>
+        public async Task<HashSet<int>> QualityDepartmentsAsync(int branchId) =>
+            (await QualityHeadsAsync(branchId)).Select(u => u.DepartmentId!.Value).ToHashSet();
+
+        /// <summary>أقسام التنسيق وضبط الجودة مرة واحدة لكل فرع في الطلب (أعلام القوائم تسأل عنها لكل مشروع ومهمة)</summary>
+        private async Task<(HashSet<int> Coordination, HashSet<int> Quality)> PlanDepartmentsAsync(int branchId)
         {
-            if (!_coordinationByBranch.TryGetValue(branchId, out var departments))
-                _coordinationByBranch[branchId] = departments = await CoordinationDepartmentsAsync(branchId);
+            if (!_planDepartmentsByBranch.TryGetValue(branchId, out var departments))
+                _planDepartmentsByBranch[branchId] = departments =
+                    (await CoordinationDepartmentsAsync(branchId), await QualityDepartmentsAsync(branchId));
             return departments;
         }
 
-        /// <summary>يدير المستخدم خطة مشروع بهذا الفرع والمسار (StudyRules.CanManagePlan) — دون الصلاحية وحدّ الفرع</summary>
-        public async Task<bool> ManagesPlanAsync(Viewer viewer, int branchId, StudyTrack track) =>
-            viewer.IsSuperAdmin || StudyRules.CanManagePlan(viewer, track, await CoordinationDepartmentsCachedAsync(branchId));
+        /// <summary>من يدير مراحل العمل ومراحل الجودة في مشروع بهذا الفرع والمسار (StudyRules.PlanAccessOf) — دون الصلاحية وحدّ الفرع والخطوة</summary>
+        public async Task<StudyRules.PlanAccess> PlanAccessAsync(Viewer viewer, int branchId, StudyTrack track)
+        {
+            if (viewer.IsSuperAdmin) return new(true, true);
+            var (coordination, quality) = await PlanDepartmentsAsync(branchId);
+            return StudyRules.PlanAccessOf(viewer, track, coordination, quality);
+        }
 
         /// <summary>مسار المشروع: من طلبه إن حُمِّل، وإلا باستعلام واحد لكل مشروع في الطلب</summary>
         public async Task<StudyTrack> TrackOfAsync(StudyProject project)
@@ -337,14 +352,19 @@ namespace Application.Features.CentralStudies
             return track;
         }
 
-        public async Task<bool> ManagesPlanAsync(Viewer viewer, StudyProject project) =>
-            viewer.IsSuperAdmin || await ManagesPlanAsync(viewer, project.BranchId, await TrackOfAsync(project));
+        public async Task<StudyRules.PlanAccess> PlanAccessAsync(Viewer viewer, StudyProject project) =>
+            viewer.IsSuperAdmin ? new(true, true) : await PlanAccessAsync(viewer, project.BranchId, await TrackOfAsync(project));
 
-        /// <summary>403 لمن لا يدير خطة هذا المشروع بحسب مساره</summary>
-        public async Task EnsureManagesPlanAsync(Viewer viewer, StudyProject project)
+        /// <summary>
+        /// إدارة مرحلة من هذا النوع (ومهامها) في المشروع الآن: 400 إن لم تسمح خطوة المشروع، و403 لمن لا يديرها
+        /// (مراحل العمل بقاعدة المسار، ومراحل الجودة لقسم ضبط الجودة وحده)
+        /// </summary>
+        public async Task EnsureCanManageStageAsync(Viewer viewer, StudyProject project, bool qualityStage)
         {
-            if (!await ManagesPlanAsync(viewer, project))
-                throw new UnauthorizedAccessException(StudyRules.PlanManagerOnly(await TrackOfAsync(project)));
+            StudyRules.EnsurePhaseAllows(project.QualityPhase, qualityStage);
+            var access = await PlanAccessAsync(viewer, project);
+            if (!(qualityStage ? access.Quality : access.Work))
+                throw new UnauthorizedAccessException(StudyRules.PlanManagerOnly(await TrackOfAsync(project), qualityStage));
         }
 
         /// <summary>

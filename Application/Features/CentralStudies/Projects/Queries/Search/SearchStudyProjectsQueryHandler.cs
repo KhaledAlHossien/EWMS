@@ -24,7 +24,7 @@ namespace Application.Features.CentralStudies.Projects.Queries.Search
             var (page, size) = StudyRules.NormalizePaging(request.Filter.Page, request.Filter.PageSize);
             var (items, total) = await _service.SearchAsync(request.Filter, StudyRules.BranchLimit(viewer), page, size);
             foreach (var item in items)
-                StudyProjectSupport.ApplyFlags(item, viewer, await _kit.ManagesPlanAsync(viewer, item.BranchId, (StudyTrack)item.Track));
+                StudyProjectSupport.ApplyFlags(item, viewer, await _kit.PlanAccessAsync(viewer, item.BranchId, (StudyTrack)item.Track));
             await _support.ApplyScopeAsync(items, viewer);
             return new PagedResultDto<StudyProjectDto>
             {

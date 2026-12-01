@@ -1,10 +1,15 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Application.Common;
 using Application.DTOs.Request;
 using Application.DTOs.Response;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Projects;
+using Application.Features.CentralStudies.Projects.Commands.ApproveQuality;
+using Application.Features.CentralStudies.Projects.Commands.ReferToQuality;
+using Application.Features.CentralStudies.Projects.Commands.RequestCompletion;
+using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Stages;
+using Application.Features.CentralStudies.Stages.Commands.Close;
 using Application.Features.CentralStudies.Stages.Commands.Create;
 using Application.Features.CentralStudies.Stages.Commands.Delete;
 using Application.Features.CentralStudies.Stages.Commands.Update;
@@ -25,12 +30,15 @@ namespace StudyBeneficiaries.Tests;
 /// <summary>
 /// خطة المشروع بلا أنواع مراحل (قرار المستخدم 2026-12-01): مشروع الفرع الجغرافي يديره التنسيق والارتباط وحده،
 /// ومشروع المركزية لا يديره التنسيق؛ مراحل المستندات لا تُعدَّل ولا تدخل في نسبة الإنجاز.
+/// وخطوة ضبط الجودة الإلزامية: إحالة ← مراحل الجودة لقسمه وحده ← اعتماد بتوقيع أو إعادة بسبب ← طلب الإنجاز.
 /// </summary>
 public sealed class StudyProjectPlanTests : IDisposable
 {
     private const int CoordinationHead = 21;
     private const int ProjectManagement = 22;
     private const int Admin = 25;
+    private const int QualityHead = 26;
+    private const int QualityDepartment = 32;
     private const int Coordination = 18;
     private const int Management = 30;
     private const int Architecture = 31;
@@ -39,7 +47,7 @@ public sealed class StudyProjectPlanTests : IDisposable
     private const int DocumentStage = 100;
 
     private static readonly string[] StagePermissions =
-        ["CreateStudyStage", "EditStudyStage", "DeleteStudyStage", "CloseStudyStage", "ViewStudyProjects"];
+        ["CreateStudyStage", "EditStudyStage", "DeleteStudyStage", "CloseStudyStage", "ViewStudyProjects", "EditStudyProject", "CreateStudyTask"];
 
     private readonly DataContext _db = new(new DbContextOptionsBuilder<DataContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private readonly IMapper _mapper = new MapperConfiguration(c => c.AddProfile<CentralStudiesProfile>(), NullLoggerFactory.Instance).CreateMapper();
@@ -50,10 +58,12 @@ public sealed class StudyProjectPlanTests : IDisposable
         _db.Departments.AddRange(
             new Department { Id = Coordination, BranchId = 5, Name = "التنسيق والارتباط" },
             new Department { Id = Management, BranchId = 5, Name = "إدارة المشاريع" },
-            new Department { Id = Architecture, BranchId = 5, Name = "المعماري" });
-        var names = StagePermissions.Prepend("SignStudyAsCoordination").ToArray();
+            new Department { Id = Architecture, BranchId = 5, Name = "المعماري" },
+            new Department { Id = QualityDepartment, BranchId = 5, Name = "ضبط الجودة" });
+        var names = StagePermissions.Prepend("SignStudyAsCoordination").Append("SignStudyAsQualityControl").ToArray();
         for (var i = 0; i < names.Length; i++) _db.Permissions.Add(new Permission { Id = i + 1, Name = names[i] });
-        AddUser(CoordinationHead, Coordination, "رئيس التنسيق", names);
+        AddUser(CoordinationHead, Coordination, "رئيس التنسيق", names.Where(n => n != "SignStudyAsQualityControl"));
+        AddUser(QualityHead, QualityDepartment, "رئيس ضبط الجودة", StagePermissions.Append("SignStudyAsQualityControl"));
         AddUser(ProjectManagement, Management, "مدير التخطيط", StagePermissions);
         AddUser(Admin, null, "المدير", [], "SuperAdmin");
 
@@ -152,14 +162,122 @@ public sealed class StudyProjectPlanTests : IDisposable
         var dto = new StudyProjectDto
         {
             Status = (int)StudyProjectStatus.Running, BranchId = 5, Track = (int)StudyTrack.Coordination,
+            QualityPhase = (int)StudyQualityPhase.Execution,
             Stages = [new ProjectStageDto { Status = (int)StudyStageStatus.NotStarted, ResponsibleDepartmentId = Management }]
         };
-        StudyProjectSupport.ApplyFlags(dto, viewer, managesPlan: false);
+        StudyProjectSupport.ApplyFlags(dto, viewer, new StudyRules.PlanAccess(false, false));
         Assert.False(dto.CanAddStage || dto.CanEditStages || dto.CanDeleteStages || dto.CanCloseStages || dto.Stages[0].CanAddTask);
 
-        StudyProjectSupport.ApplyFlags(dto, viewer, managesPlan: true);
+        StudyProjectSupport.ApplyFlags(dto, viewer, new StudyRules.PlanAccess(true, false));
         Assert.True(dto.CanAddStage && dto.CanEditStages && dto.CanDeleteStages && dto.CanCloseStages && dto.Stages[0].CanAddTask);
     }
+
+    [Fact]
+    public void Quality_control_manages_only_its_own_stages()
+    {
+        var coordination = new HashSet<int> { Coordination };
+        var quality = new HashSet<int> { QualityDepartment };
+        Assert.Equal(new StudyRules.PlanAccess(false, true), StudyRules.PlanAccessOf(ViewerIn(QualityDepartment), StudyTrack.Full, coordination, quality));
+        Assert.Equal(new StudyRules.PlanAccess(true, false), StudyRules.PlanAccessOf(ViewerIn(Management), StudyTrack.Full, coordination, quality));
+        Assert.Equal(new StudyRules.PlanAccess(true, false), StudyRules.PlanAccessOf(ViewerIn(Coordination), StudyTrack.Coordination, coordination, quality));
+
+        var work = new StudyRules.PlanAccess(true, false);
+        Assert.True(StudyRules.CanManageStage(work, StudyQualityPhase.Execution, qualityStage: false));
+        Assert.False(StudyRules.CanManageStage(work, StudyQualityPhase.QualityControl, qualityStage: false));
+        Assert.False(StudyRules.CanManageStage(work, StudyQualityPhase.QualityControl, qualityStage: true));
+        var qc = new StudyRules.PlanAccess(false, true);
+        Assert.True(StudyRules.CanManageStage(qc, StudyQualityPhase.QualityControl, qualityStage: true));
+        Assert.False(StudyRules.CanManageStage(qc, StudyQualityPhase.Execution, qualityStage: true));
+        Assert.False(StudyRules.CanManageStage(new(true, true), StudyQualityPhase.QualityApproved, qualityStage: false));
+        Assert.False(StudyRules.CanManageStage(new(true, true), StudyQualityPhase.QualityApproved, qualityStage: true));
+    }
+
+    [Fact]
+    public async Task The_quality_step_is_mandatory_and_belongs_to_quality_control()
+    {
+        // عمل الأقسام: مرحلة عمل واحدة، وضبط الجودة لا يدير مراحل العمل
+        var work = await Create(ProjectManagement, CentralProject, "المخططات المعمارية", Architecture);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Create(QualityHead, CentralProject, "من الجودة"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Create(ProjectManagement, CentralProject, "للجودة", QualityDepartment));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RequestCompletion(ProjectManagement, CentralProject));   // الجودة إلزامية
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Refer(ProjectManagement, CentralProject));              // مرحلة العمل مفتوحة
+        await Close(ProjectManagement, work.Id);
+
+        // الإحالة لمن يدير مراحل العمل فقط
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Refer(CoordinationHead, CentralProject));
+        var referred = await Refer(ProjectManagement, CentralProject);
+        Assert.Equal((int)StudyQualityPhase.QualityControl, referred.QualityPhase);
+        Assert.Contains(referred.Departments, d => d.DepartmentId == QualityDepartment);   // مشارك لإسناد مهامه
+        Assert.False(referred.CanAddStage);   // لإدارة المشاريع
+        Assert.True(_db.Notifications.Any(n => n.UserId == QualityHead));
+
+        // عند ضبط الجودة: مراحل العمل مقفلة، والجودة وحدها تضيف مراحلها
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Create(ProjectManagement, CentralProject, "مرحلة عمل متأخرة"));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await Update(ProjectManagement, work.Id, new StudyStageFormDto { Name = "تعديل", Weight = 10, ResponsibleDepartmentId = Architecture }));
+        var check = await Create(QualityHead, CentralProject, "تدقيق المخططات");
+        Assert.True(check.IsQualityControl);
+        Assert.Equal(QualityDepartment, check.ResponsibleDepartmentId);
+        Assert.True(check.CanAddTask);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Approve(QualityHead, CentralProject));   // مرحلتها مفتوحة
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Approve(ProjectManagement, CentralProject));
+
+        // إعادة بسبب: تعود الأقسام، ومرحلة العمل الجديدة تسبق مراحل الجودة
+        var returned = await Return(QualityHead, CentralProject, "تنقص جداول الكميات");
+        Assert.Equal((int)StudyQualityPhase.Execution, returned.QualityPhase);
+        Assert.Equal("تنقص جداول الكميات", returned.QualityReturnReason);
+        var fix = await Create(ProjectManagement, CentralProject, "جداول الكميات");
+        Assert.True(fix.SortOrder < _db.ProjectStages.Single(s => s.Id == check.Id).SortOrder);
+        await Close(ProjectManagement, fix.Id);
+
+        // إحالة ثانية ← إغلاق مرحلة الجودة ← اعتماد ← طلب الإنجاز
+        await Refer(ProjectManagement, CentralProject);
+        await Close(QualityHead, check.Id);
+        var approved = await Approve(QualityHead, CentralProject);
+        Assert.Equal((int)StudyQualityPhase.QualityApproved, approved.QualityPhase);
+        Assert.Equal("رئيس ضبط الجودة", approved.QualityApprovedByName);
+        Assert.False(approved.CanAddStage);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Create(QualityHead, CentralProject, "بعد الاعتماد"));
+        var completion = await RequestCompletion(ProjectManagement, CentralProject);
+        Assert.Equal([StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
+            completion.Approvals.Select(a => (StudySignerRole)a.SignerRole));
+    }
+
+    private async Task<StudyProjectDto> Refer(int user, int projectId)
+    {
+        var kit = Kit(user);
+        return await new ReferStudyProjectToQualityCommandHandler(new StudyProjectService(_db), new StudyApprovalService(_db), kit, ProjectSupport(kit))
+            .Handle(new ReferStudyProjectToQualityCommand(projectId), default);
+    }
+
+    private async Task<StudyProjectDto> Approve(int user, int projectId)
+    {
+        var kit = Kit(user);
+        return await new ApproveStudyProjectQualityCommandHandler(new StudyProjectService(_db), new UserSignatureService(_db), kit, ProjectSupport(kit))
+            .Handle(new ApproveStudyProjectQualityCommand(projectId), default);
+    }
+
+    private async Task<StudyProjectDto> Return(int user, int projectId, string reason)
+    {
+        var kit = Kit(user);
+        return await new ReturnStudyProjectFromQualityCommandHandler(new StudyProjectService(_db), kit, ProjectSupport(kit))
+            .Handle(new ReturnStudyProjectFromQualityCommand(projectId, reason), default);
+    }
+
+    private async Task<StudyProjectDto> RequestCompletion(int user, int projectId)
+    {
+        var kit = Kit(user);
+        return await new RequestStudyProjectCompletionCommandHandler(new StudyProjectService(_db), new StudyApprovalService(_db), kit, ProjectSupport(kit))
+            .Handle(new RequestStudyProjectCompletionCommand(projectId), default);
+    }
+
+    private async Task Close(int user, int stageId)
+    {
+        var kit = Kit(user);
+        await new CloseStudyStageCommandHandler(new StudyStageService(_db), kit, Support(kit)).Handle(new CloseStudyStageCommand(stageId), default);
+    }
+
+    private StudyProjectSupport ProjectSupport(StudyKit kit) => new(new StudyProjectService(_db), new StudyStageService(_db), kit);
 
     private async Task<ProjectStageDto> Create(int user, int projectId, string name, int? responsible = null)
     {
@@ -205,7 +323,7 @@ public sealed class StudyProjectPlanTests : IDisposable
         {
             Id = id, RequestId = id, BranchId = 5, ManagerUserId = manager, CreatedByUserId = manager, Code = $"P{id}",
             Name = $"مشروع {id}", PlannedStartDate = DateTime.Today, PlannedEndDate = DateTime.Today.AddMonths(3),
-            Status = StudyProjectStatus.Running, CreatedAt = DateTime.Now
+            Status = StudyProjectStatus.Running, QualityPhase = StudyQualityPhase.Execution, CreatedAt = DateTime.Now
         });
     }
 

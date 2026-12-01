@@ -23,7 +23,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Delete
             var stage = await _support.LoadStageAsync(request.Id, viewer);
             StudyStageSupport.EnsureOpen(stage.Project);
             StudyRules.EnsureWorkStage(stage, "تُحذف");
-            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
+            await _kit.EnsureCanManageStageAsync(viewer, stage.Project, stage.IsQualityControl);
             if (stage.Tasks.Count > 0) throw new InvalidOperationException("للمرحلة مهام — احذفها أولاً");
             if (stage.Status == StudyStageStatus.Closed) throw new InvalidOperationException("المرحلة مغلقة — لا تُحذف");
 

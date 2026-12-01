@@ -24,7 +24,7 @@ namespace Application.Features.CentralStudies.Tasks.Commands.Create
             var viewer = await _kit.ViewerAsync();
             var stage = await _support.LoadStageAsync(request.Dto.StageId, viewer);
             StudyRules.EnsureCanManageStageTasks(viewer, stage);
-            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
+            await _kit.EnsureCanManageStageAsync(viewer, stage.Project, stage.IsQualityControl);
             StudyStageSupport.EnsureOpen(stage.Project);
             StudyStageSupport.EnsureStageOpen(stage);
             await _support.ValidateTargetAsync(request.Dto, stage, viewer);

@@ -43,6 +43,21 @@
         public DateTime? ActualEndDate { get; set; }
 
         public StudyProjectStatus Status { get; set; }
+
+        /// <summary>خطوة ضبط الجودة الإلزامية (StudyQualityPhase): تحدد من يدير المراحل الآن ومتى يُطلب الإنجاز</summary>
+        public StudyQualityPhase QualityPhase { get; set; }
+        /// <summary>آخر إحالة إلى ضبط الجودة</summary>
+        public DateTime? QualityReferredAt { get; set; }
+        /// <summary>آخر إعادة من ضبط الجودة إلى الأقسام وسببها (السجل يحفظ كل الإعادات)</summary>
+        public DateTime? QualityReturnedAt { get; set; }
+        public string? QualityReturnReason { get; set; }
+        /// <summary>اعتماد خطوة الجودة: من اعتمدها ومتى ونسخة توقيعه الحالية لحظتها (لا تتغير بإعادة الطباعة)</summary>
+        public int? QualityApprovedByUserId { get; set; }
+        public User? QualityApprovedBy { get; set; }
+        public DateTime? QualityApprovedAt { get; set; }
+        public int? QualitySignatureId { get; set; }
+        public UserSignature? QualitySignature { get; set; }
+
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public byte[] RowVersion { get; set; } = [];
@@ -102,6 +117,9 @@
 
         /// <summary>المستند الذي تمثّله المرحلة (None = مرحلة عمل)</summary>
         public StudyLinkedDocument LinkedDocument { get; set; }
+
+        /// <summary>مرحلة من خطوة ضبط الجودة: يضيفها ويديرها قسم ضبط الجودة وحده، وتبقى بعد مراحل العمل</summary>
+        public bool IsQualityControl { get; set; }
 
         public bool IsDocumentStage => LinkedDocument != StudyLinkedDocument.None;
 

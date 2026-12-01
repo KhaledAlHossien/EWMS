@@ -115,6 +115,12 @@ namespace Application.Features.CentralStudies.Approvals.Commands.Decide
                 project.ActualEndDate ??= now.Date;
                 project.UpdatedAt = now;
             }
+            else if (row.Project is { } rejected)
+            {
+                // رفض الإنجاز يعيد المشروع إلى الأقسام: يُصحَّح العمل ثم يمرّ بضبط الجودة من جديد (خطوة إلزامية)
+                rejected.QualityPhase = StudyQualityPhase.Execution;
+                rejected.UpdatedAt = now;
+            }
         }
 
         /// <summary>سبب واضح لرفض التوقيع</summary>

@@ -23,17 +23,30 @@ namespace Application.Features.CentralStudies.Stages.Commands.Create
             var viewer = await _kit.ViewerAsync();
             var project = await _support.LoadProjectAsync(request.Dto.ProjectId, viewer);
             StudyStageSupport.EnsureOpen(project);
-            // مرحلة عمل باسم يكتبه من يدير خطة المشروع بحسب مساره (لا أنواع مراحل ثابتة — 2026-12-01)
-            await _kit.EnsureManagesPlanAsync(viewer, project);
+            // نوع المرحلة من خطوة المشروع (2026-12-01): في عمل الأقسام مرحلة عمل لمن يدير خطة المشروع بحسب مساره،
+            // وعند ضبط الجودة مرحلة جودة لقسمه وحده؛ بعد اعتماد الجودة لا إضافة. الاسم يكتبه المضيف (لا أنواع مراحل ثابتة)
+            var quality = StudyRules.NewStageIsQuality(project.QualityPhase)
+                ?? throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُضاف مراحل (رفض الإنجاز يعيده إلى الأقسام)");
+            await _kit.EnsureCanManageStageAsync(viewer, project, quality);
             var name = StudyStageSupport.EnsureUniqueName(request.Dto.Name, project.Stages);
-            var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, project);
+            var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, project, quality, viewer);
+
+            // مراحل الجودة آخر المشروع دائماً: مرحلة العمل (بعد إعادة الجودة المشروعَ) تُدرج قبل أولاها
+            var sortOrder = project.Stages.Count == 0 ? 1 : project.Stages.Max(s => s.SortOrder) + 1;
+            var qualityStages = project.Stages.Where(s => s.IsQualityControl).ToList();
+            if (!quality && qualityStages.Count > 0)
+            {
+                sortOrder = qualityStages.Min(s => s.SortOrder);
+                foreach (var later in project.Stages.Where(s => s.SortOrder >= sortOrder)) later.SortOrder++;
+            }
 
             var stage = new ProjectStage
             {
                 ProjectId = project.Id,
                 Name = name,
                 LinkedDocument = StudyLinkedDocument.None,
-                SortOrder = project.Stages.Count == 0 ? 1 : project.Stages.Max(s => s.SortOrder) + 1,
+                IsQualityControl = quality,
+                SortOrder = sortOrder,
                 Weight = request.Dto.Weight,
                 PlannedStartDate = request.Dto.PlannedStartDate?.Date,
                 PlannedEndDate = request.Dto.PlannedEndDate?.Date,
@@ -42,7 +55,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Create
                 Status = (StudyStageStatus?)request.Dto.Status ?? StudyStageStatus.NotStarted
             };
             await _service.AddStageAsync(stage);
-            await _support.LogAsync(project.Id, StudyEntityType.Stage, stage.Id, StudyLogAction.Created, $"أضاف المرحلة «{stage.Name}» إلى المشروع {project.Code}");
+            await _support.LogAsync(project.Id, StudyEntityType.Stage, stage.Id, StudyLogAction.Created, quality ? $"أضاف مرحلة ضبط الجودة «{stage.Name}» إلى المشروع {project.Code}" : $"أضاف المرحلة «{stage.Name}» إلى المشروع {project.Code}");
             return await _support.StageDetailAsync(stage.Id, viewer);
         }
     }
