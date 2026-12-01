@@ -34,7 +34,7 @@ namespace Application.Features.CentralStudies.Assignments.Commands.Create
             if (studyRequest.Project is { Status: not StudyProjectStatus.Cancelled })
                 throw new InvalidOperationException("للدراسة مشروع قائم — لا يصدر لها تكليف");
             await _support.EnsureDepartmentAsync(request.Dto.FollowingDepartmentId, studyRequest.BranchId);
-            await _support.EnsureRegionalFollowingAsync(studyRequest, request.Dto.FollowingDepartmentId, viewer);
+            await _support.EnsureRegionalFollowingAsync(studyRequest, request.Dto.FollowingDepartmentId);
             var projectCode = await _support.NewProjectCodeAsync(studyRequest, request.Dto.AssignmentDate, request.Dto.AdminArchiveNumber);
 
             var entity = new StudyAssignment

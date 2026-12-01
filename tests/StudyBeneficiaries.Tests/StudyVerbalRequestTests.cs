@@ -219,7 +219,7 @@ public sealed class StudyVerbalRequestTests : IDisposable
         {
             var kit = test.Kit();
             var support = new StudyRequestSupport(new StudyRequestService(test._db), null!, kit, null!);
-            return support.ToDto((await new StudyRequestService(test._db).GetByIdAsync(id))!, await kit.ViewerAsync(), await kit.IsCoordinationStaffAsync());
+            return support.ToDto((await new StudyRequestService(test._db).GetByIdAsync(id))!, await kit.ViewerAsync());
         }
     }
 

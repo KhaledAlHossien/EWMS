@@ -55,7 +55,7 @@ namespace API.Controllers
 
         /// <summary>رؤساء قسم التنسيق والارتباط (من يملك التوقيع بصفته): اختيار مدير مشروع الفرع الجغرافي. branchId لمن يتصفح المؤسسة</summary>
         [HttpGet("CoordinationHeads")]
-        [Authorize(Policy = "AnyStudyEmployeePick")]
+        [Authorize(Policy = "AnyStudyCoordinationPick")]
         public async Task<ActionResult<List<StudyPersonDto>>> CoordinationHeads([FromQuery] int? branchId)
             => Ok(await _mediator.Send(new GetCoordinationHeadsQuery(branchId)));
 
