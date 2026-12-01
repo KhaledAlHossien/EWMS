@@ -1,22 +1,5 @@
-namespace Domain.Entities.CentralStudiesBranch
+﻿namespace Domain.Entities.CentralStudiesBranch
 {
-    /// <summary>
-    /// نوع مرحلة (قائمة ديناميكية تديرها إدارة المشاريع). عند إنشاء مشروع تُنسخ الأنواع الفعّالة إلى مراحله
-    /// بترتيبها ووزنها الافتراضيين؛ النوع المرتبط بمستند تُنشأ مرحلته مغلقة وتواريخها من ذلك المستند.
-    /// </summary>
-    public class StudyStageType
-    {
-        public int Id { get; set; }
-        public string Name { get; set; } = string.Empty;
-        public int DefaultOrder { get; set; }
-        public decimal DefaultWeight { get; set; }
-        public StudyLinkedDocument LinkedDocument { get; set; }
-        /// <summary>مسار المشاريع التي تُنسخ إليها: الدورة الكاملة (المركزية) أو التنسيق (الأفرع الجغرافية)</summary>
-        public StudyTrack Track { get; set; }
-        public bool IsActive { get; set; }
-        public byte[] RowVersion { get; set; } = [];
-    }
-
     /// <summary>
     /// فرع دراسة: المركزية (0) والأفرع الجغرافية (الشمالية 1، الجنوبية 2، الوسطى 3، الغربية 4، الشرقية 5).
     /// ليست فروعاً في النظام: كلها تتبع فرع الدراسات (BranchId) الذي يبقى حدّ الصلاحيات، والطلب يختار واحداً منها.

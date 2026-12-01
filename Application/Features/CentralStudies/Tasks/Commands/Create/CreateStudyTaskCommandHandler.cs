@@ -24,6 +24,7 @@ namespace Application.Features.CentralStudies.Tasks.Commands.Create
             var viewer = await _kit.ViewerAsync();
             var stage = await _support.LoadStageAsync(request.Dto.StageId, viewer);
             StudyRules.EnsureCanManageStageTasks(viewer, stage);
+            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
             StudyStageSupport.EnsureOpen(stage.Project);
             StudyStageSupport.EnsureStageOpen(stage);
             await _support.ValidateTargetAsync(request.Dto, stage, viewer);
@@ -44,7 +45,7 @@ namespace Application.Features.CentralStudies.Tasks.Commands.Create
             StudyStageSupport.ApplyTarget(request.Dto, task);
             await _service.AddTaskAsync(task);
             await _support.LogAsync(stage.ProjectId, StudyEntityType.Task, task.Id, StudyLogAction.Created,
-                $"أضاف المهمة «{task.Title}» في المرحلة «{stage.StageType.Name}»");
+                $"أضاف المهمة «{task.Title}» في المرحلة «{stage.Name}»");
             await _kit.NotifyTaskAssignedAsync(task, stage.Project.Code);
             return await _support.TaskDetailAsync(task.Id, viewer);
         }

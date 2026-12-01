@@ -20,10 +20,10 @@ namespace Application.Features.CentralStudies.Projects
             _kit = kit;
         }
 
-        public StudyProjectDto ToDto(StudyProject e, Viewer viewer)
+        public async Task<StudyProjectDto> ToDtoAsync(StudyProject e, Viewer viewer)
         {
             var dto = _kit.Mapper.Map<StudyProjectDto>(e);
-            ApplyFlags(dto, viewer);
+            ApplyFlags(dto, viewer, await _kit.ManagesPlanAsync(viewer, e));
             ProjectScope.For(viewer, e).Stamp(dto);
             return dto;
         }
@@ -61,8 +61,11 @@ namespace Application.Features.CentralStudies.Projects
             return (participation, project);
         }
 
-        /// <summary>أعلام الأزرار من الـ DTO نفسه (حالة المشروع ومراحله وعدد مهامها) — قاعدة واحدة للتفاصيل والقائمة</summary>
-        public static void ApplyFlags(StudyProjectDto dto, Viewer viewer)
+        /// <summary>
+        /// أعلام الأزرار من الـ DTO نفسه (حالة المشروع ومراحله وعدد مهامها) — قاعدة واحدة للتفاصيل والقائمة.
+        /// managesPlan = StudyKit.ManagesPlanAsync (قاعدة مسار المشروع لمراحله ومهامه).
+        /// </summary>
+        public static void ApplyFlags(StudyProjectDto dto, Viewer viewer, bool managesPlan)
         {
             var status = (StudyProjectStatus)dto.Status;
             var open = status is StudyProjectStatus.Running or StudyProjectStatus.Suspended;
@@ -78,11 +81,17 @@ namespace Application.Features.CentralStudies.Projects
                 ? dto.StartOrderStatus == (int)StudyDocumentStatus.Approved
                 : dto.RequestStatus == (int)StudyDocumentStatus.Approved;
             dto.CanReactivate = canCancelDocuments && status == StudyProjectStatus.Cancelled && originApproved;
-            dto.CanRequestCompletion = dto.CanEdit && status == StudyProjectStatus.Running && dto.Stages.Count > 0
-                                       && dto.Stages.All(s => s.Status == (int)StudyStageStatus.Closed);
+            dto.CanRequestCompletion = dto.CanEdit && status == StudyProjectStatus.Running && StudyRules.ReadyForCompletion(
+                dto.Stages.Select(s => ((StudyLinkedDocument)s.LinkedDocument, (StudyStageStatus)s.Status)).ToList());
+            // مراحل المشروع بقاعدة مساره (الفرع الجغرافي للتنسيق والارتباط وحده، والمركزية لغيره)
+            var plan = open && inScope && managesPlan;
+            dto.CanAddStage = plan && viewer.Has("CreateStudyStage");
+            dto.CanEditStages = plan && viewer.Has("EditStudyStage");
+            dto.CanDeleteStages = plan && viewer.Has("DeleteStudyStage");
+            dto.CanCloseStages = plan && viewer.Has("CloseStudyStage");
             // إضافة مهمة: القسم المسؤول عن المرحلة فقط — القاعدة نفسها في StudyStageSupport.StageDto
             foreach (var s in dto.Stages)
-                s.CanAddTask = open && inScope && s.Status != (int)StudyStageStatus.Closed && viewer.Has("CreateStudyTask")
+                s.CanAddTask = plan && s.Status != (int)StudyStageStatus.Closed && viewer.Has("CreateStudyTask")
                                && StudyRules.CanManageStageTasks(viewer, s.ResponsibleDepartmentId);
         }
 
@@ -117,7 +126,7 @@ namespace Application.Features.CentralStudies.Projects
         public async Task<StudyProjectDto> DetailAsync(int id, Viewer viewer)
         {
             var entity = await LoadAsync(id, viewer);
-            var dto = ToDto(entity, viewer);
+            var dto = await ToDtoAsync(entity, viewer);
             var scope = ProjectScope.For(viewer, entity);
             await ApplyScopeAsync([dto], viewer);
             // الفريق بإسقاط مباشر (بلا كيانات User) ثم أعلام إدارة أعضاء كل قسم؛ ولغير الكامل صف قسمه بأعضاء حدّه فقط

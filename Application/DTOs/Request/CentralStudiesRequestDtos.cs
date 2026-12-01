@@ -1,22 +1,10 @@
-namespace Application.DTOs.Request
+﻿namespace Application.DTOs.Request
 {
     // ════════════════════ فرع الدراسات المركزية: نماذج الإدخال ════════════════════
     // القيم الرقمية للتعدادات كما في Domain.Entities.CentralStudiesBranch (وقوائمها في GET api/StudyLookups/Enums).
     // RowVersion اختياري في التعديل: إن أُرسل يُرفض الحفظ إذا عدّل غيرك السجل بعد أن فتحته.
 
     /// <summary>نوع مرحلة</summary>
-    public class StudyStageTypeFormDto
-    {
-        public string Name { get; set; } = string.Empty;
-        public int DefaultOrder { get; set; }
-        public decimal DefaultWeight { get; set; }
-        /// <summary>0 لا شيء، 1 الطلب، 2 التكليف، 3 الرد، 4 أمر البدء (مسار التنسيق: لا شيء أو الطلب فقط)</summary>
-        public int LinkedDocument { get; set; }
-        /// <summary>1 دورة كاملة (مشاريع المركزية)، 2 تنسيق ومتابعة (مشاريع الأفرع الجغرافية)</summary>
-        public int Track { get; set; } = 1;
-        public bool IsActive { get; set; } = true;
-    }
-
     /// <summary>فرع دراسة (المركزية أو فرع جغرافي) — BranchId عند الإنشاء ولنظرة المؤسسة فقط (غيرهم فرعه)</summary>
     public class StudyBranchFormDto
     {
@@ -263,15 +251,20 @@ namespace Application.DTOs.Request
         public string? RoleTitle { get; set; }
     }
 
-    /// <summary>مرحلة — ProjectId و StageTypeId عند الإنشاء فقط</summary>
+    /// <summary>مرحلة عمل — ProjectId عند الإنشاء فقط؛ مراحل المستندات لا تُنشأ ولا تُعدَّل من هنا</summary>
     public class StudyStageFormDto
     {
         public int ProjectId { get; set; }
-        public int StageTypeId { get; set; }
+        /// <summary>اسم المرحلة (فريد في المشروع) — لا أنواع مراحل ثابتة</summary>
+        public string Name { get; set; } = string.Empty;
         public decimal Weight { get; set; }
         public DateTime? PlannedStartDate { get; set; }
         public DateTime? PlannedEndDate { get; set; }
         public DateTime? ActualStartDate { get; set; }
+        /// <summary>
+        /// مشروع الفرع الجغرافي: قسم التنسيق والارتباط دائماً (يُملأ تلقائياً إن تُرك فارغاً)؛ مشروع المركزية: أي قسم من فرعه
+        /// غير التنسيق والارتباط، أو فارغ
+        /// </summary>
         public int? ResponsibleDepartmentId { get; set; }
         /// <summary>عند التعديل فقط: 1 لم تبدأ أو 2 جارية (الإغلاق بـ Close)</summary>
         public int? Status { get; set; }

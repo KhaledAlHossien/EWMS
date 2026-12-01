@@ -34,7 +34,7 @@ public class StudyProjectReactivationTests
             StartOrderStatus = (int)(approvedOrder ? StudyDocumentStatus.Approved : StudyDocumentStatus.Cancelled)
         };
 
-        StudyProjectSupport.ApplyFlags(dto, viewer);
+        StudyProjectSupport.ApplyFlags(dto, viewer, managesPlan: true);
 
         Assert.Equal(canReactivate, dto.CanReactivate);
     }

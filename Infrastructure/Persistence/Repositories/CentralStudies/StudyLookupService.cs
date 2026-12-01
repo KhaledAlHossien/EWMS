@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+﻿using Application.DTOs.Response;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
@@ -9,20 +9,6 @@ namespace Infrastructure.Persistence.Repositories
     public class StudyLookupService : StudyRepositoryBase, IStudyLookupService
     {
         public StudyLookupService(DataContext context) : base(context) { }
-
-        // ----- أنواع المراحل -----
-        public async Task<List<StudyStageType>> GetStageTypesAsync(bool activeOnly) =>
-            await _context.StudyStageTypes.Where(x => !activeOnly || x.IsActive)
-                .OrderBy(x => x.DefaultOrder).ThenBy(x => x.Name).AsNoTracking().ToListAsync();
-
-        public async Task<StudyStageType?> GetStageTypeAsync(int id) =>
-            await _context.StudyStageTypes.FirstOrDefaultAsync(x => x.Id == id);
-
-        public async Task<bool> StageTypeNameExistsAsync(string name, int? excludeId = null) =>
-            await _context.StudyStageTypes.AnyAsync(x => x.Name == name && x.Id != excludeId);
-
-        public async Task<bool> StageTypeInUseAsync(int id) =>
-            await _context.ProjectStages.AnyAsync(s => s.StageTypeId == id);
 
         // ----- أفرع الدراسات -----
         public async Task<List<StudyBranch>> GetStudyBranchesAsync(int? branchLimit, int? branchId, bool activeOnly) =>

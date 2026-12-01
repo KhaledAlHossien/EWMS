@@ -1,4 +1,4 @@
-namespace Application.DTOs.Response
+﻿namespace Application.DTOs.Response
 {
     // ════════════════════ فرع الدراسات المركزية: المخرجات ════════════════════
     // كل تعداد يأتي رقماً مع اسمه العربي (…Name). أعلام Can… محسوبة لصلاحيات المستخدم الحالي وحالة السجل.
@@ -8,20 +8,6 @@ namespace Application.DTOs.Response
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public string? Code { get; set; }
-        public bool IsActive { get; set; }
-    }
-
-    public class StudyStageTypeDto
-    {
-        public int Id { get; set; }
-        public string Name { get; set; } = string.Empty;
-        public int DefaultOrder { get; set; }
-        public decimal DefaultWeight { get; set; }
-        public int LinkedDocument { get; set; }
-        public string LinkedDocumentName { get; set; } = string.Empty;
-        /// <summary>1 دورة كاملة (مشاريع المركزية)، 2 تنسيق ومتابعة (مشاريع الأفرع الجغرافية)</summary>
-        public int Track { get; set; }
-        public string TrackName { get; set; } = string.Empty;
         public bool IsActive { get; set; }
     }
 
@@ -406,9 +392,13 @@ namespace Application.DTOs.Response
     {
         public int Id { get; set; }
         public int ProjectId { get; set; }
-        public int StageTypeId { get; set; }
-        public string StageTypeName { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        /// <summary>
+        /// مرحلة المستند (0 = مرحلة عمل): 1 الطلب، 2 التكليف، 3 الرد، 5 معاملة الديوان، 4 أمر البدء — تُنشأ مغلقة مع المشروع،
+        /// لا تُعدَّل ولا تُحذف ولا يُعاد فتحها، ولا تدخل في نسبة الإنجاز
+        /// </summary>
         public int LinkedDocument { get; set; }
+        public string LinkedDocumentName { get; set; } = string.Empty;
         public int SortOrder { get; set; }
         public decimal Weight { get; set; }
         public DateTime? PlannedStartDate { get; set; }
@@ -471,8 +461,17 @@ namespace Application.DTOs.Response
         public bool CanDelete { get; set; }
         public bool CanCancel { get; set; }
         public bool CanReactivate { get; set; }
-        /// <summary>كل المراحل مغلقة ولا طلب إنجاز معلّق</summary>
+        /// <summary>كل المراحل مغلقة، وفيها مرحلة عمل واحدة على الأقل، ولا طلب إنجاز معلّق</summary>
         public bool CanRequestCompletion { get; set; }
+
+        /// <summary>
+        /// خطة المشروع بحسب مساره (2026-12-01): مشروع الفرع الجغرافي يديره التنسيق والارتباط وحده، ومشروع المركزية لا يديره التنسيق.
+        /// الأربعة = الصلاحية + فرع المشروع + المشروع مفتوح + هذه القاعدة. CanEditStages يشمل الترتيب، وCanCloseStages إعادة الفتح.
+        /// </summary>
+        public bool CanAddStage { get; set; }
+        public bool CanEditStages { get; set; }
+        public bool CanDeleteStages { get; set; }
+        public bool CanCloseStages { get; set; }
 
         /// <summary>يرى المستخدم المشروع كاملاً (ViewFullStudyProject، أو مدير المشروع، أو مدير النظام)؛ وإلا تُخفى عنه المراحل والمهام والفريق والتواقيع خارج حدّه</summary>
         public bool CanViewFull { get; set; }

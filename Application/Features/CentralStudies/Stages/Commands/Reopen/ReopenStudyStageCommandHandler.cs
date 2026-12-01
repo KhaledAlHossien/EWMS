@@ -24,8 +24,8 @@ namespace Application.Features.CentralStudies.Stages.Commands.Reopen
             var stage = await _support.LoadStageAsync(request.Id, viewer);
             StudyStageSupport.EnsureOpen(stage.Project);
             if (stage.Status != StudyStageStatus.Closed) throw new InvalidOperationException("المرحلة غير مغلقة");
-            if (stage.StageType.LinkedDocument != StudyLinkedDocument.None)
-                throw new InvalidOperationException("مرحلة المستند أُغلقت من المستند المعتمد — لا يُعاد فتحها");
+            StudyRules.EnsureWorkStage(stage, "يُعاد فتحها");
+            await _kit.EnsureManagesPlanAsync(viewer, stage.Project);
             var stages = await _service.GetStagesAsync(stage.ProjectId);
             if (stages.Any(s => s.SortOrder > stage.SortOrder && s.Status == StudyStageStatus.Closed))
                 throw new InvalidOperationException("أُغلقت مراحل بعدها — يُعاد فتح آخر مرحلة مغلقة فقط");
@@ -35,7 +35,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Reopen
             stage.ClosedAt = null;
             stage.ActualEndDate = null;
             await _service.UpdateStageAsync(stage);
-            await _support.LogAsync(stage.ProjectId, StudyEntityType.Stage, stage.Id, StudyLogAction.Reopened, $"أعاد فتح المرحلة «{stage.StageType.Name}»");
+            await _support.LogAsync(stage.ProjectId, StudyEntityType.Stage, stage.Id, StudyLogAction.Reopened, $"أعاد فتح المرحلة «{stage.Name}»");
             return await _support.StageDetailAsync(stage.Id, viewer);
         }
     }
