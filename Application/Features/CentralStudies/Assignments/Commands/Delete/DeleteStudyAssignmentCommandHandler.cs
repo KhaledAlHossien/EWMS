@@ -22,7 +22,6 @@ namespace Application.Features.CentralStudies.Assignments.Commands.Delete
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureDraftForDelete(entity.Status);
-            StudyRules.EnsureRegionalFollower(viewer, entity);
             if (entity.Response != null) throw new InvalidOperationException("للتكليف إشعار رد — لا يُحذف");
             var requestId = entity.RequestId;
             var number = entity.AssignmentNumber;

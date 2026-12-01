@@ -24,10 +24,10 @@ namespace Application.Features.CentralStudies.Assignments
         {
             var dto = _kit.Mapper.Map<StudyAssignmentDto>(e);
             var inScope = StudyRules.InScope(viewer, e.Request.BranchId);
-            var follower = StudyRules.RegionalFollowerOk(viewer, e);   // تكليف الفرع الجغرافي لموظفي التنسيق والارتباط
-            dto.CanEdit = inScope && follower && viewer.Has("EditStudyAssignment") && StudyRules.IsEditable(e.Status);
+            // التكليف في المسارين لحاملي صلاحيته في فرع الدراسة (إدارة المشاريع) — قرار المستخدم 2026-12-01
+            dto.CanEdit = inScope && viewer.Has("EditStudyAssignment") && StudyRules.IsEditable(e.Status);
             dto.CanSubmit = dto.CanEdit;
-            dto.CanDelete = inScope && follower && viewer.Has("DeleteStudyAssignment") && e.Status == StudyDocumentStatus.Draft;
+            dto.CanDelete = inScope && viewer.Has("DeleteStudyAssignment") && e.Status == StudyDocumentStatus.Draft;
             dto.CanCancel = inScope && viewer.Has(StudyPermissions.CancelDocuments)
                             && e.Status is not (StudyDocumentStatus.Draft or StudyDocumentStatus.Cancelled)
                             && (e.Response == null || e.Response.Status == StudyDocumentStatus.Cancelled);
@@ -45,10 +45,11 @@ namespace Application.Features.CentralStudies.Assignments
         }
 
         /// <summary>
-        /// تكليف دراسة الفرع الجغرافي (قرار المستخدم 2026-11-29): قسم الدراسات في الفرع ليس في النظام، فالقسم المتابع قسم
-        /// التنسيق والارتباط (أقسام رؤسائه) وهو من يعبّئ الرد، ويصدر التكليف موظفوه نيابةً عن الفرع. المركزية بلا قيد.
+        /// تكليف دراسة الفرع الجغرافي: قسم الدراسات في الفرع ليس في النظام، فالقسم المتابع قسم التنسيق والارتباط (أقسام رؤسائه)
+        /// وهو من يعبّئ الرد نيابةً عن الفرع (قرار المستخدم 2026-11-29). أما التكليف نفسه فتصدره إدارة المشاريع كالمركزية
+        /// (حاملو صلاحية التكليف في الفرع — قرار المستخدم 2026-12-01). المركزية بلا قيد على القسم المتابع.
         /// </summary>
-        public async Task EnsureRegionalFollowingAsync(StudyRequest request, int followingDepartmentId, Viewer viewer)
+        public async Task EnsureRegionalFollowingAsync(StudyRequest request, int followingDepartmentId)
         {
             if (!StudyRules.IsRegional(request)) return;
             var departments = await _kit.CoordinationDepartmentsAsync(request.BranchId);
@@ -58,8 +59,6 @@ namespace Application.Features.CentralStudies.Assignments
             if (!departments.Contains(followingDepartmentId))
                 throw new InvalidOperationException(
                     $"القسم المتابع لدراسة فرع {request.StudyBranch.Name} هو قسم التنسيق والارتباط، فهو من يعبّئ الرد نيابةً عن الفرع");
-            if (!StudyRules.InDepartment(viewer, followingDepartmentId))
-                throw new UnauthorizedAccessException(StudyRules.RegionalFollowerOnly);
         }
 
         public async Task<string> NewProjectCodeAsync(StudyRequest request, DateTime assignmentDate, string? adminArchiveNumber)

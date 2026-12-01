@@ -237,13 +237,12 @@ namespace Application.Features.CentralStudies
         }
 
         /// <summary>المستند التالي بعد مستند معتمد: صلاحية من يصدره وحدّه، وبيانات الطلب لنص الإشعار</summary>
-        /// <summary>DepartmentIds: عدة أقسام (أقسام التنسيق والارتباط لتكليف دراسة الفرع الجغرافي) بدل قسم واحد</summary>
         private sealed record NextStepTarget(string Permission, string NextName, int BranchId, int? DepartmentId, StudyRequest Request, string Number,
-            string? NotificationTitle = null, IReadOnlyCollection<int>? DepartmentIds = null);
+            string? NotificationTitle = null);
 
         /// <summary>
-        /// المستند التالي بعد مستند معتمد. دراسة الفرع الجغرافي تسير بالسلسلة نفسها، لكن من يصدر التكليف وأمر البدء والمشروع
-        /// موظفو التنسيق والارتباط (قسم التكليف المتابع)، لا حاملو الصلاحية في الفرع كله.
+        /// المستند التالي بعد مستند معتمد. دراسة الفرع الجغرافي تسير بالسلسلة نفسها: التكليف تصدره إدارة المشاريع (حاملو صلاحيته
+        /// في الفرع) كالمركزية، أما أمر البدء والمشروع فيصدرهما موظفو التنسيق والارتباط (قسم التكليف المتابع).
         /// </summary>
         private async Task<NextStepTarget?> NextStepOfAsync(StudyEntityType approvedType, int docId)
         {
@@ -251,10 +250,9 @@ namespace Application.Features.CentralStudies
             {
                 case StudyEntityType.Request:
                     var request = await _requests.GetByIdAsync(docId) ?? throw new KeyNotFoundException("الطلب غير موجود");
-                    return StudyRules.IsRegional(request)
-                        ? new("CreateStudyAssignment", $"التكليف الداخلي لفرع {request.StudyBranch.Name}", request.BranchId, null,
-                            request, request.RequestNumber, DepartmentIds: await CoordinationDepartmentsAsync(request.BranchId))
-                        : new("CreateStudyAssignment", "التكليف الداخلي", request.BranchId, null, request, request.RequestNumber);
+                    return new("CreateStudyAssignment",
+                        StudyRules.IsRegional(request) ? $"التكليف الداخلي لفرع {request.StudyBranch.Name}" : "التكليف الداخلي",
+                        request.BranchId, null, request, request.RequestNumber);
                 case StudyEntityType.Assignment:
                     var assignment = await _assignments.GetByIdAsync(docId) ?? throw new KeyNotFoundException("التكليف غير موجود");
                     return new("CreateStudyResponse", "إشعار الرد", assignment.Request.BranchId, assignment.FollowingDepartmentId,
@@ -294,13 +292,6 @@ namespace Application.Features.CentralStudies
 
         private async Task<List<User>> IssuersOfAsync(NextStepTarget t)
         {
-            if (t.DepartmentIds is { } departments)
-            {
-                var holders = new List<User>();
-                foreach (var department in departments)
-                    holders.AddRange(await _permissions.GetUsersWithPermissionAsync(t.Permission, departmentId: department));
-                return holders.GroupBy(u => u.Id).Select(g => g.First()).ToList();
-            }
             return t.DepartmentId is int dept
                 ? await _permissions.GetUsersWithPermissionAsync(t.Permission, departmentId: dept)
                 : await _permissions.GetUsersWithPermissionAsync(t.Permission, branchId: t.BranchId);
@@ -322,22 +313,6 @@ namespace Application.Features.CentralStudies
         /// <summary>أقسام التنسيق والارتباط في فرع الدراسة = أقسام رؤسائه (المتابع لدراسات الأفرع الجغرافية)</summary>
         public async Task<HashSet<int>> CoordinationDepartmentsAsync(int branchId) =>
             (await CoordinationHeadsAsync(branchId)).Select(u => u.DepartmentId!.Value).ToHashSet();
-
-        private bool? _coordinationStaff;
-
-        /// <summary>
-        /// المستخدم الحالي من موظفي التنسيق والارتباط في فرعه (مدير النظام نعم دائماً) — لأعلام قوائم دراسات الأفرع الجغرافية
-        /// قبل وجود التكليف، مثل «يصدر التكليف». مخزّن للطلب الواحد.
-        /// </summary>
-        public async Task<bool> IsCoordinationStaffAsync()
-        {
-            if (_coordinationStaff is bool known) return known;
-            var viewer = await ViewerAsync();
-            _coordinationStaff = viewer.IsSuperAdmin
-                || (viewer.User.DepartmentId is int department && viewer.User.BranchId is int branch
-                    && (await CoordinationDepartmentsAsync(branch)).Contains(department));
-            return _coordinationStaff.Value;
-        }
 
         /// <summary>
         /// انتقال في معاملة الديوان: لحاملي صلاحية صاحب الخطوة التالية ضمن حدّها (القسم إن حُدد، وإلا فرع الدراسة)،
@@ -440,7 +415,7 @@ namespace Application.Features.CentralStudies
                 .OrderBy(u => u.FullName).ToList();
             var shown = people.Take(MaxShownPeople).Select(u => new StudyPersonDto
             {
-                Id = u.Id, FullName = u.FullName, DepartmentName = u.Department?.Name, JobTitle = u.Role?.Name
+                Id = u.Id, FullName = u.FullName, DepartmentId = u.DepartmentId, DepartmentName = u.Department?.Name, JobTitle = u.Role?.Name
             }).ToList();
             return (shown, people.Count);
         }

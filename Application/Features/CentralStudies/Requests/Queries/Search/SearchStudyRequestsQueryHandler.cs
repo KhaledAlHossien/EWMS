@@ -22,10 +22,9 @@ namespace Application.Features.CentralStudies.Requests.Queries.Search
             var viewer = await _kit.ViewerAsync();
             var (page, size) = StudyRules.NormalizePaging(request.Filter.Page, request.Filter.PageSize);
             var (items, total) = await _service.SearchAsync(request.Filter, StudyRules.BranchLimit(viewer), page, size);
-            var coordinationStaff = await _kit.IsCoordinationStaffAsync();
             return new PagedResultDto<StudyRequestDto>
             {
-                Items = items.Select(x => _support.ToDto(x, viewer, coordinationStaff)).ToList(),
+                Items = items.Select(x => _support.ToDto(x, viewer)).ToList(),
                 TotalCount = total,
                 Page = page,
                 PageSize = size

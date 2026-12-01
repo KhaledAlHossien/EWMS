@@ -257,8 +257,9 @@ namespace Application.Features.CentralStudies
         public const string RegionalFollowerOnly = "مستندات دراسات الأفرع الجغرافية يعبّئها قسم التنسيق والارتباط نيابةً عن الفرع";
 
         /// <summary>
-        /// مستندات دراسة الفرع الجغرافي بعد التكليف (التكليف نفسه، أمر البدء، المشروع) يعدّلها موظفو القسم المتابع للتكليف،
-        /// وهو قسم التنسيق والارتباط (يُفحص عند إنشاء التكليف). المركزية بلا هذا القيد؛ مدير النظام مستثنى.
+        /// مستندات دراسة الفرع الجغرافي بعد التكليف (أمر البدء، المشروع) يعدّلها موظفو القسم المتابع للتكليف،
+        /// وهو قسم التنسيق والارتباط (يُفحص عند إنشاء التكليف). التكليف نفسه تصدره إدارة المشاريع بلا هذا القيد
+        /// (قرار المستخدم 2026-12-01). المركزية بلا هذا القيد؛ مدير النظام مستثنى.
         /// </summary>
         public static bool RegionalFollowerOk(Viewer viewer, StudyAssignment assignment) =>
             !IsRegional(assignment.Request) || InDepartment(viewer, assignment.FollowingDepartmentId);
