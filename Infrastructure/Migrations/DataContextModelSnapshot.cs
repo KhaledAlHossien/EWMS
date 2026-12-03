@@ -3980,6 +3980,40 @@ namespace Infrastructure.Migrations
                     b.ToTable("VacationType");
                 });
 
+            modelBuilder.Entity("Domain.Entities.WelcomeMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("WelcomeMessages");
+                });
+
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.ArchitecturalDrawing", b =>
                 {
                     b.HasBaseType("Domain.Entities.CentralStudiesBranch.ProjectDrawing");
