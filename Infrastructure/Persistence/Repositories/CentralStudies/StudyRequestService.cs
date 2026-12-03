@@ -129,8 +129,10 @@ namespace Infrastructure.Persistence.Repositories
                     ProjectStatus = r.Project == null ? null : (int)r.Project.Status,
                     // خطوة ضبط الجودة الإلزامية: لعقدتها بعد المشروع في خط الخطوات
                     ProjectQualityPhase = r.Project == null ? null : (int)r.Project.QualityPhase,
+                    // أعاده ضبط الجودة = آخر إعادة بعد آخر إحالة. السبب القديم لا يُمسح (سجلّ في صفحة المشروع)، فلا يكفي
+                    // وجوده: رفض الإنجاز بعد جولة أعادتها الجودة ثم اعتمدتها يعيد الخطوة 1 وليس إعادةً من الجودة
                     ProjectQualityReturned = r.Project != null && r.Project.QualityPhase == StudyQualityPhase.Execution
-                                             && r.Project.QualityReturnReason != null,
+                                             && r.Project.QualityReturnedAt > r.Project.QualityReferredAt,
                 })
                 .AsNoTracking()
                 .FirstOrDefaultAsync() ?? throw new KeyNotFoundException("الطلب غير موجود");

@@ -81,7 +81,7 @@
         /// لعقدة «ضبط الجودة» بعد المشروع في خط الخطوات بكل صفحات السلسلة.
         /// </summary>
         public int? ProjectQualityPhase { get; set; }
-        /// <summary>أعاده ضبط الجودة إلى الأقسام ولم يُحَل بعد (الخطوة 1 وله سبب إعادة)</summary>
+        /// <summary>أعاده ضبط الجودة إلى الأقسام ولم يُحَل بعد (الخطوة 1 وآخر إعادة بعد آخر إحالة — لا رفض الإنجاز)</summary>
         public bool ProjectQualityReturned { get; set; }
     }
 

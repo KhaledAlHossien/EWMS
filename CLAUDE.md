@@ -453,7 +453,7 @@ Request flow: Controller → MediatR → ValidationBehavior → Handler → `IXx
     - New flags `CanReferToQuality`/`CanApproveQuality`/`CanReturnFromQuality`. Stage flags follow the current phase. `CanRequestCompletion` includes phase 3. `ProjectStageDto.IsQualityControl`.
     - Filter `StudyProjects/GetAll?qualityPhase=2` = the quality department's inbox.
     - **Quality-stage task targets (2026-12-02, user request):** `StudyStageSupport.ValidateTargetAsync` skips the responsible-department limit for `IsQualityControl` stages, so quality assigns its tasks to any participating department, one of its offices or any team member. Managing those tasks stays with quality.
-    - `StudyChainDto.ProjectQualityPhase`/`ProjectQualityReturned` (2026-12-02, user request: one «ضبط الجودة» node after the project in the UI step line on every document page; projected in `StudyRequestService.GetChainAsync`, no migration).
+    - `StudyChainDto.ProjectQualityPhase`/`ProjectQualityReturned` (2026-12-02, user request: one «ضبط الجودة» node after the project in the UI step line on every document page; projected in `StudyRequestService.GetChainAsync`, no migration). `ProjectQualityReturned` = phase 1 **and** `QualityReturnedAt > QualityReferredAt` (fix 2026-12-03): `QualityReturnReason` is never cleared (the project page shows it as history), so a completion rejected after an earlier return-then-approve round must not read as «returned by quality».
   - **Migration:**
     - Completed projects and those with a pending completion → 3, others → 1.
     - Rewrote the `EditStudyProject`/`SignStudyAsQualityControl` descriptions.
