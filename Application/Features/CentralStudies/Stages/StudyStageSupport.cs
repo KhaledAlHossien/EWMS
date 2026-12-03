@@ -95,11 +95,13 @@ namespace Application.Features.CentralStudies.Stages
         /// الجهة من فريق المشروع: قسم مشارك، مكتب من قسم مشارك، أو عضو في الفريق.
         /// وللمرحلة ذات القسم المسؤول (2026-11-10) تُسنَد مهامها إلى قسمها فقط: القسم نفسه أو مكتب منه أو عضو فريق من قسمه؛
         /// مدير النظام والمراحل بلا قسم مسؤول كما كانت.
+        /// مرحلة ضبط الجودة مستثناة (قرار المستخدم 2026-12-02): يُسند قسم الجودة مهامها إلى أي قسم مشارك أو مكتب منه أو عضو
+        /// في الفريق، لأن مراجعته تطلب التصحيح من الأقسام التي عملت. إدارة مهامها تبقى لقسم الجودة وحده.
         /// </summary>
         public async Task ValidateTargetAsync(StudyTaskFormDto dto, ProjectStage stage, Viewer viewer)
         {
             var projectId = stage.ProjectId;
-            if (!viewer.IsSuperAdmin && stage.ResponsibleDepartmentId is int responsible)
+            if (!viewer.IsSuperAdmin && !stage.IsQualityControl && stage.ResponsibleDepartmentId is int responsible)
                 await EnsureTargetInResponsibleDepartmentAsync(dto, projectId, responsible);
             switch ((StudyTaskTarget)dto.TargetType)
             {
