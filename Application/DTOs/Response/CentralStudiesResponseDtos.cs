@@ -102,6 +102,11 @@
         public string? Note { get; set; }
         /// <summary>المستخدم الحالي يستطيع التوقيع على هذا السطر الآن</summary>
         public bool CanDecide { get; set; }
+        /// <summary>
+        /// ما يمنع الاعتماد على هذا السطر الآن، والرفض يبقى متاحاً (null = لا مانع). يُملأ لسطر يستطيع المستخدم توقيعه فقط،
+        /// اليوم في إشعار الرد: جزء الموقّع ناقص (StudyResponseParts)
+        /// </summary>
+        public string? BlockedReason { get; set; }
     }
 
     /// <summary>سطر في «بانتظار توقيعي»</summary>
@@ -321,6 +326,10 @@
         public bool CanEditFollowingPart { get; set; }
         /// <summary>يعدّل جزء التخطيط الآن (وقع القسم المتابع وجاء دور التخطيط)</summary>
         public bool CanEditPlanningPart { get; set; }
+        /// <summary>الناقص من جزء القسم المتابع قبل إرساله للاعتماد وتوقيعه (فارغة = مكتمل، ودائماً فارغة مع «غير متاح»)</summary>
+        public List<string> FollowingPartMissing { get; set; } = [];
+        /// <summary>الناقص من جزء التخطيط قبل توقيعه (فارغة = مكتمل، ودائماً فارغة مع «غير متاح»)</summary>
+        public List<string> PlanningPartMissing { get; set; } = [];
         public List<ResponseBuildingDto> Buildings { get; set; } = [];
         public List<ResponseCostItemDto> CostItems { get; set; } = [];
         public List<ResponseStaffDto> StaffEstimates { get; set; } = [];

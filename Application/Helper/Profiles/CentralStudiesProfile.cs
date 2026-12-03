@@ -36,7 +36,8 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.DecisionName, o => o.MapFrom(s => StudyRules.Name(s.Decision)))
                 .ForMember(d => d.SignerName, o => o.MapFrom(s => s.Signer != null ? s.Signer.FullName : null))
                 .ForMember(d => d.HasSignature, o => o.MapFrom(s => s.SignatureId != null))
-                .ForMember(d => d.CanDecide, o => o.Ignore());
+                .ForMember(d => d.CanDecide, o => o.Ignore())
+                .ForMember(d => d.BlockedReason, o => o.Ignore());
 
             // ----- الطلب -----
             CreateMap<StudyRequest, StudyRequestDto>()
@@ -112,6 +113,8 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.RecommendationName, o => o.MapFrom(s => StudyRules.Name(s.Recommendation)))
                 .ForMember(d => d.CanEditFollowingPart, o => o.Ignore())
                 .ForMember(d => d.CanEditPlanningPart, o => o.Ignore())
+                .ForMember(d => d.FollowingPartMissing, o => o.Ignore())
+                .ForMember(d => d.PlanningPartMissing, o => o.Ignore())
                 .ForMember(d => d.MainBeneficiary, o => o.MapFrom(s => s.Assignment.Request.MainBeneficiary))
                 .ForMember(d => d.CanCreateDiwanTransaction, o => o.Ignore())
                 .ForMember(d => d.DiwanStage, o => o.MapFrom(s => s.DiwanTransaction != null ? (int?)s.DiwanTransaction.Stage : null))

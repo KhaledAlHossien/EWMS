@@ -28,6 +28,8 @@ namespace Application.Features.CentralStudies.Responses
             var inScope = StudyRules.InScope(viewer, e.Assignment.Request.BranchId);
             dto.CanEditFollowingPart = CanEditFollowing(viewer, e);
             dto.CanEditPlanningPart = false;   // يُحسب في التفاصيل (يحتاج سطور التواقيع)
+            dto.FollowingPartMissing = StudyResponseParts.FollowingMissing(e);
+            dto.PlanningPartMissing = StudyResponseParts.PlanningMissing(e);
             dto.CanEdit = dto.CanEditFollowingPart;
             dto.CanSubmit = dto.CanEditFollowingPart;
             dto.CanDelete = inScope && viewer.Has("DeleteStudyResponse") && e.Status == StudyDocumentStatus.Draft;
@@ -81,6 +83,8 @@ namespace Application.Features.CentralStudies.Responses
             var dto = ToDto(entity, viewer);
             dto.Chain = await _kit.ChainAsync(entity.Assignment.RequestId);
             dto.Approvals = await _kit.ApprovalsAsync(ApprovalOwner.Of(entity));
+            foreach (var row in dto.Approvals.Where(a => a.CanDecide))
+                row.BlockedReason = StudyResponseParts.BlockedApproval(entity, (StudySignerRole)row.SignerRole);
             await _kit.AddWhoIsNextAsync(dto, StudyEntityType.Response, entity.Id, ApprovalOwner.Of(entity));
             var rows = await _approvals.GetForOwnerAsync(StudyEntityType.Response, entity.Id);
             dto.CanEditPlanningPart = CanEditPlanning(viewer, entity, rows);

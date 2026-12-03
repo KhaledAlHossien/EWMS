@@ -414,7 +414,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         var kit = KitOf(user);
         try
         {
-            await new DecideStudyApprovalCommandHandler(new StudyApprovalService(_db), new UserSignatureService(_db), kit)
+            await new DecideStudyApprovalCommandHandler(new StudyApprovalService(_db), new UserSignatureService(_db), new StudyResponseService(_db), kit)
                 .Handle(new(approvalId, new StudyDecisionDto { Decision = (int)decision, Note = decision == StudyDecision.Rejected ? "سبب" : null }), default);
         }
         finally { _db.ChangeTracker.Clear(); }
@@ -493,6 +493,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         _db.Branches.AddRange(new Branch { Id = 1, Name = "الدراسات" }, new Branch { Id = 2, Name = "فرع آخر" });
         _db.Departments.Add(new Department { Id = 1, BranchId = 1, Name = "قسم إدارة المشاريع" });
         _db.StudyAttachmentTypes.Add(new StudyAttachmentType { Id = 1, Name = "كتاب رسمي", IsActive = true });
+        _db.EngineeringDisciplines.Add(new EngineeringDiscipline { Id = 1, Name = "مدني", IsActive = true });
         string[] names = [StudyPermissions.ViewDiwan, StudyPermissions.CreateDiwan, StudyPermissions.EditDiwan,     // 1 2 3
             StudyPermissions.SignAsBranchHead, "CreateStudyStartOrder", StudyPermissions.EditResponse,                // 4 5 6
             StudyPermissions.HandleDiwanRejection, StudyPermissions.EditResponsePlanning, StudyPermissions.SignAsPlanning,   // 7 8 9
@@ -510,7 +511,13 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         _db.StudyAssignmentResponses.Add(new StudyAssignmentResponse
         {
             Id = 1, ResponseNumber = "RSP-26-0014", AssignmentId = 1,
-            CreatedByUserId = FollowingEditor, Status = StudyDocumentStatus.Approved, Recommendation = recommendation
+            CreatedByUserId = FollowingEditor, Status = StudyDocumentStatus.Approved, Recommendation = recommendation,
+            // الجزءان مكتملان (StudyResponseParts): الموقع والمبنى بسعره، والمدة والكادر
+            SiteArea = 1200, RequiredDays = 30,
+            Buildings = [new ResponseBuilding { BuildingType = StudyBuildingType.NewConstruction, BuildingCount = 1, BuildingsArea = 100,
+                Details = [new ResponseBuildingDetail { BuildingType = StudyBuildingType.NewConstruction, SortOrder = 1, Code = "M1", Function = "إدارة", Area = 100 }] }],
+            CostItems = [new ResponseCostItem { SortOrder = 1, Description = "إنشاء جديد — M1 — إدارة", Unit = "م²", Quantity = 100, UnitPrice = 50 }],
+            StaffEstimates = [new ResponseStaffEstimate { DisciplineId = 1, StaffCount = 2 }]
         });
         // الرد المعتمد وقّعه القسم المتابع ثم التخطيط
         _db.StudyApprovals.AddRange(
