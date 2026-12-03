@@ -25,6 +25,7 @@ namespace Infrastructure.Persistence.Data
         public DbSet<VacationType> VacationType { get; set; }
         public DbSet<VacationSegment> VacationSegments { get; set; }
         public DbSet<PublicHoliday> PublicHolidays { get; set; }
+        public DbSet<WelcomeMessage> WelcomeMessages { get; set; }
         public DbSet<VacationAttachment> VacationAttachments { get; set; }
         public DbSet<VacationAttachmentContent> VacationAttachmentContents { get; set; }
         public DbSet<UserToken> UserTokens { get; set; }
@@ -749,6 +750,15 @@ namespace Infrastructure.Persistence.Data
                 entity.Property(h => h.Name).HasMaxLength(100).IsRequired();
                 entity.HasIndex(h => h.StartDate).IsUnique();
                 entity.HasIndex(h => new { h.EndDate, h.StartDate });
+            });
+
+            // ==================== إعدادات النظام: الرسائل الترحيبية ====================
+            // رسالة عشوائية من المفعّلة مع كل تسجيل دخول (الفهرس لاختيار المفعّلة)
+            builder.Entity<WelcomeMessage>(entity =>
+            {
+                entity.Property(m => m.Title).HasMaxLength(100).IsRequired();
+                entity.Property(m => m.Message).HasMaxLength(500).IsRequired();
+                entity.HasIndex(m => m.IsActive);
             });
 
             // ==================== الصيانة: سجل الطلب ====================
