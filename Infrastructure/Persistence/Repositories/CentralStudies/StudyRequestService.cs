@@ -127,6 +127,10 @@ namespace Infrastructure.Persistence.Repositories
                     ProjectId = r.Project == null ? null : r.Project.Id,
                     ProjectCode = r.Project == null ? null : r.Project.Code,
                     ProjectStatus = r.Project == null ? null : (int)r.Project.Status,
+                    // خطوة ضبط الجودة الإلزامية: لعقدتها بعد المشروع في خط الخطوات
+                    ProjectQualityPhase = r.Project == null ? null : (int)r.Project.QualityPhase,
+                    ProjectQualityReturned = r.Project != null && r.Project.QualityPhase == StudyQualityPhase.Execution
+                                             && r.Project.QualityReturnReason != null,
                 })
                 .AsNoTracking()
                 .FirstOrDefaultAsync() ?? throw new KeyNotFoundException("الطلب غير موجود");

@@ -76,6 +76,13 @@
         public int? ProjectId { get; set; }
         public string? ProjectCode { get; set; }
         public int? ProjectStatus { get; set; }
+        /// <summary>
+        /// خطوة ضبط الجودة في المشروع (StudyQualityPhase: 1 عمل الأقسام، 2 عند ضبط الجودة، 3 اعتمده) — فارغة بلا مشروع.
+        /// لعقدة «ضبط الجودة» بعد المشروع في خط الخطوات بكل صفحات السلسلة.
+        /// </summary>
+        public int? ProjectQualityPhase { get; set; }
+        /// <summary>أعاده ضبط الجودة إلى الأقسام ولم يُحَل بعد (الخطوة 1 وله سبب إعادة)</summary>
+        public bool ProjectQualityReturned { get; set; }
     }
 
     /// <summary>سطر توقيع على مستند</summary>
