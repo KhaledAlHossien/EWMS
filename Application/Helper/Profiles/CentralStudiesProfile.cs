@@ -223,6 +223,8 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.QualityPhase, o => o.MapFrom(s => (int)s.QualityPhase))
                 .ForMember(d => d.QualityPhaseName, o => o.MapFrom(s => StudyRules.Name(s.QualityPhase)))
                 .ForMember(d => d.QualityApprovedByName, o => o.MapFrom(s => s.QualityApprovedBy != null ? s.QualityApprovedBy.FullName : null))
+                .ForMember(d => d.ScheduleSubmittedByName, o => o.MapFrom(s => s.ScheduleSubmittedBy != null ? s.ScheduleSubmittedBy.FullName : null))
+                .ForMember(d => d.ScheduleFiles, o => o.Ignore())
                 .ForMember(d => d.Progress, o => o.MapFrom(s => StudyRules.ProjectProgress(s.Stages)))
                 .ForMember(d => d.CreatedByName, o => o.MapFrom(s => s.CreatedBy != null ? s.CreatedBy.FullName : string.Empty))
                 .ForMember(d => d.Departments, o => o.MapFrom(s => s.Departments.OrderBy(x => x.AddedAt)))

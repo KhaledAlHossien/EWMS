@@ -77,8 +77,8 @@
         public string? ProjectCode { get; set; }
         public int? ProjectStatus { get; set; }
         /// <summary>
-        /// خطوة ضبط الجودة في المشروع (StudyQualityPhase: 1 عمل الأقسام، 2 عند ضبط الجودة، 3 اعتمده) — فارغة بلا مشروع.
-        /// لعقدة «ضبط الجودة» بعد المشروع في خط الخطوات بكل صفحات السلسلة.
+        /// خطوة المشروع بعد عمل الأقسام (StudyQualityPhase: 1 عمل الأقسام، 2 عند ضبط الجودة، 3 اعتمده، 4 رُفع مخطط التنفيذ الزمني) —
+        /// فارغة بلا مشروع. لعقدتي «ضبط الجودة» و«مخطط التنفيذ الزمني» بعد المشروع في خط الخطوات بكل صفحات السلسلة.
         /// </summary>
         public int? ProjectQualityPhase { get; set; }
         /// <summary>أعاده ضبط الجودة إلى الأقسام ولم يُحَل بعد (الخطوة 1 وآخر إعادة بعد آخر إحالة — لا رفض الإنجاز)</summary>
@@ -461,8 +461,9 @@
         public int Status { get; set; }
         public string StatusName { get; set; } = string.Empty;
         /// <summary>
-        /// خطوة ضبط الجودة الإلزامية (2026-12-01): 1 عمل الأقسام، 2 عند ضبط الجودة (مراحله ومهامه لقسم الجودة وحده، ومراحل العمل مقفلة)،
-        /// 3 اعتمده ضبط الجودة (يُطلب الإنجاز). إعادة الجودة أو رفض الإنجاز يعيدان إلى 1.
+        /// خطوات ما بعد عمل الأقسام (إلزامية): 1 عمل الأقسام، 2 عند ضبط الجودة (مراحله ومهامه لقسم الجودة وحده، ومراحل العمل مقفلة)،
+        /// 3 اعتمده ضبط الجودة (بانتظار مخطط التنفيذ الزمني)، 4 رُفع مخطط التنفيذ الزمني (يُطلب الإنجاز).
+        /// إعادة الجودة أو رفض الإنجاز يعيدان إلى 1.
         /// </summary>
         public int QualityPhase { get; set; }
         public string QualityPhaseName { get; set; } = string.Empty;
@@ -472,6 +473,9 @@
         public string? QualityReturnReason { get; set; }
         public DateTime? QualityApprovedAt { get; set; }
         public string? QualityApprovedByName { get; set; }
+        /// <summary>آخر تأكيد لرفع مخطط التنفيذ الزمني (الخطوة 4)</summary>
+        public DateTime? ScheduleSubmittedAt { get; set; }
+        public string? ScheduleSubmittedByName { get; set; }
         public decimal Progress { get; set; }
         public string CreatedByName { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
@@ -482,8 +486,18 @@
         public bool CanDelete { get; set; }
         public bool CanCancel { get; set; }
         public bool CanReactivate { get; set; }
-        /// <summary>اعتمد ضبط الجودة المشروع، وكل المراحل مغلقة وفيها مرحلة عمل واحدة على الأقل، ولا طلب إنجاز معلّق</summary>
+        /// <summary>رُفع مخطط التنفيذ الزمني بعد اعتماد الجودة (الخطوة 4)، وكل المراحل مغلقة وفيها مرحلة عمل واحدة على الأقل، ولا طلب إنجاز معلّق</summary>
         public bool CanRequestCompletion { get; set; }
+
+        /// <summary>
+        /// مخطط التنفيذ الزمني (2026-12-03): يراه صاحب الرؤية الكاملة ومن يملك رفعه. الرفع والاستبدال (UploadStudyExecutionSchedule، فرعه)
+        /// والمشروع جارٍ في الخطوة 3 أو 4 بلا طلب إنجاز معلّق؛ والتأكيد في الخطوة 3 بعد رفع الملفين (في التفاصيل فقط).
+        /// </summary>
+        public bool CanViewSchedule { get; set; }
+        public bool CanUploadSchedule { get; set; }
+        public bool CanSubmitSchedule { get; set; }
+        /// <summary>ملفا المخطط (PDF وXML) — في التفاصيل فقط ولمن يراه</summary>
+        public List<StudyScheduleFileDto> ScheduleFiles { get; set; } = [];
 
         /// <summary>
         /// إحالة المشروع إلى ضبط الجودة: لمن يدير مراحل العمل (EditStudyProject + قاعدة المسار)، والمشروع جارٍ في عمل الأقسام،
@@ -640,6 +654,76 @@
     }
 
     public record StudyAttachmentContentDto(string FileName, string ContentType, Stream Content, bool Previewable);
+
+    /// <summary>ملف من مخطط التنفيذ الزمني للمشروع: 1 PDF (إلزامي)، 2 XML اختياري (Primavera P6 أو MS Project)</summary>
+    public class StudyScheduleFileDto
+    {
+        public int Id { get; set; }
+        public int Kind { get; set; }
+        public string KindName { get; set; } = string.Empty;
+        public string FileName { get; set; } = string.Empty;
+        public string ContentType { get; set; } = string.Empty;
+        public long Size { get; set; }
+        public string UploadedByName { get; set; } = string.Empty;
+        public DateTime UploadedAt { get; set; }
+    }
+
+    /// <summary>
+    /// مخطط التنفيذ الزمني مقروءاً من ملف XML (Primavera P6 أو MS Project) للعرض التفاعلي. التواريخ كما في الملف (محلية بلا منطقة زمنية).
+    /// TaskCount العدد الكلي؛ Truncated = أكثر من 10000 مهمة فأُعيد أولها.
+    /// </summary>
+    public class StudyScheduleTimelineDto
+    {
+        /// <summary>صيغة الملف: «Primavera P6» أو «MS Project»</summary>
+        public string Format { get; set; } = string.Empty;
+        public string? Title { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? FinishDate { get; set; }
+        /// <summary>تاريخ الحالة (Status Date في MS Project، Data Date في P6): حتى متى حُدِّث الإنجاز، إن وُجد</summary>
+        public DateTime? StatusDate { get; set; }
+        public int TaskCount { get; set; }
+        public bool Truncated { get; set; }
+        public List<StudyScheduleTaskDto> Tasks { get; set; } = [];
+    }
+
+    public class StudyScheduleTaskDto
+    {
+        /// <summary>المعرّف الثابت في الملف (تشير إليه الارتباطات)؛ عقدة WBS من P6 بسالب معرّفها</summary>
+        public int Uid { get; set; }
+        /// <summary>رقم السطر (ترتيب العرض)</summary>
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        /// <summary>رمز WBS (MS Project، وعُقد P6)، أو رمز النشاط Activity ID في P6</summary>
+        public string? Wbs { get; set; }
+        /// <summary>1 = أعلى مستوى؛ المهمة التلخيصية أب ما يليها بمستوى أعمق</summary>
+        public int OutlineLevel { get; set; }
+        public DateTime? Start { get; set; }
+        public DateTime? Finish { get; set; }
+        public DateTime? ActualStart { get; set; }
+        public DateTime? ActualFinish { get; set; }
+        /// <summary>الخط الأساسي (Baseline 0) إن حُفظ في الملف</summary>
+        public DateTime? BaselineStart { get; set; }
+        public DateTime? BaselineFinish { get; set; }
+        /// <summary>المدة بأيام العمل</summary>
+        public decimal DurationDays { get; set; }
+        public int PercentComplete { get; set; }
+        public bool IsSummary { get; set; }
+        public bool IsMilestone { get; set; }
+        public bool IsCritical { get; set; }
+        /// <summary>أسماء الموارد المسندة مفصولة بـ «، »</summary>
+        public string? Resources { get; set; }
+        public string? Notes { get; set; }
+        public List<StudySchedulePredecessorDto> Predecessors { get; set; } = [];
+    }
+
+    public class StudySchedulePredecessorDto
+    {
+        public int Uid { get; set; }
+        /// <summary>0 FF، 1 FS، 2 SF، 3 SS (كما في MSPDI)</summary>
+        public int Type { get; set; }
+        public string TypeName { get; set; } = string.Empty;
+        public decimal LagDays { get; set; }
+    }
 
     public class StudyActivityLogDto
     {

@@ -188,7 +188,9 @@ namespace Infrastructure.Persistence.Repositories
             || await _context.StudyDiwanRounds.AnyAsync(x => x.ReferredByUserId == userId || x.RevisionByUserId == userId)
             || await _context.StudyStartOrders.AnyAsync(x => x.CreatedByUserId == userId || x.ProjectManagerUserId == userId)
             || await _context.StartOrderEngineers.AnyAsync(x => x.EngineerUserId == userId)
-            || await _context.StudyProjects.AnyAsync(x => x.CreatedByUserId == userId || x.ManagerUserId == userId || x.QualityApprovedByUserId == userId)
+            || await _context.StudyProjects.AnyAsync(x => x.CreatedByUserId == userId || x.ManagerUserId == userId || x.QualityApprovedByUserId == userId
+                || x.ScheduleSubmittedByUserId == userId)
+            || await _context.StudyScheduleFiles.AnyAsync(x => x.UploadedByUserId == userId)
             || await _context.ProjectDepartments.AnyAsync(x => x.AddedByUserId == userId)
             || await _context.ProjectMembers.AnyAsync(x => x.UserId == userId || x.AssignedByUserId == userId)
             || await _context.ProjectStages.AnyAsync(x => x.ClosedByUserId == userId)

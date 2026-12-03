@@ -23,6 +23,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(p => p.Branch)
                 .Include(p => p.Manager)
                 .Include(p => p.QualityApprovedBy)
+                .Include(p => p.ScheduleSubmittedBy)
                 .Include(p => p.CreatedBy)
                 .Include(p => p.Stages).ThenInclude(s => s.ResponsibleDepartment)
                 .Include(p => p.Stages).ThenInclude(s => s.ClosedBy)
@@ -136,6 +137,8 @@ namespace Infrastructure.Persistence.Repositories
                     QualityReturnReason = p.QualityReturnReason,
                     QualityApprovedAt = p.QualityApprovedAt,
                     QualityApprovedByName = p.QualityApprovedBy == null ? null : p.QualityApprovedBy.FullName,
+                    ScheduleSubmittedAt = p.ScheduleSubmittedAt,
+                    ScheduleSubmittedByName = p.ScheduleSubmittedBy == null ? null : p.ScheduleSubmittedBy.FullName,
                     StartOrderStatus = p.StartOrder == null ? 0 : (int)p.StartOrder.Status,
                     CreatedByName = p.CreatedBy.FullName,
                     CreatedAt = p.CreatedAt,
@@ -210,7 +213,34 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<bool> HasContentAsync(int projectId) =>
             await _context.StageTasks.AnyAsync(t => t.Stage.ProjectId == projectId)
             || await _context.ProjectDrawings.AnyAsync(d => d.ProjectId == projectId)
-            || await _context.StudyAttachments.AnyAsync(a => a.ProjectId == projectId);
+            || await _context.StudyAttachments.AnyAsync(a => a.ProjectId == projectId)
+            || await _context.StudyScheduleFiles.AnyAsync(f => f.ProjectId == projectId);
+
+        public async Task<List<StudyScheduleFileDto>> GetScheduleFilesAsync(int projectId) =>
+            (await _context.StudyScheduleFiles.AsNoTracking().Where(f => f.ProjectId == projectId)
+                .Select(f => new StudyScheduleFileDto
+                {
+                    Id = f.Id,
+                    Kind = (int)f.Kind,
+                    FileName = f.FileName,
+                    ContentType = f.ContentType,
+                    Size = f.Size,
+                    UploadedByName = f.UploadedBy.FullName,
+                    UploadedAt = f.UploadedAt
+                })
+                .ToListAsync())
+            .Select(f => { f.KindName = StudyRules.Name((StudyScheduleFileKind)f.Kind); return f; })
+            .OrderBy(f => f.Kind)
+            .ToList();
+
+        public async Task<StudyScheduleFile?> GetScheduleFileAsync(int projectId, StudyScheduleFileKind kind) =>
+            await _context.StudyScheduleFiles.FirstOrDefaultAsync(f => f.ProjectId == projectId && f.Kind == kind);
+
+        public async Task SaveScheduleFileAsync(StudyScheduleFile file)
+        {
+            if (file.Id == 0) _context.StudyScheduleFiles.Add(file);
+            await SaveChangesAsync();
+        }
 
         public async Task<int> GetRequestIdAsync(int projectId) =>
             await _context.StudyProjects.Where(p => p.Id == projectId)

@@ -1,4 +1,4 @@
-using Domain.Entities.CentralStudiesBranch;
+﻿using Domain.Entities.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +77,8 @@ namespace Infrastructure.Persistence.Repositories
                 return "للدراسة مشروع مسبقاً — مشروع واحد لكل طلب";
             if (sqlMessage.Contains("IX_StudyBranches_BranchId_Code"))
                 return "رمز فرع الدراسة مستخدم لفرع دراسة آخر في الفرع نفسه";
+            if (sqlMessage.Contains("IX_StudyScheduleFiles_ProjectId_Kind"))
+                return "رفع مستخدم آخر ملف المخطط نفسه في اللحظة نفسها — أعد تحميل الصفحة ثم استبدله إن لزم";
             if (sqlMessage.Contains("IX_StudyBranches_BranchId_Name"))
                 return "اسم فرع الدراسة مستخدم لفرع دراسة آخر في الفرع نفسه";
             return "القيمة مستخدمة في سجل آخر (رقم أو كود أو اسم مكرر) — راجع البيانات وأعد المحاولة";

@@ -1880,6 +1880,12 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<DateTime?>("ScheduleSubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ScheduleSubmittedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("SiteId")
                         .HasColumnType("int");
 
@@ -1907,6 +1913,8 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("RequestId")
                         .IsUnique();
+
+                    b.HasIndex("ScheduleSubmittedByUserId");
 
                     b.HasIndex("SiteId");
 
@@ -2064,6 +2072,57 @@ namespace Infrastructure.Migrations
                     b.HasIndex("BranchId", "Status", "CreatedAt");
 
                     b.ToTable("StudyRequests");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyScheduleFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UploadedByUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("ProjectId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("StudyScheduleFiles");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyStartOrder", b =>
@@ -4829,6 +4888,11 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.User", "ScheduleSubmittedBy")
+                        .WithMany()
+                        .HasForeignKey("ScheduleSubmittedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.Site", "Site")
                         .WithMany()
                         .HasForeignKey("SiteId")
@@ -4850,6 +4914,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("QualitySignature");
 
                     b.Navigation("Request");
+
+                    b.Navigation("ScheduleSubmittedBy");
 
                     b.Navigation("Site");
 
@@ -4895,6 +4961,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("Site");
 
                     b.Navigation("StudyBranch");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyScheduleFile", b =>
+                {
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyProject", "Project")
+                        .WithMany("ScheduleFiles")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+
+                    b.Navigation("UploadedBy");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyStartOrder", b =>
@@ -5685,6 +5770,8 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyProject", b =>
                 {
                     b.Navigation("Departments");
+
+                    b.Navigation("ScheduleFiles");
 
                     b.Navigation("Stages");
                 });

@@ -1,5 +1,6 @@
 ﻿using Application.Common;
 using Application.DTOs.Response;
+using Application.Features.CentralStudies.Schedules;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
 using FluentValidation;
@@ -83,8 +84,11 @@ namespace Application.Features.CentralStudies.Projects
             dto.CanReactivate = canCancelDocuments && status == StudyProjectStatus.Cancelled && originApproved;
             var phase = (StudyQualityPhase)dto.QualityPhase;
             var running = inScope && status == StudyProjectStatus.Running;
-            dto.CanRequestCompletion = dto.CanEdit && status == StudyProjectStatus.Running && phase == StudyQualityPhase.QualityApproved
+            // بعد اعتماد ضبط الجودة ثم رفع مخطط التنفيذ الزمني وتأكيده (الخطوة 4)
+            dto.CanRequestCompletion = dto.CanEdit && status == StudyProjectStatus.Running && phase == StudyQualityPhase.ScheduleUploaded
                 && StudyRules.ReadyForCompletion(dto.Stages.Select(s => ((StudyLinkedDocument)s.LinkedDocument, (StudyStageStatus)s.Status)).ToList());
+            // مخطط التنفيذ الزمني: الرفع هنا (طلب الإنجاز المعلّق يُطفئه في التفاصيل)، والرؤية والتأكيد في DetailAsync
+            dto.CanUploadSchedule = StudyScheduleRules.CanUpload(viewer, dto.BranchId, status, phase, false);
 
             // خطوة ضبط الجودة الإلزامية: إحالة من يدير مراحل العمل، واعتماد قسم الجودة أو إعادته
             var workStages = dto.Stages.Where(s => !s.IsQualityControl && s.LinkedDocument == (int)StudyLinkedDocument.None).ToList();
@@ -185,8 +189,16 @@ namespace Application.Features.CentralStudies.Projects
             dto.Chain = await _kit.ChainAsync(requestId);
             dto.Approvals = await _kit.ApprovalsAsync(ApprovalOwner.Of(entity, requestId));
             // طلب إنجاز معلّق (سطر لم يُقرَّر بعد ولم يُرفض الطلب)
-            if (dto.Approvals.Any(a => a.Decision == (int)StudyDecision.Pending) && dto.Approvals.All(a => a.Decision != (int)StudyDecision.Rejected))
-                dto.CanRequestCompletion = dto.CanReferToQuality = false;
+            if (StudyScheduleRules.IsCompletionPending(dto.Approvals.Select(a => (StudyDecision)a.Decision)))
+                dto.CanRequestCompletion = dto.CanReferToQuality = dto.CanUploadSchedule = false;
+            // مخطط التنفيذ الزمني: ملفاه لمن يراه، والتأكيد في الخطوة 3 بعد رفع الـ PDF (الـ XML اختياري)
+            dto.CanViewSchedule = StudyScheduleRules.CanView(viewer, entity.BranchId, scope.IsFull);
+            if (dto.CanViewSchedule || dto.CanUploadSchedule)
+            {
+                dto.ScheduleFiles = await _service.GetScheduleFilesAsync(id);
+                dto.CanSubmitSchedule = StudyScheduleRules.CanSubmit(viewer, entity.BranchId, entity.Status, entity.QualityPhase,
+                    dto.ScheduleFiles.Any(f => f.Kind == (int)StudyScheduleFileKind.Pdf));
+            }
             // تواقيع الإنجاز لمن وقّع سطراً منها أو يملك صلاحية توقيع سطر منها (أو الرؤية الكاملة)
             if (!scope.CanSeeApprovals(viewer, dto.Approvals)) dto.Approvals = [];
             return dto;

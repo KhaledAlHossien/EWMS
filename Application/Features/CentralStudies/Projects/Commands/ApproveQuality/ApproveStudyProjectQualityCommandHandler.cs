@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+﻿using Application.DTOs.Response;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
 using MediatR;
@@ -7,7 +7,8 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
 {
     /// <summary>
     /// يعتمدها من يملك SignStudyAsQualityControl وهو من قسم ضبط الجودة، بعد إغلاق كل مراحل الجودة (مرحلة واحدة على الأقل — عمل الجودة إلزامي).
-    /// يُحفظ معها نسخة توقيعه الحالية لحظتها (كتواقيع المستندات)، ثم يعود المشروع لمن يدير مراحل العمل ليطلب الإنجاز.
+    /// يُحفظ معها نسخة توقيعه الحالية لحظتها (كتواقيع المستندات)، ثم ينتقل المشروع إلى خطوة مخطط التنفيذ الزمني
+    /// (التخطيط وإدارة المشاريع يرفعه ويؤكده)، وبعدها يطلب من يدير مراحل العمل الإنجاز.
     /// </summary>
     public class ApproveStudyProjectQualityCommandHandler : IRequestHandler<ApproveStudyProjectQualityCommand, StudyProjectDto>
     {
@@ -15,13 +16,16 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
         private readonly IUserSignatureService _signatures;
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _support;
+        private readonly Schedules.StudyScheduleSupport _schedule;
 
-        public ApproveStudyProjectQualityCommandHandler(IStudyProjectService service, IUserSignatureService signatures, StudyKit kit, StudyProjectSupport support)
+        public ApproveStudyProjectQualityCommandHandler(IStudyProjectService service, IUserSignatureService signatures, StudyKit kit,
+            StudyProjectSupport support, Schedules.StudyScheduleSupport schedule)
         {
             _service = service;
             _signatures = signatures;
             _kit = kit;
             _support = support;
+            _schedule = schedule;
         }
 
         public async Task<StudyProjectDto> Handle(ApproveStudyProjectQualityCommand request, CancellationToken ct)
@@ -44,8 +48,10 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
 
             await _kit.LogAsync(project.RequestId, StudyEntityType.Project, project.Id, StudyLogAction.Approved,
                 $"اعتمد ضبط الجودة المشروع {project.Code}");
+            await _schedule.NotifyUploadersAsync(project, "مشروع بانتظار مخطط التنفيذ الزمني",
+                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: ارفع مخطط التنفيذ الزمني (ملف PDF، وXML اختياري) ثم أكّده");
             await _support.NotifyPlanManagersAsync(project, "اعتمد ضبط الجودة المشروع",
-                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: اطلب اعتماد الإنجاز");
+                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم طلب اعتماد الإنجاز");
             return await _support.DetailAsync(project.Id, viewer);
         }
     }
