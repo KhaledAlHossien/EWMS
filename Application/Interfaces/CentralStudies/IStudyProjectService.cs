@@ -26,8 +26,15 @@ namespace Application.Interfaces
         /// <summary>للطلب مشروع (بأي حالة) — مشروع واحد لكل طلب</summary>
         Task<bool> ExistsForRequestAsync(int requestId);
         Task<bool> CodeExistsAsync(string code, int? excludeId = null);
-        /// <summary>للمشروع مهام أو مخططات أو مرفقات (لا يُحذف)</summary>
+        /// <summary>للمشروع مهام أو مخططات أو مرفقات أو ملفات مخطط التنفيذ الزمني (لا يُحذف)</summary>
         Task<bool> HasContentAsync(int projectId);
+
+        /// <summary>ملفا مخطط التنفيذ الزمني (PDF ثم XML) باسم من رفعهما</summary>
+        Task<List<Application.DTOs.Response.StudyScheduleFileDto>> GetScheduleFilesAsync(int projectId);
+        /// <summary>ملف المخطط من نوعه (متتبَّع: الاستبدال يحدّث السطر نفسه)</summary>
+        Task<StudyScheduleFile?> GetScheduleFileAsync(int projectId, StudyScheduleFileKind kind);
+        /// <summary>يضيف السطر إن كان جديداً ثم يحفظ (ملفان من النوع نفسه في اللحظة نفسها = 400 من الفهرس الفريد)</summary>
+        Task SaveScheduleFileAsync(StudyScheduleFile file);
         /// <summary>رقم الطلب جذر الدراسة (لسجل الدراسة)</summary>
         Task<int> GetRequestIdAsync(int projectId);
         /// <summary>مسار المشروع (من فرع دراسة طلبه) — لقاعدة إدارة الخطة دون تحميل الطلب</summary>

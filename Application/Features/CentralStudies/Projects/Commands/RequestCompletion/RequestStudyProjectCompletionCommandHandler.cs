@@ -26,8 +26,10 @@ namespace Application.Features.CentralStudies.Projects.Commands.RequestCompletio
             var entity = await _support.LoadAsync(request.Id, viewer);
             if (entity.Status != StudyProjectStatus.Running)
                 throw new InvalidOperationException("يُطلب اعتماد الإنجاز لمشروع جارٍ فقط");
-            if (entity.QualityPhase != StudyQualityPhase.QualityApproved)
-                throw new InvalidOperationException("ضبط الجودة خطوة إلزامية — أحِل المشروع إليه، ويُطلب الإنجاز بعد اعتماده");
+            if (entity.QualityPhase < StudyQualityPhase.QualityApproved)
+                throw new InvalidOperationException("ضبط الجودة خطوة إلزامية — أحِل المشروع إليه، ويُطلب الإنجاز بعد اعتماده ورفع مخطط التنفيذ الزمني");
+            if (entity.QualityPhase != StudyQualityPhase.ScheduleUploaded)
+                throw new InvalidOperationException("مخطط التنفيذ الزمني خطوة إلزامية — يرفعه التخطيط وإدارة المشاريع ويؤكده، ثم يُطلب الإنجاز");
             if (!StudyRules.ReadyForCompletion(entity.Stages.Select(s => (s.LinkedDocument, s.Status)).ToList()))
                 throw new InvalidOperationException(entity.Stages.Any(s => s.LinkedDocument == StudyLinkedDocument.None)
                     ? "أغلق كل مراحل المشروع قبل طلب اعتماد الإنجاز"

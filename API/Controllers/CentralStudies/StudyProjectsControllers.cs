@@ -17,6 +17,10 @@ using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Projects.Commands.Update;
 using Application.Features.CentralStudies.Projects.Queries.GetById;
 using Application.Features.CentralStudies.Projects.Queries.Search;
+using Application.Features.CentralStudies.Schedules.Commands.Submit;
+using Application.Features.CentralStudies.Schedules.Commands.Upload;
+using Application.Features.CentralStudies.Schedules.Queries.GetFile;
+using Application.Features.CentralStudies.Schedules.Queries.GetTimeline;
 using Application.Features.CentralStudies.Stages.Commands.Close;
 using Application.Features.CentralStudies.Stages.Commands.Create;
 using Application.Features.CentralStudies.Stages.Commands.Delete;
@@ -32,6 +36,7 @@ using Application.Features.CentralStudies.Tasks.Queries.GetById;
 using Application.Features.CentralStudies.Tasks.Queries.GetByProject;
 using Application.Features.CentralStudies.Tasks.Queries.GetByStage;
 using Application.Features.CentralStudies.Tasks.Queries.GetMine;
+using API.Uploads;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -109,7 +114,44 @@ namespace API.Controllers
         public async Task<ActionResult<StudyProjectDto>> QualityReturn(int id, [FromBody] StudyQualityReturnDto dto)
             => Ok(await _mediator.Send(new ReturnStudyProjectFromQualityCommand(id, dto.Reason)));
 
-        /// <summary>بعد اعتماد ضبط الجودة: يُرسل الإنجاز للتوقيع — المركزية: إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي: التنسيق والارتباط ثم رئيس الفرع</summary>
+        // ════════ خطوة مخطط التنفيذ الزمني الإلزامية (بعد ضبط الجودة) ════════
+
+        /// <summary>
+        /// Schedule/{id}/Upload?kind=1|2 (1 PDF، 2 XML من MS Project) مع جسم multipart/form-data فيه حقل ملف واحد (file).
+        /// يُفحص المشروع والصلاحية قبل استقبال الملف، والملف يُقرأ تدفقاً. يعيد تفاصيل المشروع (ScheduleFiles والأعلام).
+        /// </summary>
+        [HttpPost("Schedule/{id}/Upload")]
+        [Authorize(Policy = "UploadStudyExecutionSchedule")]
+        [DisableRequestSizeLimit]
+        [DisableFormValueModelBinding]
+        public async Task<ActionResult<StudyProjectDto>> UploadSchedule(int id, [FromQuery] int kind, CancellationToken ct)
+            => Ok(await _mediator.Send(new UploadStudyScheduleFileCommand(id, kind, new MultipartUploadReader(Request)), ct));
+
+        /// <summary>تأكيد رفع المخطط بعد رفع الملفين: ينتقل المشروع إلى «رُفع مخطط التنفيذ الزمني» فيُطلب الإنجاز</summary>
+        [HttpPut("Schedule/{id}/Submit")]
+        [Authorize(Policy = "UploadStudyExecutionSchedule")]
+        public async Task<ActionResult<StudyProjectDto>> SubmitSchedule(int id)
+            => Ok(await _mediator.Send(new SubmitStudyScheduleCommand(id)));
+
+        /// <summary>المخطط مقروءاً من ملف XML (المهام وتسلسلها وتواريخها وارتباطاتها) للعرض التفاعلي</summary>
+        [HttpGet("Schedule/{id}/Timeline")]
+        [Authorize(Policy = "ViewStudyProjects")]
+        public async Task<ActionResult<StudyScheduleTimelineDto>> ScheduleTimeline(int id)
+            => Ok(await _mediator.Send(new GetStudyScheduleTimelineQuery(id)));
+
+        /// <summary>Schedule/{id}/File?kind=1|2[&amp;download=true]: الـ PDF يُعرض داخل الصفحة، والـ XML يُنزَّل دائماً</summary>
+        [HttpGet("Schedule/{id}/File")]
+        [Authorize(Policy = "ViewStudyProjects")]
+        public async Task<IActionResult> ScheduleFile(int id, [FromQuery] int kind, [FromQuery] bool download = false)
+        {
+            var file = await _mediator.Send(new GetStudyScheduleFileQuery(id, kind));
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return download || !file.Previewable
+                ? File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true)
+                : File(file.Content, file.ContentType, enableRangeProcessing: true);
+        }
+
+        /// <summary>بعد اعتماد ضبط الجودة ورفع مخطط التنفيذ الزمني: يُرسل الإنجاز للتوقيع — المركزية: إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي: التنسيق والارتباط ثم رئيس الفرع</summary>
         [HttpPut("RequestCompletion/{id}")]
         [Authorize(Policy = "EditStudyProject")]
         public async Task<ActionResult<StudyProjectDto>> RequestCompletion(int id)

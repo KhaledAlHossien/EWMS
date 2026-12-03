@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+﻿using Application.DTOs.Response;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
 using MediatR;
@@ -32,7 +32,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
                 throw new InvalidOperationException("يُحال إلى ضبط الجودة مشروع جارٍ فقط");
             if (project.QualityPhase != StudyQualityPhase.Execution)
                 throw new InvalidOperationException(project.QualityPhase == StudyQualityPhase.QualityControl
-                    ? "المشروع عند ضبط الجودة مسبقاً" : "اعتمد ضبط الجودة المشروع مسبقاً");
+                    ? "المشروع عند ضبط الجودة مسبقاً" : "اعتمد ضبط الجودة المشروع مسبقاً — الخطوة التالية مخطط التنفيذ الزمني ثم طلب الإنجاز");
             var track = StudyRules.TrackOf(project.Request);
             if (!(await _kit.PlanAccessAsync(viewer, project)).Work)
                 throw new UnauthorizedAccessException(StudyRules.PlanManagerOnly(track));

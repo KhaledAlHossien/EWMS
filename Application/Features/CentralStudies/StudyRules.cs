@@ -39,6 +39,8 @@ namespace Application.Features.CentralStudies
         /// <summary>ضبط الجودة: توقيع CDA، واعتماد خطوة الجودة في المشروع أو إعادته إلى الأقسام</summary>
         public const string SignAsQualityControl = "SignStudyAsQualityControl";
         public const string SignAsPlanning = "SignStudyAsPlanning";
+        /// <summary>مخطط التنفيذ الزمني: رفع ملفيه (PDF وXML) وتأكيد الخطوة بعد اعتماد ضبط الجودة — للتخطيط وإدارة المشاريع</summary>
+        public const string UploadSchedule = "UploadStudyExecutionSchedule";
     }
 
     /// <summary>
@@ -153,7 +155,7 @@ namespace Application.Features.CentralStudies
 
         /// <summary>
         /// المرحلة (ومهامها) تُدار الآن: مرحلة العمل في خطوة العمل لمن يدير خطة المشروع، ومرحلة الجودة في خطوة الجودة لقسمها؛
-        /// بعد اعتماد الجودة لا شيء (رفض الإنجاز يعيد المشروع إلى خطوة العمل)
+        /// بعد اعتماد الجودة (ومخطط التنفيذ الزمني بعده) لا شيء (رفض الإنجاز يعيد المشروع إلى خطوة العمل)
         /// </summary>
         public static bool CanManageStage(PlanAccess access, StudyQualityPhase phase, bool qualityStage) =>
             qualityStage
@@ -171,7 +173,7 @@ namespace Application.Features.CentralStudies
         /// <summary>400 حين لا تسمح خطوة المشروع بإدارة هذا النوع من المراحل (قبل فحص الشخص)</summary>
         public static void EnsurePhaseAllows(StudyQualityPhase phase, bool qualityStage)
         {
-            if (phase == StudyQualityPhase.QualityApproved)
+            if (phase >= StudyQualityPhase.QualityApproved)
                 throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُعدَّل مراحله ومهامه (رفض الإنجاز يعيده إلى الأقسام)");
             if (qualityStage && phase != StudyQualityPhase.QualityControl)
                 throw new InvalidOperationException("مراحل ضبط الجودة تُدار والمشروع عنده — أحِله إلى ضبط الجودة أولاً");
@@ -600,6 +602,14 @@ namespace Application.Features.CentralStudies
             StudyQualityPhase.Execution => "عمل الأقسام",
             StudyQualityPhase.QualityControl => "عند ضبط الجودة",
             StudyQualityPhase.QualityApproved => "اعتمده ضبط الجودة",
+            StudyQualityPhase.ScheduleUploaded => "رُفع مخطط التنفيذ الزمني",
+            _ => s.ToString()
+        };
+
+        public static string Name(StudyScheduleFileKind s) => s switch
+        {
+            StudyScheduleFileKind.Pdf => "ملف PDF",
+            StudyScheduleFileKind.Xml => "ملف XML",
             _ => s.ToString()
         };
 

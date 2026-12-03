@@ -39,6 +39,7 @@ namespace Application
             services.AddScoped<Application.Features.CentralStudies.Attachments.StudyAttachmentSupport>();
             services.AddScoped<Application.Features.CentralStudies.Drawings.StudyDrawingSupport>();
             services.AddScoped<Application.Features.CentralStudies.Projects.StudyProjectSupport>();
+            services.AddScoped<Application.Features.CentralStudies.Schedules.StudyScheduleSupport>();
             services.AddScoped<Application.Features.CentralStudies.Requests.StudyRequestSupport>();
             services.AddScoped<Application.Features.CentralStudies.Responses.StudyResponseSupport>();
             services.AddScoped<Application.Features.CentralStudies.Stages.StudyStageSupport>();

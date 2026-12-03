@@ -93,6 +93,7 @@ namespace Infrastructure.Persistence.Data
         public DbSet<DesignApproval> DesignApprovals { get; set; }
         public DbSet<StudyApproval> StudyApprovals { get; set; }
         public DbSet<StudyAttachment> StudyAttachments { get; set; }
+        public DbSet<StudyScheduleFile> StudyScheduleFiles { get; set; }
         public DbSet<StudyActivityLog> StudyActivityLogs { get; set; }
         public DbSet<StudyNumberSequence> StudyNumberSequences { get; set; }
         public DbSet<StudyDiwanTransaction> StudyDiwanTransactions { get; set; }

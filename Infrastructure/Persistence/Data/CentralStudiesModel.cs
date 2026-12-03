@@ -253,6 +253,7 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.QualityApprovedBy).WithMany().HasForeignKey(x => x.QualityApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.QualitySignature).WithMany().HasForeignKey(x => x.QualitySignatureId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.ScheduleSubmittedBy).WithMany().HasForeignKey(x => x.ScheduleSubmittedByUserId).OnDelete(DeleteBehavior.Restrict);
 
                 e.HasIndex(x => x.Code).IsUnique();
                 e.HasIndex(x => new { x.BranchId, x.QualityPhase });
@@ -441,6 +442,19 @@ namespace Infrastructure.Persistence.Data
 
                 e.ToTable(t => t.HasCheckConstraint("CK_StudyAttachments_OneOwner",
                     ExactlyOne("RequestId", "AssignmentId", "ResponseId", "StartOrderId", "ProjectId", "DrawingId", "VersionId", "DiwanTransactionId")));
+            });
+
+            // مخطط التنفيذ الزمني: ملف واحد لكل نوع في المشروع (الاستبدال يحدّث السطر)
+            builder.Entity<StudyScheduleFile>(e =>
+            {
+                e.Property(x => x.Kind).HasConversion<int>();
+                e.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+                e.Property(x => x.ContentType).HasMaxLength(150).IsRequired();
+                e.Property(x => x.StorageKey).HasMaxLength(80).IsRequired();
+                e.HasOne(x => x.Project).WithMany(p => p.ScheduleFiles).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.UploadedBy).WithMany().HasForeignKey(x => x.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => new { x.ProjectId, x.Kind }).IsUnique();
+                e.HasIndex(x => x.StorageKey).IsUnique();
             });
 
             // ==================== سجل الدراسة والترقيم ====================
