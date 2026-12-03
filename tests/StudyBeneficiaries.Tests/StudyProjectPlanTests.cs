@@ -8,6 +8,7 @@ using Application.Features.CentralStudies.Projects.Commands.ApproveQuality;
 using Application.Features.CentralStudies.Projects.Commands.ReferToQuality;
 using Application.Features.CentralStudies.Projects.Commands.RequestCompletion;
 using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
+using Application.Features.CentralStudies.Schedules;
 using Application.Features.CentralStudies.Stages;
 using Application.Features.CentralStudies.Stages.Commands.Close;
 using Application.Features.CentralStudies.Stages.Commands.Create;
@@ -38,6 +39,7 @@ public sealed class StudyProjectPlanTests : IDisposable
     private const int ProjectManagement = 22;
     private const int Admin = 25;
     private const int QualityHead = 26;
+    private const int Planner = 27;
     private const int QualityDepartment = 32;
     private const int Coordination = 18;
     private const int Management = 30;
@@ -60,9 +62,10 @@ public sealed class StudyProjectPlanTests : IDisposable
             new Department { Id = Management, BranchId = 5, Name = "إدارة المشاريع" },
             new Department { Id = Architecture, BranchId = 5, Name = "المعماري" },
             new Department { Id = QualityDepartment, BranchId = 5, Name = "ضبط الجودة" });
-        var names = StagePermissions.Prepend("SignStudyAsCoordination").Append("SignStudyAsQualityControl").ToArray();
+        var names = StagePermissions.Prepend("SignStudyAsCoordination").Append("SignStudyAsQualityControl").Append(StudyPermissions.UploadSchedule).ToArray();
         for (var i = 0; i < names.Length; i++) _db.Permissions.Add(new Permission { Id = i + 1, Name = names[i] });
-        AddUser(CoordinationHead, Coordination, "رئيس التنسيق", names.Where(n => n != "SignStudyAsQualityControl"));
+        AddUser(CoordinationHead, Coordination, "رئيس التنسيق", names.Where(n => n is not "SignStudyAsQualityControl" and not StudyPermissions.UploadSchedule));
+        AddUser(Planner, Management, "التخطيط", ["ViewStudyProjects", StudyPermissions.UploadSchedule]);
         AddUser(QualityHead, QualityDepartment, "رئيس ضبط الجودة", StagePermissions.Append("SignStudyAsQualityControl"));
         AddUser(ProjectManagement, Management, "مدير التخطيط", StagePermissions);
         AddUser(Admin, null, "المدير", [], "SuperAdmin");
@@ -238,6 +241,12 @@ public sealed class StudyProjectPlanTests : IDisposable
         Assert.Equal("رئيس ضبط الجودة", approved.QualityApprovedByName);
         Assert.False(approved.CanAddStage);
         await Assert.ThrowsAsync<InvalidOperationException>(() => Create(QualityHead, CentralProject, "بعد الاعتماد"));
+        Assert.True(_db.Notifications.Any(n => n.UserId == Planner));   // يُنتظر منه مخطط التنفيذ الزمني
+
+        // مخطط التنفيذ الزمني خطوة إلزامية بعد الجودة (تُختبر خطوتها كاملة في StudyScheduleStepTests)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RequestCompletion(ProjectManagement, CentralProject));
+        _db.StudyProjects.Single(p => p.Id == CentralProject).QualityPhase = StudyQualityPhase.ScheduleUploaded;
+        await _db.SaveChangesAsync();
         var completion = await RequestCompletion(ProjectManagement, CentralProject);
         Assert.Equal([StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             completion.Approvals.Select(a => (StudySignerRole)a.SignerRole));
@@ -253,7 +262,8 @@ public sealed class StudyProjectPlanTests : IDisposable
     private async Task<StudyProjectDto> Approve(int user, int projectId)
     {
         var kit = Kit(user);
-        return await new ApproveStudyProjectQualityCommandHandler(new StudyProjectService(_db), new UserSignatureService(_db), kit, ProjectSupport(kit))
+        return await new ApproveStudyProjectQualityCommandHandler(new StudyProjectService(_db), new UserSignatureService(_db), kit, ProjectSupport(kit),
+                new StudyScheduleSupport(new StudyApprovalService(_db), kit, ProjectSupport(kit)))
             .Handle(new ApproveStudyProjectQualityCommand(projectId), default);
     }
 

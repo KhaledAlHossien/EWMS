@@ -34,11 +34,15 @@
     public enum StudyStageStatus { NotStarted = 1, InProgress = 2, Closed = 3 }
 
     /// <summary>
-    /// خطوة ضبط الجودة في المشروع — إلزامية في المسارين (قرار المستخدم 2026-12-01):
+    /// خطوات المشروع بعد عمل الأقسام — إلزامية في المسارين (العمود QualityPhase):
     /// Execution تعمل الأقسام (مراحل العمل لمن يدير خطة المشروع) ← إحالة ← QualityControl: قسم ضبط الجودة وحده يضيف مراحله ومهامها
-    /// ← اعتماد بتوقيع رئيسه ← QualityApproved: يُطلب الإنجاز. إعادة الجودة (بسبب) ورفض الإنجاز يعيدان المشروع إلى Execution.
+    /// ← اعتماد بتوقيع رئيسه ← QualityApproved: التخطيط وإدارة المشاريع يرفع مخطط التنفيذ الزمني (PDF + XML) ويؤكده
+    /// ← ScheduleUploaded: يُطلب الإنجاز (2026-12-03). إعادة الجودة (بسبب) ورفض الإنجاز يعيدان المشروع إلى Execution.
     /// </summary>
-    public enum StudyQualityPhase { Execution = 1, QualityControl = 2, QualityApproved = 3 }
+    public enum StudyQualityPhase { Execution = 1, QualityControl = 2, QualityApproved = 3, ScheduleUploaded = 4 }
+
+    /// <summary>ملفا مخطط التنفيذ الزمني للمشروع: نسخة PDF للقراءة والطباعة، وملف XML من MS Project يُعرض تفاعلياً</summary>
+    public enum StudyScheduleFileKind { Pdf = 1, Xml = 2 }
 
     public enum StudyTaskStatus { NotStarted = 1, InProgress = 2, Done = 3 }
 

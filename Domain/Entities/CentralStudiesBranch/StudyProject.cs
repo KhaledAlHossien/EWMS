@@ -57,6 +57,10 @@
         public DateTime? QualityApprovedAt { get; set; }
         public int? QualitySignatureId { get; set; }
         public UserSignature? QualitySignature { get; set; }
+        /// <summary>تأكيد رفع مخطط التنفيذ الزمني (الخطوة ScheduleUploaded): من أكّده ومتى — آخر تأكيد</summary>
+        public int? ScheduleSubmittedByUserId { get; set; }
+        public User? ScheduleSubmittedBy { get; set; }
+        public DateTime? ScheduleSubmittedAt { get; set; }
 
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
@@ -64,6 +68,31 @@
 
         public List<ProjectDepartment> Departments { get; set; } = [];
         public List<ProjectStage> Stages { get; set; } = [];
+        public List<StudyScheduleFile> ScheduleFiles { get; set; } = [];
+    }
+
+    /// <summary>
+    /// ملف من مخطط التنفيذ الزمني للمشروع: واحد لكل نوع (PDF، XML) — الاستبدال يحدّث السطر نفسه، والملف القديم يحذفه
+    /// منظّف المجلد (لا يشير إليه سطر). المحتوى في مجلد المرفقات (studies/projects/{id}) كمرفقات الدراسات، أيّاً كان FileStorage:Mode.
+    /// </summary>
+    public class StudyScheduleFile
+    {
+        public int Id { get; set; }
+
+        public int ProjectId { get; set; }
+        public StudyProject Project { get; set; } = null!;
+
+        public StudyScheduleFileKind Kind { get; set; }
+
+        public string FileName { get; set; } = string.Empty;
+        /// <summary>يُكشف من محتوى الملف لا من امتداده</summary>
+        public string ContentType { get; set; } = string.Empty;
+        public long Size { get; set; }
+        public string StorageKey { get; set; } = string.Empty;
+
+        public int UploadedByUserId { get; set; }
+        public User UploadedBy { get; set; } = null!;
+        public DateTime UploadedAt { get; set; }
     }
 
     /// <summary>قسم مشارك في المشروع — تضيفه إدارة المشاريع (القسم مرة واحدة لكل مشروع)</summary>
