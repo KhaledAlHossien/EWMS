@@ -15,5 +15,7 @@ namespace Application.DTOs.Response
         public int? DepartmentId { get; set; }
         public int? OfficeId { get; set; }
         public List<string> Permissions { get; set; } = new();
+        /// <summary>رسالة ترحيبية عشوائية من المفعّلة (إعدادات النظام) تعرضها الواجهة كإشعار منبثق، أو null</summary>
+        public LoginWelcomeDto? Welcome { get; set; }
     }
 }

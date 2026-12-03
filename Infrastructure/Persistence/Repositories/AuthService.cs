@@ -1,6 +1,7 @@
 ﻿using Application.Common;
 using Application.DTOs.Request;
 using Application.DTOs.Response;
+using Application.Features.SystemSettings.WelcomeMessages;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -19,14 +20,17 @@ namespace Infrastructure.Persistence.Repositories
         private readonly ICurrentUserService _currentUserService;
         private readonly INotificationService _notifications;
         private readonly ILiveSessions _liveSessions;
+        private readonly IWelcomeMessageService _welcomeMessages;
 
         public AuthService(
             DataContext context,
             IJwtService jwtService,
             ICurrentUserService currentUserService,
             INotificationService notifications,
-            ILiveSessions liveSessions)
+            ILiveSessions liveSessions,
+            IWelcomeMessageService welcomeMessages)
         {
+            _welcomeMessages = welcomeMessages;
             _liveSessions = liveSessions;
             _notifications = notifications;
             _context = context;
@@ -100,6 +104,9 @@ namespace Infrastructure.Persistence.Repositories
             await _context.UserTokens.AddAsync(userToken);
             await _context.SaveChangesAsync();
 
+            // رسالة ترحيبية عشوائية مع كل دخول (إعدادات النظام) — لا تُحفظ في إشعاراته
+            var welcome = await _welcomeMessages.GetRandomActiveAsync();
+
             return new LoginOutcome(new LoginResponse
             {
                 Token = token,
@@ -110,7 +117,8 @@ namespace Infrastructure.Persistence.Repositories
                 BranchId = user.BranchId,
                 DepartmentId = user.DepartmentId,
                 OfficeId = user.OfficeId,
-                Permissions = permissions
+                Permissions = permissions,
+                Welcome = welcome == null ? null : WelcomeMessageSupport.ForLogin(welcome, user.FullName)
             }, null);
         }
 
