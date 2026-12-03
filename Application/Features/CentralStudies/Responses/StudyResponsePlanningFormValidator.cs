@@ -3,7 +3,10 @@ using FluentValidation;
 
 namespace Application.Features.CentralStudies.Responses
 {
-    /// <summary>جزء التخطيط وإدارة المشاريع: المدة والكادر والموارد اللوجستية (كلها اختيارية)</summary>
+    /// <summary>
+    /// جزء التخطيط وإدارة المشاريع: المدة والكادر والموارد اللوجستية. الحفظ يقبل جزءاً ناقصاً (يُكمَل على مراحل)،
+    /// أما التوقيع فيشترط المدة واختصاصاً واحداً على الأقل في الكوادر (StudyResponseParts)
+    /// </summary>
     public class StudyResponsePlanningFormValidator : AbstractValidator<StudyResponsePlanningFormDto>
     {
         public StudyResponsePlanningFormValidator()
