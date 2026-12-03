@@ -1,4 +1,5 @@
 ﻿using Application.DTOs.Response;
+using Application.Features.CentralStudies.Responses;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
 using MediatR;
@@ -9,12 +10,14 @@ namespace Application.Features.CentralStudies.Approvals.Commands.Decide
     {
         private readonly IStudyApprovalService _service;
         private readonly IUserSignatureService _signatures;
+        private readonly IStudyResponseService _responses;
         private readonly StudyKit _kit;
 
-        public DecideStudyApprovalCommandHandler(IStudyApprovalService service, IUserSignatureService signatures, StudyKit kit)
+        public DecideStudyApprovalCommandHandler(IStudyApprovalService service, IUserSignatureService signatures, IStudyResponseService responses, StudyKit kit)
         {
             _service = service;
             _signatures = signatures;
+            _responses = responses;
             _kit = kit;
         }
 
@@ -34,6 +37,13 @@ namespace Application.Features.CentralStudies.Approvals.Commands.Decide
                 throw new UnauthorizedAccessException(Explain(viewer, row, siblings, owner));
 
             var decision = (StudyDecision)request.Dto.Decision;
+            // إشعار الرد: لا يعتمد طرف قبل أن يكتب جزءه (الرفض متاح دائماً)
+            if (owner.Type == StudyEntityType.Response && StudyRules.IsPositive(decision))
+            {
+                var response = await _responses.GetByIdAsync(owner.Id) ?? throw new KeyNotFoundException("إشعار الرد غير موجود");
+                if (StudyResponseParts.BlockedApproval(response, row.SignerRole) is { } blocked)
+                    throw new InvalidOperationException(blocked);
+            }
             var now = DateTime.Now;
             row.Decision = decision;
             row.SignerUserId = viewer.Id;

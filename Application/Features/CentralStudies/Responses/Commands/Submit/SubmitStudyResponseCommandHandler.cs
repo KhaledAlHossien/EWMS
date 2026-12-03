@@ -24,6 +24,8 @@ namespace Application.Features.CentralStudies.Responses.Commands.Submit
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureEditable(entity.Status);
             StudyResponseSupport.EnsureFollowingDepartment(viewer, entity);
+            if (StudyResponseParts.FollowingMissing(entity) is { Count: > 0 } missing)
+                throw new InvalidOperationException($"أكمل جزء القسم المتابع قبل الإرسال للاعتماد: {StudyResponseParts.Join(missing)}");
 
             entity.Status = StudyDocumentStatus.PendingApproval;
             entity.UpdatedAt = DateTime.Now;
