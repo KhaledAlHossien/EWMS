@@ -39,6 +39,8 @@ namespace Application.Interfaces
         Task<int> GetRequestIdAsync(int projectId);
         /// <summary>مسار المشروع (من فرع دراسة طلبه) — لقاعدة إدارة الخطة دون تحميل الطلب</summary>
         Task<StudyTrack> GetTrackAsync(int projectId);
+        /// <summary>فرع دراسة المشروع (مساره واسمه) دون تحميل الطلب — لمخططات الأفرع الجغرافية</summary>
+        Task<(StudyTrack Track, string Name)> GetStudyBranchAsync(int projectId);
 
         Task<StudyProject> AddAsync(StudyProject project);
         Task UpdateAsync(StudyProject project, byte[]? expectedRowVersion = null);

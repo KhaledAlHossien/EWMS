@@ -26,7 +26,9 @@ namespace Application.Features.CentralStudies.Drawings.Queries.GetByProject
             var project = await _projects.GetByIdAsync(request.ProjectId) ?? throw new KeyNotFoundException("المشروع غير موجود");
             StudyRules.EnsureInScope(viewer, project.BranchId);
             var kind = request.Kind is int k && Enum.IsDefined(typeof(DrawingKind), k) ? (DrawingKind?)k : null;
-            return (await _service.GetByProjectAsync(project.Id, kind)).Select(d => _support.ToDto(d, viewer)).ToList();
+            var list = new List<StudyDrawingDto>();
+            foreach (var d in await _service.GetByProjectAsync(project.Id, kind)) list.Add(await _support.ToDtoAsync(d, viewer));
+            return list;
         }
     }
 }

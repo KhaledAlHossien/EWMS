@@ -641,6 +641,10 @@
         public byte[] RowVersion { get; set; } = [];
         public bool CanEdit { get; set; }
         public bool CanReview { get; set; }
+        /// <summary>مخطط مشروع فرع جغرافي: رفعه التنسيق والارتباط كما ورد، فهو معتمد عند رفعه بلا مراجعة ولا CDA (2026-12-05)</summary>
+        public bool IsRegional { get; set; }
+        /// <summary>فرع الدراسة الذي أعدّ المخطط (الشمالية…) — للأفرع الجغرافية فقط، وnull في المركزية</summary>
+        public string? SourceBranchName { get; set; }
         /// <summary>للمعماري فقط (في التفاصيل)</summary>
         public List<ArchitecturalVersionDto> Versions { get; set; } = [];
     }

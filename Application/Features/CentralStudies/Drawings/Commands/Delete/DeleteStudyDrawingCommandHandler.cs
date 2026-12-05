@@ -23,7 +23,8 @@ namespace Application.Features.CentralStudies.Drawings.Commands.Delete
             var drawing = await _support.LoadAsync(request.Id, viewer);
             StudyDrawingSupport.EnsureOpen(drawing.Project);
             StudyDrawingSupport.EnsureOwnDepartment(viewer, drawing);
-            if (drawing.Status == DrawingStatus.Approved) throw new InvalidOperationException("المخطط معتمد — لا يُحذف");
+            if (StudyDrawingRules.IsLocked(drawing.Status, await _support.IsRegionalAsync(drawing.Project)))
+                throw new InvalidOperationException("المخطط معتمد — لا يُحذف");
             if (await _service.HasVersionsAsync(drawing.Id)) throw new InvalidOperationException("للمخطط نسخ — احذفها أولاً");
 
             var (projectId, number) = (drawing.ProjectId, drawing.DrawingNumber);
