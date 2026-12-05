@@ -53,7 +53,7 @@
         public int RequestId { get; set; }
         public string RequestNumber { get; set; } = string.Empty;
         public int RequestStatus { get; set; }
-        /// <summary>فرع الدراسة ومساره: 1 السلسلة الكاملة، 2 تنسيق (لا تكليف ولا رد ولا ديوان ولا أمر بدء — الطلب ثم المشروع)</summary>
+        /// <summary>فرع الدراسة ومساره: 1 السلسلة الكاملة، 2 تنسيق (السلسلة نفسها يملؤها التنسيق والارتباط عن الفرع الجغرافي)</summary>
         public int StudyBranchId { get; set; }
         public string StudyBranchName { get; set; } = string.Empty;
         public int Track { get; set; }
@@ -77,11 +77,12 @@
         public string? ProjectCode { get; set; }
         public int? ProjectStatus { get; set; }
         /// <summary>
-        /// خطوة المشروع بعد عمل الأقسام (StudyQualityPhase: 1 عمل الأقسام، 2 عند ضبط الجودة، 3 اعتمده، 4 رُفع مخطط التنفيذ الزمني) —
-        /// فارغة بلا مشروع. لعقدتي «ضبط الجودة» و«مخطط التنفيذ الزمني» بعد المشروع في خط الخطوات بكل صفحات السلسلة.
+        /// خطوة المشروع بعد عمل الأقسام (StudyQualityPhase: 1 عمل الأقسام، 2 عند ضبط الجودة، 3 اعتمده، 4 رُفع مخطط التنفيذ الزمني،
+        /// 5 طُبعت المخططات وأُرشفت) — فارغة بلا مشروع. لعقد «ضبط الجودة» و«مخطط التنفيذ الزمني» و«الطباعة والأرشفة» و«تسليم المشروع»
+        /// (5 مع ProjectStatus مكتمل = سُلِّم) بعد المشروع في خط الخطوات بكل صفحات السلسلة.
         /// </summary>
         public int? ProjectQualityPhase { get; set; }
-        /// <summary>أعاده ضبط الجودة إلى الأقسام ولم يُحَل بعد (الخطوة 1 وآخر إعادة بعد آخر إحالة — لا رفض الإنجاز)</summary>
+        /// <summary>أعاده ضبط الجودة إلى الأقسام ولم يُحَل بعد (الخطوة 1 وآخر إعادة بعد آخر إحالة — لا رفض التسليم)</summary>
         public bool ProjectQualityReturned { get; set; }
     }
 
@@ -453,7 +454,7 @@
         public int StartOrderStatus { get; set; }
         public int BranchId { get; set; }
         public string BranchName { get; set; } = string.Empty;
-        /// <summary>فرع الدراسة ومساره: 1 دورة كاملة، 2 تنسيق ومتابعة (لا مخططات، وإنجازه بتوقيع التنسيق ثم الجودة)</summary>
+        /// <summary>فرع الدراسة ومساره: 1 دورة كاملة، 2 تنسيق ومتابعة (يملأ التنسيق والارتباط سلسلته ويرفع مخططاته، ويوقّع تسليمه أولاً)</summary>
         public int StudyBranchId { get; set; }
         public int StudyBranchCode { get; set; }
         public string StudyBranchName { get; set; } = string.Empty;
@@ -471,8 +472,8 @@
         public string StatusName { get; set; } = string.Empty;
         /// <summary>
         /// خطوات ما بعد عمل الأقسام (إلزامية): 1 عمل الأقسام، 2 عند ضبط الجودة (مراحله ومهامه لقسم الجودة وحده، ومراحل العمل مقفلة)،
-        /// 3 اعتمده ضبط الجودة (بانتظار مخطط التنفيذ الزمني)، 4 رُفع مخطط التنفيذ الزمني (يُطلب الإنجاز).
-        /// إعادة الجودة أو رفض الإنجاز يعيدان إلى 1.
+        /// 3 اعتمده ضبط الجودة (بانتظار مخطط التنفيذ الزمني)، 4 رُفع مخطط التنفيذ الزمني (بانتظار الطباعة والأرشفة)،
+        /// 5 طُبعت المخططات وأُرشفت (تسليم المشروع قيد التوقيع، ثم مكتمل). إعادة الجودة أو رفض التسليم يعيدان إلى 1.
         /// </summary>
         public int QualityPhase { get; set; }
         public string QualityPhaseName { get; set; } = string.Empty;
@@ -485,6 +486,9 @@
         /// <summary>آخر تأكيد لرفع مخطط التنفيذ الزمني (الخطوة 4)</summary>
         public DateTime? ScheduleSubmittedAt { get; set; }
         public string? ScheduleSubmittedByName { get; set; }
+        /// <summary>آخر تأكيد لطباعة المخططات وأرشفتها (الخطوة 5)؛ المشاريع التي سبقت الخطوة بلا قيمة</summary>
+        public DateTime? ArchivedAt { get; set; }
+        public string? ArchivedByName { get; set; }
         public decimal Progress { get; set; }
         public string CreatedByName { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
@@ -495,12 +499,10 @@
         public bool CanDelete { get; set; }
         public bool CanCancel { get; set; }
         public bool CanReactivate { get; set; }
-        /// <summary>رُفع مخطط التنفيذ الزمني بعد اعتماد الجودة (الخطوة 4)، وكل المراحل مغلقة وفيها مرحلة عمل واحدة على الأقل، ولا طلب إنجاز معلّق</summary>
-        public bool CanRequestCompletion { get; set; }
 
         /// <summary>
         /// مخطط التنفيذ الزمني (2026-12-03): يراه صاحب الرؤية الكاملة ومن يملك رفعه. الرفع والاستبدال (UploadStudyExecutionSchedule، فرعه)
-        /// والمشروع جارٍ في الخطوة 3 أو 4 بلا طلب إنجاز معلّق؛ والتأكيد في الخطوة 3 بعد رفع الملفين (في التفاصيل فقط).
+        /// والمشروع جارٍ في الخطوة 3 أو 4 بلا تسليم معلّق؛ والتأكيد في الخطوة 3 بعد رفع ملف PDF (في التفاصيل فقط)
         /// </summary>
         public bool CanViewSchedule { get; set; }
         public bool CanUploadSchedule { get; set; }
@@ -667,6 +669,56 @@
     }
 
     public record StudyAttachmentContentDto(string FileName, string ContentType, Stream Content, bool Previewable);
+
+    /// <summary>
+    /// صفحة «الطباعة والأرشفة» (2026-12-05): بعد تأكيد مخطط التنفيذ الزمني يعرض مكتب الطباعة والأرشفة مخططات المشروع كلها بملفاتها
+    /// ليطبعها (PDF والصور) أو ينزّلها (ما لا يُطبع من المتصفح)، ثم يؤكد الخطوة فيُرسَل المشروع للتسليم.
+    /// </summary>
+    public class StudyProjectArchiveDto
+    {
+        public int ProjectId { get; set; }
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public int Status { get; set; }
+        public string StatusName { get; set; } = string.Empty;
+        public int QualityPhase { get; set; }
+        public string QualityPhaseName { get; set; } = string.Empty;
+        public int Track { get; set; }
+        public string TrackName { get; set; } = string.Empty;
+        public string StudyBranchName { get; set; } = string.Empty;
+        public string ManagerName { get; set; } = string.Empty;
+        public DateTime? ScheduleSubmittedAt { get; set; }
+        public string? ScheduleSubmittedByName { get; set; }
+        public DateTime? ArchivedAt { get; set; }
+        public string? ArchivedByName { get; set; }
+        /// <summary>مكتب الطباعة والأرشفة (ArchiveStudyProjectDrawings) والمشروع جارٍ بعد تأكيد مخطط التنفيذ الزمني (الخطوة 4)</summary>
+        public bool CanConfirm { get; set; }
+        /// <summary>خط الخطوات (عقدتا الطباعة والأرشفة وتسليم المشروع بعد المخطط الزمني)</summary>
+        public StudyChainDto? Chain { get; set; }
+        public List<StudyArchiveDrawingDto> Drawings { get; set; } = [];
+    }
+
+    /// <summary>
+    /// مخطط في صفحة الطباعة والأرشفة: ملفاته المرفوعة عليه، وللمعماري ملفات النسخة التي تُطبع
+    /// (آخر نسخة معتمدة، وإلا آخر نسخة مع حالتها). Previewable في الملف = يُطبع من المتصفح (PDF والصور)، والباقي يُنزَّل.
+    /// </summary>
+    public class StudyArchiveDrawingDto
+    {
+        public int Id { get; set; }
+        public int Kind { get; set; }
+        public string KindName { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string DrawingNumber { get; set; } = string.Empty;
+        public DateTime DrawingDate { get; set; }
+        public string DepartmentName { get; set; } = string.Empty;
+        public int Status { get; set; }
+        public string StatusName { get; set; } = string.Empty;
+        public int? VersionId { get; set; }
+        public string? VersionLabel { get; set; }
+        public int? VersionStatus { get; set; }
+        public string? VersionStatusName { get; set; }
+        public List<StudyAttachmentDto> Files { get; set; } = [];
+    }
 
     /// <summary>ملف من مخطط التنفيذ الزمني للمشروع: 1 PDF (إلزامي)، 2 XML اختياري (Primavera P6 أو MS Project)</summary>
     public class StudyScheduleFileDto

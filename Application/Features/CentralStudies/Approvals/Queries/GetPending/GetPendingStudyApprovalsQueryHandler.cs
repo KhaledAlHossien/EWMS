@@ -40,7 +40,8 @@ namespace Application.Features.CentralStudies.Approvals.Queries.GetPending
                     {
                         ApprovalId = row.Id,
                         OwnerType = (int)owner.Type,
-                        OwnerTypeName = StudyRules.Name(owner.Type),
+                        // سطور المشروع هي تسليمه (2026-12-05) — يُفتح من صفحة تسليم المشروع
+                        OwnerTypeName = owner.Type == StudyEntityType.Project ? "تسليم مشروع" : StudyRules.Name(owner.Type),
                         OwnerId = owner.Id,
                         OwnerNumber = owner.Number,
                         OwnerTitle = title,

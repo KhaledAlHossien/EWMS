@@ -125,7 +125,7 @@ namespace API.Controllers
     }
 
     /// <summary>
-    /// التواقيع على مستندات الدراسات. ownerType: 2 تكليف، 3 رد، 4 أمر بدء، 5 مشروع (الإنجاز)، 10 اعتماد مخططات (CDA).
+    /// التواقيع على مستندات الدراسات. ownerType: 2 تكليف، 3 رد، 4 أمر بدء، 5 مشروع (تسليم المشروع)، 10 اعتماد مخططات (CDA).
     /// </summary>
     [ApiController]
     [Route("api/StudyApprovals")]

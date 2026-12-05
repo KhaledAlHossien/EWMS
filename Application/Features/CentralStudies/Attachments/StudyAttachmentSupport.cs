@@ -39,7 +39,8 @@ namespace Application.Features.CentralStudies.Attachments
         }
 
         public static bool CanView(Viewer viewer, AttachmentOwner owner) =>
-            viewer.Has(owner.ViewPermission) && StudyRules.InScope(viewer, owner.BranchId);
+            (viewer.Has(owner.ViewPermission) || owner.AltViewPermission is string alt && viewer.Has(alt))
+            && StudyRules.InScope(viewer, owner.BranchId);
 
         /// <summary>
         /// مرفقات المشروع نفسه (2026-11-10) لصاحب الرؤية الكاملة ومن رفعها؛ ومرفقات الوثائق والمخططات والنسخ كما هي

@@ -5,7 +5,7 @@ using Domain.Entities.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Schedules
 {
-    /// <summary>ما تتشاركه عمليات مخطط التنفيذ الزمني: تحميل المشروع بحدّ الرؤية، وحالة طلب الإنجاز، وإشعار من يرفع المخطط</summary>
+    /// <summary>ما تتشاركه عمليات مخطط التنفيذ الزمني: تحميل المشروع بحدّ الرؤية، وهل تسليم المشروع قيد التوقيع، وإشعار من يرفع المخطط</summary>
     public class StudyScheduleSupport
     {
         private readonly IStudyApprovalService _approvals;
@@ -28,8 +28,8 @@ namespace Application.Features.CentralStudies.Schedules
             return project;
         }
 
-        public async Task<bool> CompletionPendingAsync(int projectId) =>
-            StudyScheduleRules.IsCompletionPending((await _approvals.GetForOwnerAsync(StudyEntityType.Project, projectId)).Select(r => r.Decision));
+        public async Task<bool> HandoverPendingAsync(int projectId) =>
+            StudyScheduleRules.IsHandoverPending((await _approvals.GetForOwnerAsync(StudyEntityType.Project, projectId)).Select(r => r.Decision));
 
         /// <summary>من يرفع المخطط: حاملو UploadStudyExecutionSchedule في فرع المشروع (التخطيط وإدارة المشاريع)</summary>
         public Task NotifyUploadersAsync(StudyProject project, string title, string message) =>

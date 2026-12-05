@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+﻿using Application.DTOs.Response;
 using Application.Features.CentralStudies.Projects;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
@@ -7,8 +7,9 @@ using MediatR;
 namespace Application.Features.CentralStudies.Schedules.Commands.Submit
 {
     /// <summary>
-    /// يؤكده من يرفع المخطط بعد اعتماد ضبط الجودة وفي المشروع ملفا PDF وXML. يُحفظ من أكّده ومتى، ويُشعَر من يدير مراحل العمل
-    /// (ومدير المشروع) أن يطلبوا اعتماد الإنجاز. بعد رفض الإنجاز يعود المشروع إلى الأقسام، ثم يُؤكَّد المخطط من جديد (يُستبدل إن لزم).
+    /// يؤكده من يرفع المخطط بعد اعتماد ضبط الجودة وفي المشروع ملف PDF. يُحفظ من أكّده ومتى، ويُشعَر مكتب الطباعة والأرشفة
+    /// (ArchiveStudyProjectDrawings في فرع المشروع) أن يطبع المخططات، ومن يدير مراحل العمل ومدير المشروع بالخطوة.
+    /// بعد رفض التسليم يعود المشروع إلى الأقسام، ثم يُؤكَّد المخطط من جديد (يُستبدل إن لزم).
     /// </summary>
     public class SubmitStudyScheduleCommandHandler : IRequestHandler<SubmitStudyScheduleCommand, StudyProjectDto>
     {
@@ -31,7 +32,9 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Submit
             if (project.Status != StudyProjectStatus.Running)
                 throw new InvalidOperationException("يُؤكَّد مخطط التنفيذ الزمني لمشروع جارٍ فقط");
             if (project.QualityPhase == StudyQualityPhase.ScheduleUploaded)
-                throw new InvalidOperationException("أُكّد مخطط التنفيذ الزمني مسبقاً — الخطوة التالية طلب اعتماد الإنجاز");
+                throw new InvalidOperationException("أُكّد مخطط التنفيذ الزمني مسبقاً — الخطوة التالية الطباعة والأرشفة");
+            if (project.QualityPhase == StudyQualityPhase.Archived)
+                throw new InvalidOperationException("طُبعت مخططات المشروع وأُرشفت — تسليم المشروع قيد التوقيع");
             if (project.QualityPhase != StudyQualityPhase.QualityApproved)
                 throw new InvalidOperationException("يُرفع مخطط التنفيذ الزمني بعد اعتماد ضبط الجودة المشروع");
             var files = await _service.GetScheduleFilesAsync(project.Id);
@@ -49,8 +52,11 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Submit
             await _kit.LogAsync(project.RequestId, StudyEntityType.Project, project.Id, StudyLogAction.Submitted,
                 $"أكّد رفع مخطط التنفيذ الزمني للمشروع {project.Code}",
                 string.Join("، ", files.Select(f => $"{f.KindName}: {f.FileName}")));
+            await _kit.NotifyHoldersAsync(StudyPermissions.ArchiveDrawings, project.BranchId, null, "مخططات مشروع جاهزة للطباعة والأرشفة",
+                $"رُفع مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: اطبع مخططاته وأرشفها ثم أكّد الخطوة",
+                StudyEntityType.Project, project.Id, relatedEntityType: StudyKit.ArchiveNotice);
             await _projects.NotifyPlanManagersAsync(project, "رُفع مخطط التنفيذ الزمني",
-                $"رُفع مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: اطلب اعتماد الإنجاز");
+                $"رُفع مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: الخطوة التالية الطباعة والأرشفة ثم تسليم المشروع");
             return await _projects.DetailAsync(project.Id, viewer);
         }
     }

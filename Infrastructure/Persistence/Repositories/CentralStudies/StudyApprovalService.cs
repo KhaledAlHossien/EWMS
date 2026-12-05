@@ -83,6 +83,35 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(a => a.AttachmentType).Include(a => a.UploadedBy)
                 .OrderByDescending(a => a.UploadedAt).AsNoTracking().ToListAsync();
 
+        public async Task<List<Application.DTOs.Response.StudyAttachmentDto>> GetForDrawingsAsync(IReadOnlyCollection<int> drawingIds, IReadOnlyCollection<int> versionIds)
+        {
+            if (drawingIds.Count == 0 && versionIds.Count == 0) return [];
+            var rows = await _context.StudyAttachments
+                .Where(a => (a.DrawingId != null && drawingIds.Contains(a.DrawingId.Value)) || (a.VersionId != null && versionIds.Contains(a.VersionId.Value)))
+                .Select(a => new
+                {
+                    a.Id, a.DrawingId, a.VersionId, a.AttachmentTypeId, a.UploadedByUserId, a.FileName, a.ContentType, a.Size, a.UploadedAt,
+                    TypeName = a.AttachmentType.Name,
+                    UploadedByName = a.UploadedBy.FullName
+                })
+                .ToListAsync();
+            // ترتيب في الذاكرة: لا فرز لصفوف عريضة في SQL
+            return rows.OrderBy(r => r.UploadedAt).Select(r => new Application.DTOs.Response.StudyAttachmentDto
+            {
+                Id = r.Id,
+                OwnerType = (int)(r.DrawingId != null ? StudyEntityType.Drawing : StudyEntityType.Version),
+                OwnerId = r.DrawingId ?? r.VersionId ?? 0,
+                AttachmentTypeId = r.AttachmentTypeId,
+                AttachmentTypeName = r.TypeName,
+                FileName = r.FileName,
+                ContentType = r.ContentType,
+                Size = r.Size,
+                Previewable = Application.Features.MapLayers.MapFileRules.IsPreviewable(r.ContentType),
+                UploadedByName = r.UploadedByName,
+                UploadedAt = r.UploadedAt
+            }).ToList();
+        }
+
         public async Task<StudyAttachment?> GetByIdAsync(int id) =>
             await _context.StudyAttachments
                 .Include(a => a.AttachmentType).Include(a => a.UploadedBy)
@@ -189,7 +218,7 @@ namespace Infrastructure.Persistence.Repositories
             || await _context.StudyStartOrders.AnyAsync(x => x.CreatedByUserId == userId || x.ProjectManagerUserId == userId)
             || await _context.StartOrderEngineers.AnyAsync(x => x.EngineerUserId == userId)
             || await _context.StudyProjects.AnyAsync(x => x.CreatedByUserId == userId || x.ManagerUserId == userId || x.QualityApprovedByUserId == userId
-                || x.ScheduleSubmittedByUserId == userId)
+                || x.ScheduleSubmittedByUserId == userId || x.ArchivedByUserId == userId)
             || await _context.StudyScheduleFiles.AnyAsync(x => x.UploadedByUserId == userId)
             || await _context.ProjectDepartments.AnyAsync(x => x.AddedByUserId == userId)
             || await _context.ProjectMembers.AnyAsync(x => x.UserId == userId || x.AssignedByUserId == userId)

@@ -8,7 +8,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
     /// <summary>
     /// يعتمدها من يملك SignStudyAsQualityControl وهو من قسم ضبط الجودة، بعد إغلاق كل مراحل الجودة (مرحلة واحدة على الأقل — عمل الجودة إلزامي).
     /// يُحفظ معها نسخة توقيعه الحالية لحظتها (كتواقيع المستندات)، ثم ينتقل المشروع إلى خطوة مخطط التنفيذ الزمني
-    /// (التخطيط وإدارة المشاريع يرفعه ويؤكده)، وبعدها يطلب من يدير مراحل العمل الإنجاز.
+    /// (التخطيط وإدارة المشاريع يرفعه ويؤكده)، ثم الطباعة والأرشفة ثم تسليم المشروع للتوقيع.
     /// </summary>
     public class ApproveStudyProjectQualityCommandHandler : IRequestHandler<ApproveStudyProjectQualityCommand, StudyProjectDto>
     {
@@ -51,7 +51,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
             await _schedule.NotifyUploadersAsync(project, "مشروع بانتظار مخطط التنفيذ الزمني",
                 $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: ارفع مخطط التنفيذ الزمني (ملف PDF، وXML اختياري) ثم أكّده");
             await _support.NotifyPlanManagersAsync(project, "اعتمد ضبط الجودة المشروع",
-                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم طلب اعتماد الإنجاز");
+                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم الطباعة والأرشفة وتسليم المشروع");
             return await _support.DetailAsync(project.Id, viewer);
         }
     }
