@@ -4055,16 +4055,35 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("Category")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("DaysOfWeek")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSystem")
                         .HasColumnType("bit");
 
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Period")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Season")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -4078,7 +4097,117 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("IsActive");
 
+                    b.HasIndex("IsActive", "Period");
+
                     b.ToTable("WelcomeMessages");
+                });
+
+            modelBuilder.Entity("Domain.Entities.WorkdaySettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AsrAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AsrIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AsrMethod")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CalcMethod")
+                        .HasColumnType("int");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("DhuhrAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DhuhrIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("EndOfDaySummaryEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("FajrAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FajrIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HealthReminderEveryMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("HealthRemindersEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("IshaAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IshaIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<int>("MaghribAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaghribIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrayerReminderMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PrayerRemindersEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("RamadanEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("RamadanEnd")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("RamadanStart")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("RamadanWorkEnd")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly?>("RamadanWorkStart")
+                        .HasColumnType("time");
+
+                    b.Property<int>("SunriseAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UtcOffsetMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkDays")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("WorkEnd")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("WorkStart")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("WorkdaySettings");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.ArchitecturalDrawing", b =>

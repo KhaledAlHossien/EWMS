@@ -26,6 +26,7 @@ namespace Infrastructure.Persistence.Data
         public DbSet<VacationSegment> VacationSegments { get; set; }
         public DbSet<PublicHoliday> PublicHolidays { get; set; }
         public DbSet<WelcomeMessage> WelcomeMessages { get; set; }
+        public DbSet<Domain.Entities.WorkdaySettings> WorkdaySettings { get; set; }
         public DbSet<VacationAttachment> VacationAttachments { get; set; }
         public DbSet<VacationAttachmentContent> VacationAttachmentContents { get; set; }
         public DbSet<UserToken> UserTokens { get; set; }
@@ -759,7 +760,22 @@ namespace Infrastructure.Persistence.Data
             {
                 entity.Property(m => m.Title).HasMaxLength(100).IsRequired();
                 entity.Property(m => m.Message).HasMaxLength(500).IsRequired();
+                entity.Property(m => m.Source).HasMaxLength(150);
+                // enums كأرقام وبلا HasDefaultValue (الـ migration تملأ القديمة بـ Login/Greeting)
+                entity.Property(m => m.Period).HasConversion<int>();
+                entity.Property(m => m.Category).HasConversion<int>();
+                entity.Property(m => m.Season).HasConversion<int>();
                 entity.HasIndex(m => m.IsActive);
+                entity.HasIndex(m => new { m.IsActive, m.Period });
+            });
+
+            // إعدادات الدوام ومواقيت الصلاة: صف واحد (Id = 1 تُدخله الـ migration)، UpdatedByUserId بلا FK
+            builder.Entity<Domain.Entities.WorkdaySettings>(entity =>
+            {
+                entity.Property(s => s.Id).ValueGeneratedNever();
+                entity.Property(s => s.City).HasMaxLength(100).IsRequired();
+                entity.Property(s => s.CalcMethod).HasConversion<int>();
+                entity.Property(s => s.AsrMethod).HasConversion<int>();
             });
 
             // ==================== الصيانة: سجل الطلب ====================

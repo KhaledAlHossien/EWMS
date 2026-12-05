@@ -14,13 +14,11 @@ namespace Application.Features.SystemSettings.WelcomeMessages.Commands.Update
             _service = service;
         }
 
-        /// <summary>تعديل العنوان والنص والتفعيل معاً (التعطيل يبقيها محفوظة ولا تُختار عند الدخول)</summary>
+        /// <summary>تعديل الرسالة (رسائل مكتبة النظام تُعدَّل وتُعطَّل أيضاً؛ التعطيل يبقيها محفوظة ولا تُعرض)</summary>
         public async Task<WelcomeMessageResponseDto> Handle(UpdateWelcomeMessageCommand request, CancellationToken ct)
         {
             var message = await LoadAsync(request.Id);
-            message.Title = request.Dto.Title?.Trim() ?? string.Empty;
-            message.Message = request.Dto.Message.Trim();
-            message.IsActive = request.Dto.IsActive;
+            WelcomeMessageSupport.Apply(message, request.Dto, isNew: false);
             message.UpdatedAt = DateTime.UtcNow;
             await _service.UpdateAsync(message);
             return WelcomeMessageSupport.ToDto(message);

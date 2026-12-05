@@ -1,17 +1,19 @@
-using Application.DTOs.Request;
+﻿using Application.DTOs.Request;
 using Application.DTOs.Response;
 using Application.Features.SystemSettings.WelcomeMessages.Commands.Create;
 using Application.Features.SystemSettings.WelcomeMessages.Commands.Delete;
 using Application.Features.SystemSettings.WelcomeMessages.Commands.Update;
 using Application.Features.SystemSettings.WelcomeMessages.Queries.GetAll;
 using Application.Features.SystemSettings.WelcomeMessages.Queries.GetById;
+using Application.Features.SystemSettings.WelcomeMessages.Queries.Today;
+using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
 {
-    /// <summary>إعدادات النظام — الرسائل الترحيبية: رسالة عشوائية من المفعّلة تظهر عند كل تسجيل دخول (مع ردّ Auth/login)</summary>
+    /// <summary>إعدادات النظام — الرسائل الترحيبية ورسائل الدوام: رسالة Login عشوائية مع ردّ Auth/login، ومكتبة اليوم للواجهة (Today)</summary>
     [ApiController]
     [Route("api/WelcomeMessages")]
     [Authorize]
@@ -26,8 +28,14 @@ namespace API.Controllers
 
         [HttpGet("GetAll")]
         [Authorize(Policy = "ViewWelcomeMessages")]
-        public async Task<ActionResult<List<WelcomeMessageResponseDto>>> GetAll()
-            => Ok(await _mediator.Send(new GetAllWelcomeMessagesQuery()));
+        public async Task<ActionResult<List<WelcomeMessageResponseDto>>> GetAll(
+            [FromQuery] WorkdayPeriod? period, [FromQuery] WelcomeMessageCategory? category, [FromQuery] bool? isActive)
+            => Ok(await _mediator.Send(new GetAllWelcomeMessagesQuery(period, category, isActive)));
+
+        /// <summary>مكتبة اليوم لأي مستخدم مسجّل (بلا صلاحية خاصة): المفعّلة المطابقة لليوم والموسم، والاسم مستبدل</summary>
+        [HttpGet("Today")]
+        public async Task<ActionResult<List<TodayWelcomeMessageDto>>> Today()
+            => Ok(await _mediator.Send(new GetTodayWelcomeMessagesQuery()));
 
         [HttpGet("Get/{id}")]
         [Authorize(Policy = "ViewWelcomeMessages")]
