@@ -2,6 +2,7 @@
 using Application.DTOs.Request;
 using Application.DTOs.Response;
 using Application.Features.SystemSettings.WelcomeMessages;
+using Application.Features.SystemSettings.Workday;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -21,6 +22,7 @@ namespace Infrastructure.Persistence.Repositories
         private readonly INotificationService _notifications;
         private readonly ILiveSessions _liveSessions;
         private readonly IWelcomeMessageService _welcomeMessages;
+        private readonly IWorkdaySettingsService _workdaySettings;
 
         public AuthService(
             DataContext context,
@@ -28,8 +30,10 @@ namespace Infrastructure.Persistence.Repositories
             ICurrentUserService currentUserService,
             INotificationService notifications,
             ILiveSessions liveSessions,
-            IWelcomeMessageService welcomeMessages)
+            IWelcomeMessageService welcomeMessages,
+            IWorkdaySettingsService workdaySettings)
         {
+            _workdaySettings = workdaySettings;
             _welcomeMessages = welcomeMessages;
             _liveSessions = liveSessions;
             _notifications = notifications;
@@ -104,8 +108,10 @@ namespace Infrastructure.Persistence.Repositories
             await _context.UserTokens.AddAsync(userToken);
             await _context.SaveChangesAsync();
 
-            // رسالة ترحيبية عشوائية مع كل دخول (إعدادات النظام) — لا تُحفظ في إشعاراته
-            var welcome = await _welcomeMessages.GetRandomActiveAsync();
+            // رسالة ترحيبية عشوائية مع كل دخول (إعدادات النظام) — من الفترة Login المطابقة لليوم والموسم، ولا تُحفظ في إشعاراته
+            var today = DateTime.Today;
+            var welcome = await _welcomeMessages.GetRandomActiveAsync(
+                today.DayOfWeek, WorkdayCalendar.IsRamadan(await _workdaySettings.GetAsync(), today));
 
             return new LoginOutcome(new LoginResponse
             {

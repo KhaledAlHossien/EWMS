@@ -16,13 +16,9 @@ namespace Application.Features.SystemSettings.WelcomeMessages.Commands.Create
 
         public async Task<WelcomeMessageResponseDto> Handle(CreateWelcomeMessageCommand request, CancellationToken ct)
         {
-            var message = new WelcomeMessage
-            {
-                Title = request.Dto.Title?.Trim() ?? string.Empty,
-                Message = request.Dto.Message.Trim(),
-                IsActive = request.Dto.IsActive,
-                CreatedAt = DateTime.UtcNow
-            };
+            // ما يضيفه المسؤول ليس من مكتبة النظام (IsSystem = false) فيُحذف عادياً
+            var message = new WelcomeMessage { CreatedAt = DateTime.UtcNow };
+            WelcomeMessageSupport.Apply(message, request.Dto, isNew: true);
             await _service.AddAsync(message);
             return WelcomeMessageSupport.ToDto(message);
         }
