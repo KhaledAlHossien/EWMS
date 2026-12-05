@@ -26,7 +26,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Create
             // نوع المرحلة من خطوة المشروع (2026-12-01): في عمل الأقسام مرحلة عمل لمن يدير خطة المشروع بحسب مساره،
             // وعند ضبط الجودة مرحلة جودة لقسمه وحده؛ بعد اعتماد الجودة لا إضافة. الاسم يكتبه المضيف (لا أنواع مراحل ثابتة)
             var quality = StudyRules.NewStageIsQuality(project.QualityPhase)
-                ?? throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُضاف مراحل (رفض الإنجاز يعيده إلى الأقسام)");
+                ?? throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُضاف مراحل (رفض تسليم المشروع يعيده إلى الأقسام)");
             await _kit.EnsureCanManageStageAsync(viewer, project, quality);
             var name = StudyStageSupport.EnsureUniqueName(request.Dto.Name, project.Stages);
             var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, project, quality, viewer);

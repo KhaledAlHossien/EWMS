@@ -1,0 +1,91 @@
+﻿using Application.Common;
+using Application.DTOs.Response;
+using Application.Features.CentralStudies.Projects;
+using Application.Interfaces;
+using Domain.Entities.CentralStudiesBranch;
+
+namespace Application.Features.CentralStudies.Archives
+{
+    /// <summary>ما تتشاركه عمليات الطباعة والأرشفة: تحميل المشروع بحدّ الرؤية وبناء الصفحة (المخططات وملفاتها)</summary>
+    public class StudyArchiveSupport
+    {
+        private readonly IStudyDrawingService _drawings;
+        private readonly IStudyAttachmentService _attachments;
+        private readonly StudyKit _kit;
+        private readonly StudyProjectSupport _projects;
+
+        public StudyArchiveSupport(IStudyDrawingService drawings, IStudyAttachmentService attachments, StudyKit kit, StudyProjectSupport projects)
+        {
+            _drawings = drawings;
+            _attachments = attachments;
+            _kit = kit;
+            _projects = projects;
+        }
+
+        /// <summary>المشروع (فرعه أولاً) لمن يرى صفحة الطباعة والأرشفة، وإلا 403</summary>
+        public async Task<StudyProject> LoadForViewAsync(int projectId, Viewer viewer)
+        {
+            var project = await _projects.LoadAsync(projectId, viewer);
+            if (!StudyArchiveRules.CanView(viewer, project.BranchId))
+                throw new UnauthorizedAccessException("لا تملك صلاحية عرض مخططات هذا المشروع");
+            return project;
+        }
+
+        public async Task<StudyProjectArchiveDto> DetailAsync(StudyProject project, Viewer viewer)
+        {
+            var track = StudyRules.TrackOf(project.Request);
+            var dto = new StudyProjectArchiveDto
+            {
+                ProjectId = project.Id,
+                Code = project.Code,
+                Name = project.Name,
+                Status = (int)project.Status,
+                StatusName = StudyRules.Name(project.Status),
+                QualityPhase = (int)project.QualityPhase,
+                QualityPhaseName = StudyRules.Name(project.QualityPhase),
+                Track = (int)track,
+                TrackName = StudyRules.Name(track),
+                StudyBranchName = project.Request?.StudyBranch?.Name ?? string.Empty,
+                ManagerName = project.Manager?.FullName ?? string.Empty,
+                ScheduleSubmittedAt = project.ScheduleSubmittedAt,
+                ScheduleSubmittedByName = project.ScheduleSubmittedBy?.FullName,
+                ArchivedAt = project.ArchivedAt,
+                ArchivedByName = project.ArchivedBy?.FullName,
+                CanConfirm = StudyArchiveRules.CanConfirm(viewer, project.BranchId, project.Status, project.QualityPhase),
+                Chain = await _kit.ChainAsync(project.RequestId)
+            };
+
+            var drawings = await _drawings.GetByProjectAsync(project.Id, null);
+            var versions = (await _drawings.GetVersionsOfProjectAsync(project.Id)).ToLookup(v => v.DrawingId);
+            var printed = drawings.Where(d => d.Kind == DrawingKind.Architectural)
+                .Select(d => StudyArchiveRules.PrintedVersion(versions[d.Id])).OfType<ArchitecturalVersion>()
+                .ToDictionary(v => v.DrawingId);
+            var files = await _attachments.GetForDrawingsAsync(drawings.Select(d => d.Id).ToList(), printed.Values.Select(v => v.Id).ToList());
+
+            foreach (var d in drawings)
+            {
+                printed.TryGetValue(d.Id, out var version);
+                dto.Drawings.Add(new StudyArchiveDrawingDto
+                {
+                    Id = d.Id,
+                    Kind = (int)d.Kind,
+                    KindName = StudyRules.Name(d.Kind),
+                    Name = d.Name,
+                    DrawingNumber = d.DrawingNumber,
+                    DrawingDate = d.DrawingDate,
+                    DepartmentName = d.Department?.Name ?? string.Empty,
+                    Status = (int)d.Status,
+                    StatusName = StudyRules.Name(d.Status),
+                    VersionId = version?.Id,
+                    VersionLabel = version == null ? null : StudyRules.VersionLabel(version.VersionNumber),
+                    VersionStatus = version == null ? null : (int)version.Status,
+                    VersionStatusName = version == null ? null : StudyRules.Name(version.Status),
+                    // ملفات المخطط نفسه ثم ملفات نسخته المطبوعة — للعرض فقط (لا حذف من هذه الصفحة)
+                    Files = files.Where(f => (f.OwnerType == (int)StudyEntityType.Drawing && f.OwnerId == d.Id)
+                                             || (version != null && f.OwnerType == (int)StudyEntityType.Version && f.OwnerId == version.Id)).ToList()
+                });
+            }
+            return dto;
+        }
+    }
+}

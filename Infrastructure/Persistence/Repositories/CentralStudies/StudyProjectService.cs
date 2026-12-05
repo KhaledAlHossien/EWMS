@@ -24,6 +24,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(p => p.Manager)
                 .Include(p => p.QualityApprovedBy)
                 .Include(p => p.ScheduleSubmittedBy)
+                .Include(p => p.ArchivedBy)
                 .Include(p => p.CreatedBy)
                 .Include(p => p.Stages).ThenInclude(s => s.ResponsibleDepartment)
                 .Include(p => p.Stages).ThenInclude(s => s.ClosedBy)
@@ -139,6 +140,8 @@ namespace Infrastructure.Persistence.Repositories
                     QualityApprovedByName = p.QualityApprovedBy == null ? null : p.QualityApprovedBy.FullName,
                     ScheduleSubmittedAt = p.ScheduleSubmittedAt,
                     ScheduleSubmittedByName = p.ScheduleSubmittedBy == null ? null : p.ScheduleSubmittedBy.FullName,
+                    ArchivedAt = p.ArchivedAt,
+                    ArchivedByName = p.ArchivedBy == null ? null : p.ArchivedBy.FullName,
                     StartOrderStatus = p.StartOrder == null ? 0 : (int)p.StartOrder.Status,
                     CreatedByName = p.CreatedBy.FullName,
                     CreatedAt = p.CreatedAt,

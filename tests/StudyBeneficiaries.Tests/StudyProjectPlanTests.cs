@@ -3,10 +3,11 @@ using Application.Common;
 using Application.DTOs.Request;
 using Application.DTOs.Response;
 using Application.Features.CentralStudies;
+using Application.Features.CentralStudies.Archives;
+using Application.Features.CentralStudies.Archives.Commands.Confirm;
 using Application.Features.CentralStudies.Projects;
 using Application.Features.CentralStudies.Projects.Commands.ApproveQuality;
 using Application.Features.CentralStudies.Projects.Commands.ReferToQuality;
-using Application.Features.CentralStudies.Projects.Commands.RequestCompletion;
 using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Schedules;
 using Application.Features.CentralStudies.Stages;
@@ -31,7 +32,7 @@ namespace StudyBeneficiaries.Tests;
 /// <summary>
 /// خطة المشروع بلا أنواع مراحل (قرار المستخدم 2026-12-01): مشروع الفرع الجغرافي يديره التنسيق والارتباط وحده،
 /// ومشروع المركزية لا يديره التنسيق؛ مراحل المستندات لا تُعدَّل ولا تدخل في نسبة الإنجاز.
-/// وخطوة ضبط الجودة الإلزامية: إحالة ← مراحل الجودة لقسمه وحده ← اعتماد بتوقيع أو إعادة بسبب ← طلب الإنجاز.
+/// وخطوة ضبط الجودة الإلزامية: إحالة ← مراحل الجودة لقسمه وحده ← اعتماد بتوقيع أو إعادة بسبب ← مخطط التنفيذ الزمني ← الطباعة والأرشفة ← التسليم.
 /// </summary>
 public sealed class StudyProjectPlanTests : IDisposable
 {
@@ -40,6 +41,7 @@ public sealed class StudyProjectPlanTests : IDisposable
     private const int Admin = 25;
     private const int QualityHead = 26;
     private const int Planner = 27;
+    private const int Archivist = 29;
     private const int QualityDepartment = 32;
     private const int Coordination = 18;
     private const int Management = 30;
@@ -62,9 +64,12 @@ public sealed class StudyProjectPlanTests : IDisposable
             new Department { Id = Management, BranchId = 5, Name = "إدارة المشاريع" },
             new Department { Id = Architecture, BranchId = 5, Name = "المعماري" },
             new Department { Id = QualityDepartment, BranchId = 5, Name = "ضبط الجودة" });
-        var names = StagePermissions.Prepend("SignStudyAsCoordination").Append("SignStudyAsQualityControl").Append(StudyPermissions.UploadSchedule).ToArray();
+        var names = StagePermissions.Prepend("SignStudyAsCoordination").Append("SignStudyAsQualityControl").Append(StudyPermissions.UploadSchedule)
+            .Append(StudyPermissions.ArchiveDrawings).ToArray();
         for (var i = 0; i < names.Length; i++) _db.Permissions.Add(new Permission { Id = i + 1, Name = names[i] });
-        AddUser(CoordinationHead, Coordination, "رئيس التنسيق", names.Where(n => n is not "SignStudyAsQualityControl" and not StudyPermissions.UploadSchedule));
+        AddUser(CoordinationHead, Coordination, "رئيس التنسيق",
+            names.Where(n => n is not "SignStudyAsQualityControl" and not StudyPermissions.UploadSchedule and not StudyPermissions.ArchiveDrawings));
+        AddUser(Archivist, Management, "مكتب الطباعة والأرشفة", [StudyPermissions.ArchiveDrawings]);
         AddUser(Planner, Management, "التخطيط", ["ViewStudyProjects", StudyPermissions.UploadSchedule]);
         AddUser(QualityHead, QualityDepartment, "رئيس ضبط الجودة", StagePermissions.Append("SignStudyAsQualityControl"));
         AddUser(ProjectManagement, Management, "مدير التخطيط", StagePermissions);
@@ -202,7 +207,7 @@ public sealed class StudyProjectPlanTests : IDisposable
         var work = await Create(ProjectManagement, CentralProject, "المخططات المعمارية", Architecture);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Create(QualityHead, CentralProject, "من الجودة"));
         await Assert.ThrowsAsync<InvalidOperationException>(() => Create(ProjectManagement, CentralProject, "للجودة", QualityDepartment));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => RequestCompletion(ProjectManagement, CentralProject));   // الجودة إلزامية
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmArchive(Archivist, CentralProject));   // الجودة إلزامية
         await Assert.ThrowsAsync<InvalidOperationException>(() => Refer(ProjectManagement, CentralProject));              // مرحلة العمل مفتوحة
         await Close(ProjectManagement, work.Id);
 
@@ -233,7 +238,7 @@ public sealed class StudyProjectPlanTests : IDisposable
         Assert.True(fix.SortOrder < _db.ProjectStages.Single(s => s.Id == check.Id).SortOrder);
         await Close(ProjectManagement, fix.Id);
 
-        // إحالة ثانية ← إغلاق مرحلة الجودة ← اعتماد ← طلب الإنجاز
+        // إحالة ثانية ← إغلاق مرحلة الجودة ← اعتماد ← مخطط التنفيذ الزمني ← الطباعة والأرشفة
         await Refer(ProjectManagement, CentralProject);
         await Close(QualityHead, check.Id);
         var approved = await Approve(QualityHead, CentralProject);
@@ -244,12 +249,13 @@ public sealed class StudyProjectPlanTests : IDisposable
         Assert.True(_db.Notifications.Any(n => n.UserId == Planner));   // يُنتظر منه مخطط التنفيذ الزمني
 
         // مخطط التنفيذ الزمني خطوة إلزامية بعد الجودة (تُختبر خطوتها كاملة في StudyScheduleStepTests)
-        await Assert.ThrowsAsync<InvalidOperationException>(() => RequestCompletion(ProjectManagement, CentralProject));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmArchive(Archivist, CentralProject));
         _db.StudyProjects.Single(p => p.Id == CentralProject).QualityPhase = StudyQualityPhase.ScheduleUploaded;
         await _db.SaveChangesAsync();
-        var completion = await RequestCompletion(ProjectManagement, CentralProject);
+        var archived = await ConfirmArchive(Archivist, CentralProject);
+        Assert.Equal((int)StudyQualityPhase.Archived, archived.QualityPhase);
         Assert.Equal([StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
-            completion.Approvals.Select(a => (StudySignerRole)a.SignerRole));
+            _db.StudyApprovals.Where(a => a.ProjectId == CentralProject).OrderBy(a => a.SortOrder).Select(a => a.SignerRole));
     }
 
     private async Task<StudyProjectDto> Refer(int user, int projectId)
@@ -274,11 +280,12 @@ public sealed class StudyProjectPlanTests : IDisposable
             .Handle(new ReturnStudyProjectFromQualityCommand(projectId, reason), default);
     }
 
-    private async Task<StudyProjectDto> RequestCompletion(int user, int projectId)
+    private async Task<StudyProjectArchiveDto> ConfirmArchive(int user, int projectId)
     {
         var kit = Kit(user);
-        return await new RequestStudyProjectCompletionCommandHandler(new StudyProjectService(_db), new StudyApprovalService(_db), kit, ProjectSupport(kit))
-            .Handle(new RequestStudyProjectCompletionCommand(projectId), default);
+        var archive = new StudyArchiveSupport(new StudyDrawingService(_db), new StudyAttachmentService(_db), kit, ProjectSupport(kit));
+        return await new ConfirmStudyProjectArchiveCommandHandler(new StudyProjectService(_db), new StudyApprovalService(_db), kit, ProjectSupport(kit), archive)
+            .Handle(new ConfirmStudyProjectArchiveCommand(projectId), default);
     }
 
     private async Task Close(int user, int stageId)

@@ -1,5 +1,6 @@
 ﻿using Application.Common;
 using Application.DTOs.Response;
+using Application.Features.CentralStudies.Archives;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
 
@@ -114,7 +115,9 @@ namespace Application.Features.CentralStudies.Drawings
         public async Task LogCoreAsync(int projectId, StudyEntityType type, int id, StudyLogAction action, string title, string? details) =>
             await _kit.LogAsync(await _projects.GetRequestIdAsync(projectId), type, id, action, title, details);
 
-        public static bool IsOpen(StudyProject p) => p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended;
+        /// <summary>المخططات تُعدَّل والمشروع جارٍ أو معلّق وقبل الطباعة والأرشفة</summary>
+        public static bool IsOpen(StudyProject p) =>
+            p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended && !StudyArchiveRules.DrawingsLocked(p);
 
         public async Task<ProjectDrawing> LoadAsync(int id, Viewer viewer)
         {
@@ -127,7 +130,9 @@ namespace Application.Features.CentralStudies.Drawings
 
         public static void EnsureOpen(StudyProject p)
         {
-            if (!IsOpen(p)) throw new InvalidOperationException("المشروع مكتمل أو ملغى — لا تُعدَّل مخططاته");
+            if (p.Status is not (StudyProjectStatus.Running or StudyProjectStatus.Suspended))
+                throw new InvalidOperationException("المشروع مكتمل أو ملغى — لا تُعدَّل مخططاته");
+            if (StudyArchiveRules.DrawingsLocked(p)) throw new InvalidOperationException(StudyArchiveRules.DrawingsArchived);
         }
 
         public Task LogAsync(int projectId, StudyEntityType type, int id, StudyLogAction action, string title, string? details = null) =>

@@ -30,7 +30,7 @@ namespace Application.Features.CentralStudies.Approvals.Queries.GetByOwner
             var viewer = await _kit.ViewerAsync();
             StudyRules.EnsureInScope(viewer, owner.BranchId);
             var approvals = await _kit.ApprovalsAsync(owner);
-            // تواقيع إنجاز المشروع (2026-11-10): للرؤية الكاملة أو من وقّع سطراً أو يملك صلاحية توقيع سطر منها؛ وإلا 403
+            // تواقيع تسليم المشروع (2026-11-10، كانت «الإنجاز»): للرؤية الكاملة أو من وقّع سطراً أو يملك صلاحية توقيع سطر منها؛ وإلا 403
             if (type == StudyEntityType.Project)
             {
                 var project = await _projects.GetByIdAsync(owner.Id) ?? throw new KeyNotFoundException("المشروع غير موجود");

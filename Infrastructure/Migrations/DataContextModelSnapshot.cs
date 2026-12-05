@@ -1821,6 +1821,12 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime?>("ActualStartDate")
                         .HasColumnType("date");
 
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ArchivedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<int>("BranchId")
                         .HasColumnType("int");
 
@@ -1899,6 +1905,8 @@ namespace Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ArchivedByUserId");
 
                     b.HasIndex("Code")
                         .IsUnique();
@@ -4854,6 +4862,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyProject", b =>
                 {
+                    b.HasOne("Domain.Entities.User", "ArchivedBy")
+                        .WithMany()
+                        .HasForeignKey("ArchivedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
@@ -4902,6 +4915,8 @@ namespace Infrastructure.Migrations
                         .WithOne("Project")
                         .HasForeignKey("Domain.Entities.CentralStudiesBranch.StudyProject", "StartOrderId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ArchivedBy");
 
                     b.Navigation("Branch");
 

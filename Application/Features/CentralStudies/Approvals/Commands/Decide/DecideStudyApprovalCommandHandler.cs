@@ -127,7 +127,7 @@ namespace Application.Features.CentralStudies.Approvals.Commands.Decide
             }
             else if (row.Project is { } rejected)
             {
-                // رفض الإنجاز يعيد المشروع إلى الأقسام: يُصحَّح العمل ثم يمرّ بضبط الجودة من جديد (خطوة إلزامية)
+                // رفض تسليم المشروع يعيده إلى الأقسام: يُصحَّح العمل ثم يمرّ بضبط الجودة من جديد (خطوة إلزامية)
                 rejected.QualityPhase = StudyQualityPhase.Execution;
                 rejected.UpdatedAt = now;
             }

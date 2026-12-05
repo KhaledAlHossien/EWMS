@@ -41,6 +41,8 @@ namespace Application.Features.CentralStudies
         public const string SignAsPlanning = "SignStudyAsPlanning";
         /// <summary>مخطط التنفيذ الزمني: رفع ملفيه (PDF وXML) وتأكيد الخطوة بعد اعتماد ضبط الجودة — للتخطيط وإدارة المشاريع</summary>
         public const string UploadSchedule = "UploadStudyExecutionSchedule";
+        /// <summary>الطباعة والأرشفة: عرض مخططات المشروع وملفاتها وطباعتها وتأكيد الخطوة بعد مخطط التنفيذ الزمني — لمكتب الطباعة والأرشفة</summary>
+        public const string ArchiveDrawings = "ArchiveStudyProjectDrawings";
     }
 
     /// <summary>
@@ -155,7 +157,7 @@ namespace Application.Features.CentralStudies
 
         /// <summary>
         /// المرحلة (ومهامها) تُدار الآن: مرحلة العمل في خطوة العمل لمن يدير خطة المشروع، ومرحلة الجودة في خطوة الجودة لقسمها؛
-        /// بعد اعتماد الجودة (ومخطط التنفيذ الزمني بعده) لا شيء (رفض الإنجاز يعيد المشروع إلى خطوة العمل)
+        /// بعد اعتماد الجودة (ومخطط التنفيذ الزمني بعده) لا شيء (رفض تسليم المشروع يعيده إلى خطوة العمل)
         /// </summary>
         public static bool CanManageStage(PlanAccess access, StudyQualityPhase phase, bool qualityStage) =>
             qualityStage
@@ -174,7 +176,7 @@ namespace Application.Features.CentralStudies
         public static void EnsurePhaseAllows(StudyQualityPhase phase, bool qualityStage)
         {
             if (phase >= StudyQualityPhase.QualityApproved)
-                throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُعدَّل مراحله ومهامه (رفض الإنجاز يعيده إلى الأقسام)");
+                throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُعدَّل مراحله ومهامه (رفض تسليم المشروع يعيده إلى الأقسام)");
             if (qualityStage && phase != StudyQualityPhase.QualityControl)
                 throw new InvalidOperationException("مراحل ضبط الجودة تُدار والمشروع عنده — أحِله إلى ضبط الجودة أولاً");
             if (!qualityStage && phase != StudyQualityPhase.Execution)
@@ -354,7 +356,8 @@ namespace Application.Features.CentralStudies
 
         /// <summary>
         /// الصفات المطلوبة بالترتيب لكل مستند يُعتمد (الطلب يُسجَّل مباشرة بلا تواقيع).
-        /// إنجاز المشروع بحسب مساره (بعد اعتماد خطوة ضبط الجودة): المركزية = إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي = التنسيق والارتباط ثم رئيس الفرع.
+        /// تسليم المشروع بحسب مساره (بعد الطباعة والأرشفة): المركزية = إدارة المشاريع ثم رئيس الفرع،
+        /// والفرع الجغرافي = التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع (قرار المستخدم 2026-12-05).
         /// </summary>
         public static IReadOnlyList<StudySignerRole> RequiredSigners(StudyEntityType owner, StudyTrack track = StudyTrack.Full) => owner switch
         {
@@ -363,8 +366,9 @@ namespace Application.Features.CentralStudies
             // أمر البدء: رئيس الفرع وحده (قرار المستخدم 2026-11-29 — أُلغي توقيع رئيس القسم المختص، ويبقى القسم المختص حقلاً في بياناته)
             StudyEntityType.StartOrder => [StudySignerRole.BranchHead],
             StudyEntityType.DesignApproval => [StudySignerRole.SendingDepartment, StudySignerRole.DesignManagement, StudySignerRole.QualityControl],
-            // ضبط الجودة اعتمد خطوته قبل طلب الإنجاز، فلا يوقّع الإنجاز (قرار المستخدم 2026-12-01؛ كان التنسيق ثم الجودة)
-            StudyEntityType.Project when track == StudyTrack.Coordination => [StudySignerRole.Coordination, StudySignerRole.BranchHead],
+            // ضبط الجودة اعتمد خطوته قبلُ فلا يوقّع التسليم (2026-12-01)؛ وإدارة المشاريع توقّع الجغرافي أيضاً قبل رئيس الفرع (2026-12-05)
+            StudyEntityType.Project when track == StudyTrack.Coordination =>
+                [StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             StudyEntityType.Project => [StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             StudyEntityType.DiwanTransaction => [StudySignerRole.BranchHead],
             _ => []
@@ -435,7 +439,7 @@ namespace Application.Features.CentralStudies
         public static decimal ProjectProgress(IEnumerable<ProjectStage> stages) =>
             Weighted(stages.Where(s => s.LinkedDocument == StudyLinkedDocument.None).Select(s => (StageProgress(s), s.Weight)));
 
-        /// <summary>يُطلب إنجاز المشروع حين تُغلق كل مراحله وفيها مرحلة عمل واحدة على الأقل</summary>
+        /// <summary>يُرسَل المشروع للتسليم حين تُغلق كل مراحله وفيها مرحلة عمل واحدة على الأقل</summary>
         public static bool ReadyForCompletion(IReadOnlyCollection<(StudyLinkedDocument Document, StudyStageStatus Status)> stages) =>
             stages.Any(s => s.Document == StudyLinkedDocument.None) && stages.All(s => s.Status == StudyStageStatus.Closed);
 
@@ -602,7 +606,8 @@ namespace Application.Features.CentralStudies
             StudyQualityPhase.Execution => "عمل الأقسام",
             StudyQualityPhase.QualityControl => "عند ضبط الجودة",
             StudyQualityPhase.QualityApproved => "اعتمده ضبط الجودة",
-            StudyQualityPhase.ScheduleUploaded => "رُفع مخطط التنفيذ الزمني",
+            StudyQualityPhase.ScheduleUploaded => "بانتظار الطباعة والأرشفة",
+            StudyQualityPhase.Archived => "طُبعت المخططات وأُرشفت",
             _ => s.ToString()
         };
 

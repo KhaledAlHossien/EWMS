@@ -10,9 +10,10 @@ using Application.Features.CentralStudies.Projects.Commands.Delete;
 using Application.Features.CentralStudies.Projects.Commands.Reactivate;
 using Application.Features.CentralStudies.Projects.Commands.RemoveDepartment;
 using Application.Features.CentralStudies.Projects.Commands.RemoveMember;
+using Application.Features.CentralStudies.Archives.Commands.Confirm;
+using Application.Features.CentralStudies.Archives.Queries.Get;
 using Application.Features.CentralStudies.Projects.Commands.ApproveQuality;
 using Application.Features.CentralStudies.Projects.Commands.ReferToQuality;
-using Application.Features.CentralStudies.Projects.Commands.RequestCompletion;
 using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Projects.Commands.Update;
 using Application.Features.CentralStudies.Projects.Queries.GetById;
@@ -44,7 +45,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers
 {
     /// <summary>
-    /// مشاريع الدراسات: المشروع وأقسامه المشاركة وفريقه وطلب اعتماد الإنجاز وسجله. حدّ الصلاحيات: مشاريع فرعه.
+    /// مشاريع الدراسات: المشروع وأقسامه المشاركة وفريقه وخطواته حتى الطباعة والأرشفة وتسليم المشروع، وسجله. حدّ الصلاحيات: مشاريع فرعه.
     /// </summary>
     [ApiController]
     [Route("api/StudyProjects")]
@@ -60,7 +61,7 @@ namespace API.Controllers
         public async Task<ActionResult<PagedResultDto<StudyProjectDto>>> GetAll([FromQuery] StudyDocumentFilterDto filter)
             => Ok(await _mediator.Send(new SearchStudyProjectsQuery(filter)));
 
-        /// <summary>المشروع مع الأقسام والأعضاء والمراحل (ونسب التقدم) والسلسلة وتواقيع الإنجاز</summary>
+        /// <summary>المشروع مع الأقسام والأعضاء والمراحل (ونسب التقدم) والسلسلة وتواقيع تسليم المشروع</summary>
         [HttpGet("Get/{id}")]
         [Authorize(Policy = "ViewStudyProjects")]
         public async Task<ActionResult<StudyProjectDto>> Get(int id) => Ok(await _mediator.Send(new GetStudyProjectQuery(id)));
@@ -102,7 +103,7 @@ namespace API.Controllers
         public async Task<ActionResult<StudyProjectDto>> ReferToQuality(int id)
             => Ok(await _mediator.Send(new ReferStudyProjectToQualityCommand(id)));
 
-        /// <summary>قسم ضبط الجودة يعتمد خطوته بتوقيعه بعد إغلاق مراحله، فيُطلب الإنجاز</summary>
+        /// <summary>قسم ضبط الجودة يعتمد خطوته بتوقيعه بعد إغلاق مراحله، فيُرفع مخطط التنفيذ الزمني</summary>
         [HttpPut("QualityApprove/{id}")]
         [Authorize(Policy = "SignStudyAsQualityControl")]
         public async Task<ActionResult<StudyProjectDto>> QualityApprove(int id)
@@ -117,7 +118,7 @@ namespace API.Controllers
         // ════════ خطوة مخطط التنفيذ الزمني الإلزامية (بعد ضبط الجودة) ════════
 
         /// <summary>
-        /// Schedule/{id}/Upload?kind=1|2 (1 PDF، 2 XML من MS Project) مع جسم multipart/form-data فيه حقل ملف واحد (file).
+        /// Schedule/{id}/Upload?kind=1|2 (1 PDF مطلوب، 2 XML اختياري من Primavera P6 أو MS Project) مع جسم multipart/form-data فيه حقل ملف واحد (file).
         /// يُفحص المشروع والصلاحية قبل استقبال الملف، والملف يُقرأ تدفقاً. يعيد تفاصيل المشروع (ScheduleFiles والأعلام).
         /// </summary>
         [HttpPost("Schedule/{id}/Upload")]
@@ -127,7 +128,7 @@ namespace API.Controllers
         public async Task<ActionResult<StudyProjectDto>> UploadSchedule(int id, [FromQuery] int kind, CancellationToken ct)
             => Ok(await _mediator.Send(new UploadStudyScheduleFileCommand(id, kind, new MultipartUploadReader(Request)), ct));
 
-        /// <summary>تأكيد رفع المخطط بعد رفع الملفين: ينتقل المشروع إلى «رُفع مخطط التنفيذ الزمني» فيُطلب الإنجاز</summary>
+        /// <summary>تأكيد رفع المخطط بعد رفع ملف PDF: ينتقل المشروع إلى الخطوة 4 فتبدأ الطباعة والأرشفة</summary>
         [HttpPut("Schedule/{id}/Submit")]
         [Authorize(Policy = "UploadStudyExecutionSchedule")]
         public async Task<ActionResult<StudyProjectDto>> SubmitSchedule(int id)
@@ -151,11 +152,26 @@ namespace API.Controllers
                 : File(file.Content, file.ContentType, enableRangeProcessing: true);
         }
 
-        /// <summary>بعد اعتماد ضبط الجودة ورفع مخطط التنفيذ الزمني: يُرسل الإنجاز للتوقيع — المركزية: إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي: التنسيق والارتباط ثم رئيس الفرع</summary>
-        [HttpPut("RequestCompletion/{id}")]
-        [Authorize(Policy = "EditStudyProject")]
-        public async Task<ActionResult<StudyProjectDto>> RequestCompletion(int id)
-            => Ok(await _mediator.Send(new RequestStudyProjectCompletionCommand(id)));
+        // ════════ الطباعة والأرشفة ثم تسليم المشروع ════════
+
+        /// <summary>
+        /// صفحة الطباعة والأرشفة: مخططات المشروع كلها بملفاتها (Previewable = يُطبع من المتصفح، والباقي يُنزَّل) — لمن يرى المخططات
+        /// ولمكتب الطباعة والأرشفة. الملفات نفسها من StudyAttachments/Get/{id}.
+        /// </summary>
+        [HttpGet("Archive/{id}")]
+        [Authorize(Policy = "AnyStudyArchiveView")]
+        public async Task<ActionResult<StudyProjectArchiveDto>> Archive(int id)
+            => Ok(await _mediator.Send(new GetStudyProjectArchiveQuery(id)));
+
+        /// <summary>
+        /// «تمّت الطباعة والأرشفة» بعد تأكيد مخطط التنفيذ الزمني: تُقفل المخططات ويُرسل تسليم المشروع للتوقيع —
+        /// المركزية: إدارة المشاريع ثم رئيس الفرع؛ الفرع الجغرافي: التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع (StudyApprovals/Decide).
+        /// التوقيع الأخير يكمل المشروع، والرفض يعيده إلى الأقسام.
+        /// </summary>
+        [HttpPut("Archive/{id}/Confirm")]
+        [Authorize(Policy = "ArchiveStudyProjectDrawings")]
+        public async Task<ActionResult<StudyProjectArchiveDto>> ConfirmArchive(int id)
+            => Ok(await _mediator.Send(new ConfirmStudyProjectArchiveCommand(id)));
 
         // ════════ الأقسام المشاركة والفريق ════════
 

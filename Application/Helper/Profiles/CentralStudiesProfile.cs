@@ -227,6 +227,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.QualityPhaseName, o => o.MapFrom(s => StudyRules.Name(s.QualityPhase)))
                 .ForMember(d => d.QualityApprovedByName, o => o.MapFrom(s => s.QualityApprovedBy != null ? s.QualityApprovedBy.FullName : null))
                 .ForMember(d => d.ScheduleSubmittedByName, o => o.MapFrom(s => s.ScheduleSubmittedBy != null ? s.ScheduleSubmittedBy.FullName : null))
+                .ForMember(d => d.ArchivedByName, o => o.MapFrom(s => s.ArchivedBy != null ? s.ArchivedBy.FullName : null))
                 .ForMember(d => d.ScheduleFiles, o => o.Ignore())
                 .ForMember(d => d.Progress, o => o.MapFrom(s => StudyRules.ProjectProgress(s.Stages)))
                 .ForMember(d => d.CreatedByName, o => o.MapFrom(s => s.CreatedBy != null ? s.CreatedBy.FullName : string.Empty))

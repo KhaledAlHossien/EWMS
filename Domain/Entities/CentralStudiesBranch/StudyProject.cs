@@ -2,8 +2,8 @@
 {
     /// <summary>
     /// المشروع — واحد لكل طلب دراسة (RequestId فريد)، محور المرحلة التنفيذية. نسبة التقدم تُحسب من المراحل ولا تُخزَّن.
-    /// مسار المركزية: يُنشأ من أمر بدء معتمد، وإنجازه تعتمده إدارة المشاريع ثم رئيس الفرع.
-    /// مسار التنسيق (فرع جغرافي): يُنشأ بإحالة الطلب مباشرة (بلا أمر بدء)، وإنجازه يعتمده التنسيق والارتباط ثم ضبط الجودة.
+    /// يُنشأ من أمر بدء معتمد في المسارين. بعد مراحل العمل: ضبط الجودة ← مخطط التنفيذ الزمني ← الطباعة والأرشفة ← تسليم المشروع،
+    /// يوقّعه في المركزية إدارة المشاريع ثم رئيس الفرع، وفي الفرع الجغرافي التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع؛ التوقيع الأخير يكمله.
     /// </summary>
     public class StudyProject
     {
@@ -44,7 +44,7 @@
 
         public StudyProjectStatus Status { get; set; }
 
-        /// <summary>خطوة ضبط الجودة الإلزامية (StudyQualityPhase): تحدد من يدير المراحل الآن ومتى يُطلب الإنجاز</summary>
+        /// <summary>خطوة ضبط الجودة الإلزامية (StudyQualityPhase): تحدد من يدير المراحل الآن، ثم مخطط التنفيذ الزمني (4) والطباعة والأرشفة (5)</summary>
         public StudyQualityPhase QualityPhase { get; set; }
         /// <summary>آخر إحالة إلى ضبط الجودة</summary>
         public DateTime? QualityReferredAt { get; set; }
@@ -61,6 +61,10 @@
         public int? ScheduleSubmittedByUserId { get; set; }
         public User? ScheduleSubmittedBy { get; set; }
         public DateTime? ScheduleSubmittedAt { get; set; }
+        /// <summary>تأكيد طباعة المخططات وأرشفتها (الخطوة Archived): من أكّده ومتى — آخر تأكيد (2026-12-05)</summary>
+        public int? ArchivedByUserId { get; set; }
+        public User? ArchivedBy { get; set; }
+        public DateTime? ArchivedAt { get; set; }
 
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
