@@ -132,7 +132,7 @@ namespace Application.Features.CentralStudies
 
         // ════════════════════ التواقيع ════════════════════
 
-        /// <summary>تواقيع إنجاز المشروع: لمن وقّع سطراً منها أو يملك صلاحية توقيع سطر منها (حدّ الفرع مفحوص قبلاً)</summary>
+        /// <summary>تواقيع تسليم المشروع: لمن وقّع سطراً منها أو يملك صلاحية توقيع سطر منها (حدّ الفرع مفحوص قبلاً)</summary>
         public bool CanSeeApprovals(Viewer viewer, IEnumerable<StudyApprovalDto> approvals) =>
             IsFull || approvals.Any(a => a.SignerUserId == viewer.Id || viewer.Has(StudyRules.SignPermission((StudySignerRole)a.SignerRole)));
 

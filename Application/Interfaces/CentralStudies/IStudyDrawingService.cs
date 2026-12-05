@@ -1,4 +1,4 @@
-using Domain.Entities.CentralStudiesBranch;
+﻿using Domain.Entities.CentralStudiesBranch;
 
 namespace Application.Interfaces
 {
@@ -10,6 +10,8 @@ namespace Application.Interfaces
         Task<List<ProjectDrawing>> GetByProjectAsync(int projectId, DrawingKind? kind);
         Task<bool> DrawingNumberExistsAsync(int projectId, string number, int? excludeId = null);
         Task<bool> HasVersionsAsync(int drawingId);
+        /// <summary>نسخ المعماري في المشروع كله (بلا علاقات) — لصفحة الطباعة والأرشفة: أي نسخة تُطبع لكل مخطط</summary>
+        Task<List<ArchitecturalVersion>> GetVersionsOfProjectAsync(int projectId);
         Task AddDrawingAsync(ProjectDrawing drawing);
         Task UpdateDrawingAsync(ProjectDrawing drawing, byte[]? expectedRowVersion = null);
         Task DeleteDrawingAsync(ProjectDrawing drawing);

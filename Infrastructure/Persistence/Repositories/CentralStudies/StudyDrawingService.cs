@@ -1,4 +1,4 @@
-using Application.Interfaces;
+﻿using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +36,9 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task<bool> HasVersionsAsync(int drawingId) =>
             await _context.ArchitecturalVersions.AnyAsync(v => v.DrawingId == drawingId);
+
+        public async Task<List<ArchitecturalVersion>> GetVersionsOfProjectAsync(int projectId) =>
+            await _context.ArchitecturalVersions.Where(v => v.Drawing.ProjectId == projectId).AsNoTracking().ToListAsync();
 
         public async Task AddDrawingAsync(ProjectDrawing drawing)
         {

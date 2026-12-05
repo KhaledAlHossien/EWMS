@@ -20,12 +20,14 @@ public class StudyTrackTests
     }
 
     [Fact]
-    public void Regional_project_completion_is_signed_by_coordination_then_the_branch_head()
+    public void Regional_project_handover_is_signed_by_coordination_then_project_management_then_the_branch_head()
     {
-        // ضبط الجودة اعتمد خطوته الإلزامية قبل طلب الإنجاز، فلا يوقّع الإنجاز (2026-12-01)
+        // ضبط الجودة اعتمد خطوته الإلزامية قبلُ فلا يوقّع (2026-12-01)، وإدارة المشاريع توقّع الجغرافي أيضاً (2026-12-05)
         var rows = StudyRules.BuildApprovalRows(StudyEntityType.Project, 9, StudyTrack.Coordination);
-        Assert.Equal([StudySignerRole.Coordination, StudySignerRole.BranchHead], rows.Select(r => r.SignerRole));
-        Assert.Equal([1, 2], rows.Select(r => r.SortOrder));
+        Assert.Equal([StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead], rows.Select(r => r.SignerRole));
+        Assert.Equal([1, 2, 3], rows.Select(r => r.SortOrder));
+        Assert.Equal([StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
+            StudyRules.RequiredSigners(StudyEntityType.Project, StudyTrack.Full));
         Assert.All(rows, r => Assert.Equal(9, r.ProjectId));
         Assert.Equal("SignStudyAsCoordination", StudyRules.SignPermission(StudySignerRole.Coordination));
         Assert.False(StudyRules.IsDepartmentRole(StudySignerRole.Coordination));

@@ -100,7 +100,7 @@ public class StudyProjectReactivationTests
         {
             Assert.Equal(NotificationType.StudyProjectReactivated, n.Type);
             Assert.Equal(project.Id, n.RelatedEntityId);
-            Assert.Equal(resumesApproval && n.UserId is 1 or 6 ? "StudyProjectApproval" : "StudyProject", n.RelatedEntityType);
+            Assert.Equal(resumesApproval && n.UserId is 1 or 6 ? "StudyProjectHandover" : "StudyProject", n.RelatedEntityType);
         });
     }
 

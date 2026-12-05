@@ -1,5 +1,6 @@
 ﻿using Application.Common;
 using Application.DTOs.Response;
+using Application.Features.CentralStudies.Archives;
 using Application.Interfaces;
 using AutoMapper;
 using Domain.Entities;
@@ -35,7 +36,7 @@ namespace Application.Features.CentralStudies
             new(StudyEntityType.DesignApproval, d.Id, requestId, d.Version.Drawing.Project.BranchId, d.Version.Drawing.DepartmentId,
                 d.Decision == StudyDecision.Pending, d.CdaNumber, d.CreatedByUserId);
 
-        /// <summary>المشروع «ينتظر» ما دام جارياً أو معلّقاً (طلب الإنجاز يُنشئ سطور التوقيع)</summary>
+        /// <summary>المشروع «ينتظر» ما دام جارياً أو معلّقاً (تأكيد الطباعة والأرشفة يُنشئ سطور توقيع تسليم المشروع)</summary>
         public static ApprovalOwner Of(StudyProject p, int requestId) =>
             new(StudyEntityType.Project, p.Id, requestId, p.BranchId, null,
                 p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended, p.Code, p.CreatedByUserId);
@@ -51,11 +52,14 @@ namespace Application.Features.CentralStudies
             : throw new InvalidOperationException("سطر توقيع بلا مستند");
     }
 
-    /// <summary>صاحب مرفق: حدوده وصلاحيتا العرض والتعديل عليه</summary>
+    /// <summary>
+    /// صاحب مرفق: حدوده وصلاحيتا العرض والتعديل عليه. AltViewPermission: صلاحية ثانية تكفي للعرض
+    /// (ملفات المخططات ونسخها لمكتب الطباعة والأرشفة)
+    /// </summary>
     public sealed record AttachmentOwner(
         StudyEntityType Type, int Id, int RequestId, int BranchId,
         string ViewPermission, string EditPermission, bool Closed, int? EditDepartmentId, int? ProjectManagerUserId = null,
-        int? ProjectId = null, string? ClosedReason = null, DateTime? LockedBefore = null);
+        int? ProjectId = null, string? ClosedReason = null, DateTime? LockedBefore = null, string? AltViewPermission = null);
 
     /// <summary>
     /// أدوات مشتركة لمعالجات فرع الدراسات (خدمة لكل طلب HTTP): المستخدم الحالي وصلاحياته، سجل الدراسة،
@@ -156,7 +160,7 @@ namespace Application.Features.CentralStudies
 
         /// <summary>
         /// يستبدل سطور التوقيع بسطور جديدة معلّقة (يحفظها حفظ المستند التالي — السياق نفسه).
-        /// track: لإنجاز المشروع فقط (المركزية أو الفرع الجغرافي).
+        /// track: لتسليم المشروع فقط (المركزية أو الفرع الجغرافي).
         /// </summary>
         public Task ResetApprovalsAsync(StudyEntityType type, int ownerId, StudyTrack track = StudyTrack.Full) =>
             _approvals.ReplaceForOwnerAsync(type, ownerId, StudyRules.BuildApprovalRows(type, ownerId, track));
@@ -164,6 +168,11 @@ namespace Application.Features.CentralStudies
         // ════════════════════ الإشعارات ════════════════════
 
         private static string RelatedType(StudyEntityType type) => "Study" + type;
+
+        /// <summary>صفحة تسليم المشروع في الواجهة (/studies/projects/:id/handover): توقيعه وإشعار من يوقّعه</summary>
+        public const string HandoverNotice = "StudyProjectHandover";
+        /// <summary>صفحة الطباعة والأرشفة في الواجهة (/studies/projects/:id/archive)</summary>
+        public const string ArchiveNotice = "StudyProjectArchive";
 
         // ─────────── من يوقّع الآن ومن يصدر التالي: مصدر واحد للإشعار وللعرض في المستند ───────────
 
@@ -190,13 +199,15 @@ namespace Application.Features.CentralStudies
             if (next == null) return;
 
             var now = DateTime.Now;
+            var handover = owner.Type == StudyEntityType.Project;
             var notes = recipients.Select(u => new Notification
             {
                 UserId = u.Id,
-                Title = "مستند دراسات بانتظار توقيعك",
-                Message = $"{StudyRules.Name(owner.Type)} {owner.Number} — بصفة {StudyRules.Name(next.SignerRole)}",
+                Title = handover ? "تسليم مشروع بانتظار توقيعك" : "مستند دراسات بانتظار توقيعك",
+                Message = (handover ? $"تسليم المشروع {owner.Number}" : $"{StudyRules.Name(owner.Type)} {owner.Number}")
+                          + $" — بصفة {StudyRules.Name(next.SignerRole)}",
                 Type = NotificationType.StudyApprovalRequested,
-                RelatedEntityType = RelatedType(owner.Type),
+                RelatedEntityType = handover ? HandoverNotice : RelatedType(owner.Type),
                 RelatedEntityId = owner.Id,
                 CreatedAt = now
             }).ToList();
@@ -229,9 +240,9 @@ namespace Application.Features.CentralStudies
                 {
                     UserId = id,
                     Title = "أُعيد تفعيل مشروع دراسات",
-                    Message = needsSignature ? $"{projectLabel} — عاد اعتماد الإنجاز إلى قائمة انتظار توقيعك" : projectLabel,
+                    Message = needsSignature ? $"{projectLabel} — عاد تسليم المشروع إلى قائمة انتظار توقيعك" : projectLabel,
                     Type = NotificationType.StudyProjectReactivated,
-                    RelatedEntityType = needsSignature ? "StudyProjectApproval" : RelatedType(StudyEntityType.Project),
+                    RelatedEntityType = needsSignature ? HandoverNotice : RelatedType(StudyEntityType.Project),
                     RelatedEntityId = project.Id,
                     CreatedAt = now
                 };
@@ -371,8 +382,9 @@ namespace Application.Features.CentralStudies
         /// انتقال في معاملة الديوان: لحاملي صلاحية صاحب الخطوة التالية ضمن حدّها (القسم إن حُدد، وإلا فرع الدراسة)،
         /// ومعهم مستلمون إضافيون (منشئ المعاملة أو الرد)، بلا من نفّذ الانتقال الآن.
         /// </summary>
+        /// <param name="relatedEntityType">صفحة غير صفحة المستند نفسه (ArchiveNotice)؛ بلا قيمة = "Study" + relatedType</param>
         public async Task NotifyHoldersAsync(string permission, int branchId, int? departmentId, string title, string message,
-            StudyEntityType relatedType, int relatedId, IEnumerable<int>? extraRecipients = null)
+            StudyEntityType relatedType, int relatedId, IEnumerable<int>? extraRecipients = null, string? relatedEntityType = null)
         {
             var viewer = await ViewerAsync();
             var holders = departmentId is int dept
@@ -386,7 +398,7 @@ namespace Application.Features.CentralStudies
                 Title = title,
                 Message = message,
                 Type = NotificationType.StudyNextStepReady,
-                RelatedEntityType = RelatedType(relatedType),
+                RelatedEntityType = relatedEntityType ?? RelatedType(relatedType),
                 RelatedEntityId = relatedId,
                 CreatedAt = now
             }).ToList();
@@ -514,11 +526,14 @@ namespace Application.Features.CentralStudies
         {
             var viewer = await ViewerAsync();
             if (owner.CreatedByUserId == viewer.Id) return;
+            var handover = owner.Type == StudyEntityType.Project;
             await _notifications.AddAsync(new Notification
             {
                 UserId = owner.CreatedByUserId,
-                Title = approved ? "اعتُمد مستند دراسات" : "رُفض مستند دراسات",
-                Message = $"{StudyRules.Name(owner.Type)} {owner.Number}" + (approved ? " — اعتُمد نهائياً" : $" — رفضه {viewer.User.FullName}: {note}"),
+                Title = handover ? (approved ? "سُلِّم مشروع دراسات" : "رُفض تسليم مشروع دراسات")
+                    : approved ? "اعتُمد مستند دراسات" : "رُفض مستند دراسات",
+                Message = $"{StudyRules.Name(owner.Type)} {owner.Number}"
+                          + (approved ? handover ? " — اكتمل بتوقيع التسليم" : " — اعتُمد نهائياً" : $" — رفضه {viewer.User.FullName}: {note}"),
                 Type = NotificationType.StudyDocumentDecided,
                 RelatedEntityType = RelatedType(owner.Type),
                 RelatedEntityId = owner.Id,
@@ -607,16 +622,20 @@ namespace Application.Features.CentralStudies
                 case StudyEntityType.Drawing:
                 {
                     var d = await _drawings.GetDrawingAsync(id) ?? throw new KeyNotFoundException(missing);
+                    var archived = StudyArchiveRules.DrawingsLocked(d.Project);
                     return new(type, id, await _projects.GetRequestIdAsync(d.ProjectId), d.Project.BranchId,
-                        StudyPermissions.ViewDrawings, StudyPermissions.EditDrawing, d.Project.Status == StudyProjectStatus.Cancelled, d.DepartmentId,
-                        null, d.ProjectId);
+                        StudyPermissions.ViewDrawings, StudyPermissions.EditDrawing, d.Project.Status == StudyProjectStatus.Cancelled || archived,
+                        d.DepartmentId, null, d.ProjectId, archived ? StudyArchiveRules.DrawingsArchived : null,
+                        AltViewPermission: StudyPermissions.ArchiveDrawings);
                 }
                 case StudyEntityType.Version:
                 {
                     var v = await _drawings.GetVersionAsync(id) ?? throw new KeyNotFoundException(missing);
+                    var archived = StudyArchiveRules.DrawingsLocked(v.Drawing.Project);
                     return new(type, id, await _projects.GetRequestIdAsync(v.Drawing.ProjectId), v.Drawing.Project.BranchId,
-                        StudyPermissions.ViewDrawings, StudyPermissions.EditVersion, v.Drawing.Project.Status == StudyProjectStatus.Cancelled, v.Drawing.DepartmentId,
-                        null, v.Drawing.ProjectId);
+                        StudyPermissions.ViewDrawings, StudyPermissions.EditVersion, v.Drawing.Project.Status == StudyProjectStatus.Cancelled || archived,
+                        v.Drawing.DepartmentId, null, v.Drawing.ProjectId, archived ? StudyArchiveRules.DrawingsArchived : null,
+                        AltViewPermission: StudyPermissions.ArchiveDrawings);
                 }
                 default:
                     throw new ArgumentException("نوع صاحب المرفق غير مدعوم");

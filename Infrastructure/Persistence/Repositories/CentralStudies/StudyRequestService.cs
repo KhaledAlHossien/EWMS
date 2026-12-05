@@ -130,7 +130,7 @@ namespace Infrastructure.Persistence.Repositories
                     // خطوة ضبط الجودة الإلزامية: لعقدتها بعد المشروع في خط الخطوات
                     ProjectQualityPhase = r.Project == null ? null : (int)r.Project.QualityPhase,
                     // أعاده ضبط الجودة = آخر إعادة بعد آخر إحالة. السبب القديم لا يُمسح (سجلّ في صفحة المشروع)، فلا يكفي
-                    // وجوده: رفض الإنجاز بعد جولة أعادتها الجودة ثم اعتمدتها يعيد الخطوة 1 وليس إعادةً من الجودة
+                    // وجوده: رفض تسليم المشروع بعد جولة أعادتها الجودة ثم اعتمدتها يعيد الخطوة 1 وليس إعادةً من الجودة
                     ProjectQualityReturned = r.Project != null && r.Project.QualityPhase == StudyQualityPhase.Execution
                                              && r.Project.QualityReturnedAt > r.Project.QualityReferredAt,
                 })

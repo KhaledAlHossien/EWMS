@@ -31,8 +31,12 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
             if (project.Status != StudyProjectStatus.Running)
                 throw new InvalidOperationException("يُحال إلى ضبط الجودة مشروع جارٍ فقط");
             if (project.QualityPhase != StudyQualityPhase.Execution)
-                throw new InvalidOperationException(project.QualityPhase == StudyQualityPhase.QualityControl
-                    ? "المشروع عند ضبط الجودة مسبقاً" : "اعتمد ضبط الجودة المشروع مسبقاً — الخطوة التالية مخطط التنفيذ الزمني ثم طلب الإنجاز");
+                throw new InvalidOperationException(project.QualityPhase switch
+                {
+                    StudyQualityPhase.QualityControl => "المشروع عند ضبط الجودة مسبقاً",
+                    StudyQualityPhase.Archived => "طُبعت مخططات المشروع وأُرشفت — تسليم المشروع قيد التوقيع",
+                    _ => "اعتمد ضبط الجودة المشروع مسبقاً — الخطوة التالية مخطط التنفيذ الزمني ثم الطباعة والأرشفة وتسليم المشروع"
+                });
             var track = StudyRules.TrackOf(project.Request);
             if (!(await _kit.PlanAccessAsync(viewer, project)).Work)
                 throw new UnauthorizedAccessException(StudyRules.PlanManagerOnly(track));
@@ -42,7 +46,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
                 throw new InvalidOperationException("أغلق كل مراحل العمل قبل الإحالة إلى ضبط الجودة");
             var rows = await _approvals.GetForOwnerAsync(StudyEntityType.Project, project.Id);
             if (rows.Any(r => r.Decision == StudyDecision.Pending) && rows.All(r => r.Decision != StudyDecision.Rejected))
-                throw new InvalidOperationException("طلب اعتماد الإنجاز قيد التوقيع");
+                throw new InvalidOperationException("تسليم المشروع قيد التوقيع");
             var quality = await _kit.QualityDepartmentsAsync(project.BranchId);
             if (quality.Count == 0)
                 throw new InvalidOperationException(
@@ -55,7 +59,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
                     project.Departments.Add(new ProjectDepartment { DepartmentId = departmentId, AddedByUserId = viewer.Id, AddedAt = now });
             project.QualityPhase = StudyQualityPhase.QualityControl;
             project.QualityReferredAt = now;
-            // جولة جديدة: اعتماد سابق (قبل رفض الإنجاز) لا يبقى
+            // جولة جديدة: اعتماد سابق (قبل رفض تسليم المشروع) لا يبقى
             project.QualityApprovedByUserId = null;
             project.QualityApprovedAt = null;
             project.QualitySignatureId = null;

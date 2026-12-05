@@ -1,0 +1,54 @@
+using Application.Common;
+using Domain.Entities.CentralStudiesBranch;
+
+namespace Application.Features.CentralStudies.Archives
+{
+    /// <summary>
+    /// خطوة «الطباعة والأرشفة» الإلزامية (قرار المستخدم 2026-12-05): بعد تأكيد مخطط التنفيذ الزمني يعرض مكتب الطباعة والأرشفة
+    /// (قسم إدارة المشاريع) مخططات المشروع بملفاتها فيطبعها، ثم يؤكد الخطوة بزر فيُرسَل «تسليم المشروع» للتوقيع تلقائياً:
+    /// المركزية = إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي = التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع؛
+    /// والتوقيع الأخير يكمل المشروع، ورفض أي توقيع يعيده إلى الأقسام. المصدر الوحيد لمن يرى الصفحة ومن يؤكد ومتى تُقفل المخططات.
+    /// </summary>
+    public static class StudyArchiveRules
+    {
+        public const string DrawingsArchived =
+            "طُبعت مخططات المشروع وأُرشفت — لا تُعدَّل المخططات ولا ملفاتها (رفض تسليم المشروع يعيده إلى الأقسام فتُفتح من جديد)";
+
+        /// <summary>يرى الصفحة من يرى مخططات المشروع ومكتب الطباعة والأرشفة، في فرع المشروع</summary>
+        public static bool CanView(Viewer viewer, int branchId) =>
+            StudyRules.InScope(viewer, branchId)
+            && (viewer.Has(StudyPermissions.ViewDrawings) || viewer.Has(StudyPermissions.ArchiveDrawings));
+
+        /// <summary>التأكيد: مكتب الطباعة والأرشفة، والمشروع جارٍ بعد تأكيد مخطط التنفيذ الزمني (الخطوة 4)</summary>
+        public static bool CanConfirm(Viewer viewer, int branchId, StudyProjectStatus status, StudyQualityPhase phase) =>
+            StudyRules.InScope(viewer, branchId) && viewer.Has(StudyPermissions.ArchiveDrawings)
+            && status == StudyProjectStatus.Running && phase == StudyQualityPhase.ScheduleUploaded;
+
+        /// <summary>بعد الأرشفة تُقفل المخططات ونسخها وملفاتها: ما طُبع هو ما يُسلَّم</summary>
+        public static bool DrawingsLocked(StudyProject project) => project.QualityPhase >= StudyQualityPhase.Archived;
+
+        /// <summary>نسخة المعماري التي تُطبع: آخر نسخة معتمدة، وإلا آخر نسخة (تُعرض حالتها)</summary>
+        public static ArchitecturalVersion? PrintedVersion(IEnumerable<ArchitecturalVersion> versions)
+        {
+            var list = versions.OrderByDescending(v => v.VersionNumber).ToList();
+            return list.FirstOrDefault(v => v.Status == DrawingStatus.Approved) ?? list.FirstOrDefault();
+        }
+
+        /// <summary>400 بسبب واضح حين لا تسمح حالة المشروع بالتأكيد (الصلاحية والفرع يُفحصان قبلها)</summary>
+        public static void EnsureConfirmAllowed(StudyProject project)
+        {
+            if (project.Status != StudyProjectStatus.Running)
+                throw new InvalidOperationException("تُؤكَّد الطباعة والأرشفة لمشروع جارٍ فقط");
+            if (project.QualityPhase >= StudyQualityPhase.Archived)
+                throw new InvalidOperationException("أُكّدت الطباعة والأرشفة مسبقاً — تسليم المشروع قيد التوقيع");
+            if (project.QualityPhase < StudyQualityPhase.QualityApproved)
+                throw new InvalidOperationException("ضبط الجودة خطوة إلزامية — تُطبع المخططات بعد اعتماده ورفع مخطط التنفيذ الزمني");
+            if (project.QualityPhase != StudyQualityPhase.ScheduleUploaded)
+                throw new InvalidOperationException("مخطط التنفيذ الزمني خطوة إلزامية — يرفعه التخطيط وإدارة المشاريع ويؤكده، ثم تُطبع المخططات");
+            if (!StudyRules.ReadyForCompletion(project.Stages.Select(s => (s.LinkedDocument, s.Status)).ToList()))
+                throw new InvalidOperationException(project.Stages.Any(s => s.LinkedDocument == StudyLinkedDocument.None)
+                    ? "أغلق كل مراحل المشروع قبل الطباعة والأرشفة"
+                    : "لا مراحل عمل في المشروع — أضف مراحله وأغلقها قبل الطباعة والأرشفة");
+        }
+    }
+}
