@@ -30,6 +30,8 @@ namespace Application.Features.CentralStudies.ArchitecturalVersions.Commands.Cre
             if (architectural.Versions.Any(v => v.Status is DrawingStatus.InPreparation or DrawingStatus.PendingReview))
                 throw new InvalidOperationException("للمخطط نسخة قيد الإعداد أو الاعتماد — أكملها قبل إصدار نسخة جديدة");
 
+            // نسخة مشروع فرع جغرافي تُسجَّل معتمدة كما وردت، فيُعتمد المخطط معها
+            var (regional, studyBranch) = await _support.StudyBranchAsync(drawing.Project);
             var version = new ArchitecturalVersion
             {
                 DrawingId = drawing.Id,
@@ -37,13 +39,15 @@ namespace Application.Features.CentralStudies.ArchitecturalVersions.Commands.Cre
                 VersionNumber = await _service.NextVersionNumberAsync(drawing.Id),
                 VersionDate = request.Dto.VersionDate.Date,
                 Content = StudyRules.Clean(request.Dto.Content),
-                Status = DrawingStatus.InPreparation,
+                Status = StudyDrawingRules.InitialVersionStatus(regional),
                 CreatedAt = DateTime.Now
             };
-            if (drawing.Status != DrawingStatus.Approved) drawing.Status = DrawingStatus.InPreparation;
+            if (regional) drawing.Status = DrawingStatus.Approved;
+            else if (drawing.Status != DrawingStatus.Approved) drawing.Status = DrawingStatus.InPreparation;
             await _service.AddVersionAsync(version);
             await _support.LogAsync(drawing.ProjectId, StudyEntityType.Version, version.Id, StudyLogAction.Created,
-                $"أصدر النسخة {StudyRules.VersionLabel(version.VersionNumber)} من المخطط {drawing.DrawingNumber}");
+                $"أصدر النسخة {StudyRules.VersionLabel(version.VersionNumber)} من المخطط {drawing.DrawingNumber}",
+                regional ? $"معتمدة كما وردت من فرع الدراسات {studyBranch}" : null);
             return await _support.DetailAsync(drawing.Id, viewer);
         }
     }

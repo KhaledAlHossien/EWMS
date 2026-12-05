@@ -12,6 +12,8 @@ namespace Application.Features.CentralStudies.Drawings
         private readonly IStudyProjectService _projects;
         private readonly IStudyApprovalService _approvals;
         private readonly StudyKit _kit;
+        /// <summary>فرع دراسة كل مشروع (مساره واسمه) مخزَّن لهذا الطلب: القائمة تسأل عنه لكل مخطط</summary>
+        private readonly Dictionary<int, (bool Regional, string Name)> _studyBranches = [];
 
         public StudyDrawingSupport(IStudyDrawingService service, IStudyProjectService projects, IStudyApprovalService approvals, StudyKit kit)
         {
@@ -21,15 +23,38 @@ namespace Application.Features.CentralStudies.Drawings
             _kit = kit;
         }
 
-        public StudyDrawingDto ToDto(ProjectDrawing d, Viewer viewer)
+        public async Task<StudyDrawingDto> ToDtoAsync(ProjectDrawing d, Viewer viewer)
         {
             var dto = _kit.Mapper.Map<StudyDrawingDto>(d);
+            var (regional, branchName) = await StudyBranchAsync(d.Project);
             var inScope = StudyRules.InScope(viewer, d.Project.BranchId);
+            dto.IsRegional = regional;
+            dto.SourceBranchName = regional ? branchName : null;
             dto.CanEdit = inScope && IsOpen(d.Project) && viewer.Has(StudyPermissions.EditDrawing)
-                          && StudyRules.InDepartment(viewer, d.DepartmentId) && d.Status != DrawingStatus.Approved;
-            dto.CanReview = inScope && IsOpen(d.Project) && viewer.Has("ReviewStudyDrawing")
+                          && StudyRules.InDepartment(viewer, d.DepartmentId) && !StudyDrawingRules.IsLocked(d.Status, regional);
+            dto.CanReview = inScope && IsOpen(d.Project) && viewer.Has("ReviewStudyDrawing") && !regional
                             && d.Kind != DrawingKind.Architectural && d.Status == DrawingStatus.PendingReview;
             return dto;
+        }
+
+        /// <summary>فرع دراسة المشروع: من طلبه إن كان محمَّلاً، وإلا باستعلام صغير مخزَّن لهذا الطلب</summary>
+        public async Task<(bool Regional, string Name)> StudyBranchAsync(StudyProject project)
+        {
+            if (project.Request?.StudyBranch is { } loaded) return (loaded.Track == StudyTrack.Coordination, loaded.Name);
+            if (!_studyBranches.TryGetValue(project.Id, out var branch))
+            {
+                var (track, name) = await _projects.GetStudyBranchAsync(project.Id);
+                _studyBranches[project.Id] = branch = (track == StudyTrack.Coordination, name);
+            }
+            return branch;
+        }
+
+        public async Task<bool> IsRegionalAsync(StudyProject project) => (await StudyBranchAsync(project)).Regional;
+
+        /// <summary>لا مراجعة ولا اعتماد مخططات (CDA) لمخطط مشروع جغرافي: يُسجَّل معتمداً عند رفعه</summary>
+        public async Task EnsureNotRegionalAsync(StudyProject project)
+        {
+            if (await IsRegionalAsync(project)) throw new InvalidOperationException(StudyDrawingRules.ApprovedOnUpload);
         }
 
         public async Task<(DesignApproval Cda, int RequestId)> LoadCdaAsync(int id, Viewer viewer)
@@ -98,7 +123,7 @@ namespace Application.Features.CentralStudies.Drawings
             return drawing;
         }
 
-        public async Task<StudyDrawingDto> DetailAsync(int id, Viewer viewer) => ToDto(await LoadAsync(id, viewer), viewer);
+        public async Task<StudyDrawingDto> DetailAsync(int id, Viewer viewer) => await ToDtoAsync(await LoadAsync(id, viewer), viewer);
 
         public static void EnsureOpen(StudyProject p)
         {
