@@ -13,10 +13,13 @@ namespace Application.Features.SystemSettings.WelcomeMessages.Commands.Delete
             _service = service;
         }
 
-        // لا شيء يشير إلى الرسالة (تُعرض عند الدخول ولا تُحفظ) فتُحذف مباشرة
+        // لا شيء يشير إلى الرسالة (تُعرض ولا تُحفظ) فتُحذف مباشرة، إلا رسائل مكتبة النظام: تُعطَّل بدل الحذف
         public async Task<Unit> Handle(DeleteWelcomeMessageCommand request, CancellationToken ct)
         {
-            await _service.DeleteAsync(await LoadAsync(request.Id));
+            var message = await LoadAsync(request.Id);
+            if (message.IsSystem)
+                throw new InvalidOperationException(WelcomeMessageSupport.SystemMessageDelete);
+            await _service.DeleteAsync(message);
             return Unit.Value;
         }
 

@@ -14,6 +14,6 @@ namespace Application.Features.SystemSettings.WelcomeMessages.Queries.GetAll
         }
 
         public async Task<List<WelcomeMessageResponseDto>> Handle(GetAllWelcomeMessagesQuery request, CancellationToken ct) =>
-            (await _service.GetAllAsync()).Select(WelcomeMessageSupport.ToDto).ToList();
+            (await _service.GetAllAsync(request.Period, request.Category, request.IsActive)).Select(WelcomeMessageSupport.ToDto).ToList();
     }
 }

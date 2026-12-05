@@ -82,6 +82,8 @@ namespace Infrastructure
             services.AddScoped<IDamageTypeService, DamageTypeService>();
             services.AddScoped<IPublicHolidayService, PublicHolidayService>();
             services.AddScoped<IWelcomeMessageService, WelcomeMessageService>();
+            services.AddScoped<IWorkdaySettingsService, WorkdaySettingsService>();
+            services.AddScoped<IWorkdayService, WorkdayService>();
             services.AddScoped<IMaintenanceRequestStatusService, MaintenanceRequestStatusService>();
             services.AddScoped<IDeviceMaintenanceService, DeviceMaintenanceService>();
             services.AddScoped<IMaintenanceRequestService, MaintenanceRequestService>();
