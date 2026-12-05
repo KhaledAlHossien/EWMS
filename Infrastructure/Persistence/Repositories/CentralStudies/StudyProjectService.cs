@@ -250,6 +250,14 @@ namespace Infrastructure.Persistence.Repositories
             await _context.StudyProjects.Where(p => p.Id == projectId)
                 .Select(p => p.Request.StudyBranch.Track).FirstOrDefaultAsync();
 
+        public async Task<(StudyTrack Track, string Name)> GetStudyBranchAsync(int projectId)
+        {
+            var branch = await _context.StudyProjects.Where(p => p.Id == projectId)
+                .Select(p => new { p.Request.StudyBranch.Track, p.Request.StudyBranch.Name }).FirstOrDefaultAsync()
+                ?? throw new KeyNotFoundException("المشروع غير موجود");
+            return (branch.Track, branch.Name);
+        }
+
         public async Task<StudyProject> AddAsync(StudyProject project)
         {
             _context.StudyProjects.Add(project);

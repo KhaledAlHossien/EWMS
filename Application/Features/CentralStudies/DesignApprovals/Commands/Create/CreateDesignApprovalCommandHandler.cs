@@ -29,6 +29,7 @@ namespace Application.Features.CentralStudies.DesignApprovals.Commands.Create
             var version = await _service.GetVersionAsync(request.Dto.VersionId) ?? throw new KeyNotFoundException("النسخة غير موجودة");
             StudyRules.EnsureInScope(viewer, version.Drawing.Project.BranchId);
             StudyDrawingSupport.EnsureOpen(version.Drawing.Project);
+            await _support.EnsureNotRegionalAsync(version.Drawing.Project);
             if (version.DesignApproval != null) throw new InvalidOperationException("للنسخة اعتماد مخططات مسبقاً");
             if (version.Status != DrawingStatus.InPreparation)
                 throw new InvalidOperationException("يُصدر الاعتماد لنسخة قيد الإعداد");

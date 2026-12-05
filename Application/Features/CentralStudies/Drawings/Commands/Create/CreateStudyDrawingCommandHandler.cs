@@ -31,12 +31,16 @@ namespace Application.Features.CentralStudies.Drawings.Commands.Create
             var project = await _projects.GetByIdAsync(request.Dto.ProjectId) ?? throw new KeyNotFoundException("المشروع غير موجود");
             StudyRules.EnsureInScope(viewer, project.BranchId);
             StudyDrawingSupport.EnsureOpen(project);
-            if (StudyRules.TrackOf(project.Request) == StudyTrack.Coordination)
-                throw new InvalidOperationException("المخططات تُعدّ في مشاريع المركزية — أرفق ما يرد من الفرع الجغرافي كمرفقات للمشروع");
+            var (regional, studyBranch) = await _support.StudyBranchAsync(project);
 
-            var departmentId = viewer.IsOrganizationWide && request.Dto.DepartmentId is int chosen ? chosen
+            var chose = viewer.IsOrganizationWide && request.Dto.DepartmentId is int;
+            var departmentId = chose ? request.Dto.DepartmentId!.Value
                 : viewer.User.DepartmentId ?? throw new InvalidOperationException("حسابك غير مرتبط بقسم — المخطط يصدر باسم قسم");
             if (!await _departments.ExistsAsync(departmentId)) throw new KeyNotFoundException("القسم المُصدِر غير موجود");
+            // مشروع فرع جغرافي: يرفع مخططاته التنسيق والارتباط وحده كما وردت من الفرع
+            if (!StudyDrawingRules.IssuerAllowed(regional, departmentId, await _kit.CoordinationDepartmentsAsync(project.BranchId)))
+                throw chose ? new InvalidOperationException(StudyDrawingRules.CoordinationOnly)
+                            : new UnauthorizedAccessException(StudyDrawingRules.CoordinationOnly);
             if (!await _projects.DepartmentParticipatesAsync(project.Id, departmentId))
                 throw new InvalidOperationException("القسم المُصدِر غير مشارك في المشروع");
             var kind = (DrawingKind)request.Dto.Kind;
@@ -55,12 +59,13 @@ namespace Application.Features.CentralStudies.Drawings.Commands.Create
             drawing.DrawingNumber = number;
             drawing.DrawingDate = request.Dto.DrawingDate.Date;
             drawing.Description = StudyRules.Clean(request.Dto.Description);
-            drawing.Status = DrawingStatus.InPreparation;
+            drawing.Status = StudyDrawingRules.InitialStatus(kind, regional);
             drawing.CreatedAt = DateTime.Now;
 
             await _service.AddDrawingAsync(drawing);
             await _support.LogAsync(project.Id, StudyEntityType.Drawing, drawing.Id, StudyLogAction.Created,
-                $"أضاف المخطط {StudyRules.Name(kind)} {drawing.DrawingNumber} — {drawing.Name}");
+                $"أضاف المخطط {StudyRules.Name(kind)} {drawing.DrawingNumber} — {drawing.Name}",
+                regional && kind != DrawingKind.Architectural ? $"معتمد كما ورد من فرع الدراسات {studyBranch}" : null);
             return await _support.DetailAsync(drawing.Id, viewer);
         }
 

@@ -25,8 +25,20 @@ namespace Application.Features.CentralStudies.ArchitecturalVersions.Commands.Del
             var version = await _support.LoadVersionForEditAsync(request.Id, viewer);
             if (await _service.VersionUsedAsBasisAsync(version.Id))
                 throw new InvalidOperationException("مخططات أخرى مبنية على هذه النسخة");
-            var (drawingId, projectId, label) = (version.DrawingId, version.Drawing.ProjectId, StudyRules.VersionLabel(version.VersionNumber));
+            var drawing = version.Drawing;
+            var (drawingId, projectId, label) = (version.DrawingId, drawing.ProjectId, StudyRules.VersionLabel(version.VersionNumber));
             await _service.DeleteVersionAsync(version);
+            // المعماري الجغرافي معتمد بنسخه: بلا نسخة يعود قيد الإعداد
+            if (await _support.IsRegionalAsync(drawing.Project))
+            {
+                var status = StudyDrawingRules.RegionalArchitecturalStatus(await _service.HasVersionsAsync(drawingId));
+                if (drawing.Status != status)
+                {
+                    drawing.Status = status;
+                    drawing.UpdatedAt = DateTime.Now;
+                    await _service.UpdateDrawingAsync(drawing);
+                }
+            }
             await _support.LogAsync(projectId, StudyEntityType.Version, request.Id, StudyLogAction.Deleted, $"حذف النسخة {label}");
             return await _support.DetailAsync(drawingId, viewer);
         }

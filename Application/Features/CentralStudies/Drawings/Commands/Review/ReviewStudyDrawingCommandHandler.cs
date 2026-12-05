@@ -23,6 +23,7 @@ namespace Application.Features.CentralStudies.Drawings.Commands.Review
             var viewer = await _kit.ViewerAsync();
             var drawing = await _support.LoadAsync(request.Id, viewer);
             StudyDrawingSupport.EnsureOpen(drawing.Project);
+            await _support.EnsureNotRegionalAsync(drawing.Project);
             if (drawing.Kind == DrawingKind.Architectural)
                 throw new InvalidOperationException("المخطط المعماري يُعتمد باعتماد المخططات الأولي (CDA)");
             if (drawing.Status != DrawingStatus.PendingReview)
