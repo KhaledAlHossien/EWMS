@@ -29,8 +29,9 @@ namespace API.Hubs
                 try
                 {
                     var dto = _mapper.Map<NotificationResponseDto>(notification);
+                    // مجموعة الإشعارات لا يدخلها إلا من يملك ViewNotifications (القناة نفسها مفتوحة لكل مسجّل)
                     await _hub.Clients
-                        .User(notification.UserId.ToString())
+                        .Group(NotificationHub.NotifyGroup(notification.UserId))
                         .SendAsync(NotificationHub.ReceiveMethod, dto);
                 }
                 catch (Exception ex)
