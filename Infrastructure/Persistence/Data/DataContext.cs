@@ -3,6 +3,7 @@ using Domain.Entities.CentralStudiesBranch;
 using Domain.Entities.Maintenance;
 using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -11,7 +12,100 @@ namespace Infrastructure.Persistence.Data
 {
     public class DataContext : DbContext
     {
-        public DataContext(DbContextOptions<DataContext> options) : base(options) { }
+        private readonly DataChangeCollector? _changes;
+
+        public DataContext(DbContextOptions<DataContext> options, DataChangeCollector? changes = null) : base(options)
+        {
+            _changes = changes;
+        }
+
+        // ==================== البث اللحظي «تغيّرت البيانات» ====================
+        // قبل الحفظ (بعده تصبح السجلات Unchanged وتفقد المحذوفة قيمها): مجال كل سجل مضاف/معدّل/محذوف ومفاتيح ما يخصه
+        // (DataChangeKeys). بعد نجاح الحفظ: مفاتيح المضافة (أرقامها تولد بالحفظ)، ثم تُسلَّم لـ DataChangeCollector الذي
+        // يبثّها مرة واحدة عند نهاية الطلب. بلا جامع (الاختبارات وأداة الترحيل) لا شيء يتغيّر.
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            var pending = CollectChangesAsync(sync: true).AsTask().GetAwaiter().GetResult();
+            var result = base.SaveChanges(acceptAllChangesOnSuccess);
+            RecordAsync(pending, sync: true).AsTask().GetAwaiter().GetResult();
+            return result;
+        }
+
+        public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            var pending = await CollectChangesAsync(sync: false, cancellationToken);
+            var result = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+            // بعد الحفظ لا شيء يرمي، ولا حتى الإلغاء: البيانات حُفظت
+            await RecordAsync(pending, sync: false, CancellationToken.None);
+            return result;
+        }
+
+        /// <summary>دفعة أكبر من هذا (استيراد Excel…) تُبث بمجالاتها بلا مفاتيح: كل صفحة في المجال تعيد التحميل</summary>
+        private const int MaxKeyedEntries = 200;
+
+        private sealed class PendingChanges
+        {
+            public HashSet<string> Topics { get; } = [];
+            public HashSet<string>? Keys { get; set; } = [];
+            public List<(EntityEntry Entry, string Topic)> Added { get; } = [];
+        }
+
+        private async ValueTask<PendingChanges?> CollectChangesAsync(bool sync, CancellationToken cancellationToken = default)
+        {
+            if (_changes == null) return null;
+            if (ChangeTracker.AutoDetectChangesEnabled) ChangeTracker.DetectChanges();
+            var changed = ChangeTracker.Entries()
+                .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                .Select(e => (Entry: e, Topic: DataChangeTopics.Of(e)))
+                .Where(x => x.Topic != null)
+                .ToList();   // نسخة: Find أثناء الصعود يضيف سجلات إلى المتتبّع
+            if (changed.Count == 0) return null;
+
+            var pending = new PendingChanges();
+            if (changed.Count > MaxKeyedEntries) pending.Keys = null;
+            var find = Finder(sync, cancellationToken);
+            foreach (var (entry, topic) in changed)
+            {
+                pending.Topics.Add(topic!);
+                if (pending.Keys == null) continue;
+                // المضاف: أرقامه وأرقام ما يشير إليه من سجلات جديدة مؤقتة قبل الحفظ — مفاتيحه بعده
+                if (entry.State == EntityState.Added) { pending.Added.Add((entry, topic!)); continue; }
+                if (!await TryAddKeysAsync(entry, topic!, pending.Keys, find)) pending.Keys = null;
+            }
+            return pending;
+        }
+
+        private async ValueTask RecordAsync(PendingChanges? pending, bool sync, CancellationToken cancellationToken = default)
+        {
+            if (pending == null) return;
+            if (pending.Keys != null)
+            {
+                var find = Finder(sync, cancellationToken);
+                foreach (var (entry, topic) in pending.Added)
+                    if (!await TryAddKeysAsync(entry, topic, pending.Keys, find)) { pending.Keys = null; break; }
+            }
+            _changes!.Add(pending.Topics, pending.Keys);
+        }
+
+        /// <summary>
+        /// المفاتيح وسيلة تحسين فقط: أي خطأ في حسابها لا يمسّ الحفظ (ولا يرمي بعده)، والبث يجري بلا مفاتيح —
+        /// فتعيد كل صفحة في المجال التحميل كما لو لم تكن.
+        /// </summary>
+        private async ValueTask<bool> TryAddKeysAsync(EntityEntry entry, string topic, HashSet<string> keys, Func<Type, object, ValueTask<object?>> find)
+        {
+            try
+            {
+                if (DataChangeKeys.OwnKey(entry) is { } own) keys.Add(own);
+                await DataChangeKeys.AddRelatedAsync(this, entry, topic, keys, find);
+                return true;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception) { return false; }
+        }
+
+        private Func<Type, object, ValueTask<object?>> Finder(bool sync, CancellationToken cancellationToken) => sync
+            ? (type, key) => ValueTask.FromResult(Find(type, key))
+            : (type, key) => FindAsync(type, [key], cancellationToken);
 
         // ==================== DbSets ====================
         public DbSet<Branch> Branches { get; set; }
