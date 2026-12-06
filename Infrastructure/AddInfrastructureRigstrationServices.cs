@@ -75,6 +75,21 @@ namespace Infrastructure
             services.AddScoped<IReport, Infrastructure.Reports.InstallationsReport>();
             services.AddScoped<IReport, Infrastructure.Reports.SitesReport>();
             services.AddScoped<IReport, Infrastructure.Reports.MapEntriesReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyRequestsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StalledStudiesReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyAssignmentDeadlinesReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyDiwanReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudySignaturesReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyCostsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyBuildingsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyResourcesReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyRecommendationsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyProjectsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyLateStagesReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyTaskLoadReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyQualityReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyDrawingsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.StudyDeliveredProjectsReport>();
 
             // الصيانة
             services.AddScoped<IDeviceTypeService, DeviceTypeService>();
