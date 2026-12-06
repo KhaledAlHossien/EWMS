@@ -55,6 +55,8 @@ namespace API.SystemBuild
                     }));
             });
             services.AddScoped<INotificationPusher, SignalRNotificationPusher>();
+            // «تغيّرت البيانات» بعد كل طلب حفظ (DataChangeCollector في Infrastructure يجمع والبث هنا)
+            services.AddSingleton<IDataChangePublisher, SignalRDataChangePublisher>();
             services.AddEndpointsApiExplorer();
 
             services.AddSwaggerGen(c =>

@@ -24,6 +24,8 @@ namespace Infrastructure
             // ==================== DbContext ====================
             services.AddDbContext<DataContext>(opt =>
                 opt.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+            // يجمع مجالات ما حُفظ في الطلب ويبثّها لحظياً عند نهايته (IDataChangePublisher)
+            services.AddScoped<DataChangeCollector>();
 
             // ==================== Services / Repositories ====================
             services.AddScoped<IBranchService, BranchService>();
