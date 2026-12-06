@@ -188,6 +188,22 @@
             new("ExportSitesReport",          "سحب تقرير المواقع (السجل المشترك كله)"),
             new("ExportMapEntriesReport",     "سحب تقرير سجلات طبقة خريطة (السجلات التي يراها من طبقات فرعه)"),
             new("ExportTasksReport",          "تصدير مهام لوحة المهام إلى Excel (المهام التي يراها في اللوحة)"),
+            // تقارير فرع الدراسات (2026-12-06): حدّها حدّ صفحات الدراسات (دراسات فرعه، والمؤسسة لنظرة المؤسسة)
+            new("ExportStudyRequestsReport",    "سحب تقرير سجل طلبات الدراسة وخطوة كل دراسة في السلسلة (دراسات فرعه)"),
+            new("ExportStalledStudiesReport",   "سحب تقرير الدراسات المتوقفة بلا نشاط ومن يُنتظر منه الإجراء (دراسات فرعه)"),
+            new("ExportStudyProjectsReport",    "سحب تقرير حالة مشاريع الدراسات وإنجازها وتأخرها (مشاريع فرعه لمن يرى المشروع كاملاً، وإلا المشاريع التي يديرها)"),
+            new("ExportStudyLateStagesReport",  "سحب تقرير مراحل المشاريع المتأخرة (مشاريع فرعه لمن يرى المشروع كاملاً، والمشاريع التي يديرها، ومراحل قسمه لمن يرى مهام قسمه)"),
+            new("ExportStudySignaturesReport",  "سحب تقرير مدة التواقيع على مستندات الدراسات والمعلّق منها (دراسات فرعه)"),
+            new("ExportStudyCostsReport",       "سحب تقرير التكلفة التقديرية والمساحات من إشعارات الرد (دراسات فرعه)"),
+            new("ExportStudyAssignmentDeadlinesReport", "سحب تقرير التكليفات ومواعيد الرد عليها والتأخر عنها (دراسات فرعه)"),
+            new("ExportStudyBuildingsReport",   "سحب تقرير مباني الدراسات ومساحاتها وسعر المتر وكلفته من إشعارات الرد (دراسات فرعه)"),
+            new("ExportStudyResourcesReport",   "سحب تقرير الكوادر الهندسية والموارد اللوجستية المقدّرة في إشعارات الرد (دراسات فرعه)"),
+            new("ExportStudyRecommendationsReport", "سحب تقرير توصيات إشعارات الرد حسب القسم أو الجهة أو المحافظة (دراسات فرعه)"),
+            new("ExportStudyDiwanReport",       "سحب تقرير معاملات الديوان وجولاتها ومدة الرد المركزي (دراسات فرعه)"),
+            new("ExportStudyQualityReport",     "سحب تقرير جولات ضبط الجودة (مشاريع فرعه لمن يرى المشروع كاملاً، وإلا المشاريع التي يديرها)"),
+            new("ExportStudyDeliveredReport",   "سحب تقرير المشاريع المسلّمة ومدة كل خطوة (مشاريع فرعه لمن يرى المشروع كاملاً، وإلا المشاريع التي يديرها)"),
+            new("ExportStudyTaskLoadReport",    "سحب تقرير حِمل مهام المشاريع لكل قسم أو مكتب أو موظف (مشاريع فرعه لمن يرى المشروع كاملاً، والمشاريع التي يديرها، ومهام قسمه لمن يرى مهام قسمه)"),
+            new("ExportStudyDrawingsReport",    "سحب تقرير سجل مخططات المشاريع ونسخها واعتماداتها (دراسات فرعه)"),
             new("ViewReportLog",              "عرض سجل سحب التقارير (سحوبات موظفي فرعه، والمؤسسة كلها لنظرة المؤسسة)"),
 
             // ════════ فرع الدراسات المركزية (حدّ كل صلاحية = دراسات فرعه، والمؤسسة كلها لنظرة المؤسسة، ما لم يُذكر غيره) ════════
@@ -310,7 +326,11 @@
             // مركز التقارير: من يملك صلاحية سحب أي تقرير يفتح المركز، وصلاحية كل تقرير يفحصها الـ handler
             ["AnyReportExport"] = ["ExportVacationsReport", "ExportVacationUsageReport", "ExportUsersReport", "ExportStructureReport",
                 "ExportMaintenanceRequestsReport", "ExportTechniciansReport", "ExportSparePartMovementsReport", "ExportSparePartStockReport",
-                "ExportInstallationsReport", "ExportSitesReport", "ExportMapEntriesReport"],
+                "ExportInstallationsReport", "ExportSitesReport", "ExportMapEntriesReport",
+                "ExportStudyRequestsReport", "ExportStalledStudiesReport", "ExportStudyProjectsReport", "ExportStudyLateStagesReport",
+                "ExportStudySignaturesReport", "ExportStudyCostsReport",
+                "ExportStudyAssignmentDeadlinesReport", "ExportStudyBuildingsReport", "ExportStudyResourcesReport", "ExportStudyRecommendationsReport",
+                "ExportStudyDiwanReport", "ExportStudyQualityReport", "ExportStudyDeliveredReport", "ExportStudyTaskLoadReport", "ExportStudyDrawingsReport"],
             // فرع الدراسات: التوقيع بأي صفة، والقراءة المشتركة (المرفقات والتواقيع والسجل) لمن يرى أي مستند
             ["AnyStudySign"] = ["SignStudyAsFollowingDepartment", "SignStudyAsPlanning", "SignStudyAsBranchHead",
                 "SignStudyAsSendingDepartment", "SignStudyAsDesignManagement", "SignStudyAsQualityControl", "SignStudyAsProjectManagement",
