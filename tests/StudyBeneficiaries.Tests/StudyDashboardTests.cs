@@ -23,10 +23,11 @@ public sealed class StudyDashboardTests : IDisposable
     [InlineData(S.Approved, S.Approved, null, null, null, null, StudyDashboardStage.Assigned)]
     [InlineData(S.Approved, S.Approved, S.PendingApproval, null, null, null, StudyDashboardStage.Assigned)]
     [InlineData(S.Approved, S.Approved, S.Approved, null, null, null, StudyDashboardStage.Responded)]
-    [InlineData(S.Approved, S.Approved, S.Approved, S.PendingApproval, null, null, StudyDashboardStage.InDiwan)]
-    [InlineData(S.Approved, S.Approved, S.Approved, S.Approved, S.Draft, null, StudyDashboardStage.InDiwan)]
-    // الديوان طلب تعديل الرد: الرد لم يعد معتمداً
-    [InlineData(S.Approved, S.Approved, S.Rejected, S.Rejected, null, null, StudyDashboardStage.Assigned)]
+    [InlineData(S.Approved, S.Approved, S.Approved, S.PendingApproval, null, null, StudyDashboardStage.Responded)]
+    [InlineData(S.Approved, S.Approved, S.Approved, S.Approved, S.Draft, null, StudyDashboardStage.Responded)]
+    // الديوان طلب تعديل الرد: الرد لم يعد معتمداً لكن معاملة الديوان مفتوحة
+    [InlineData(S.Approved, S.Approved, S.Rejected, S.Rejected, null, null, StudyDashboardStage.Responded)]
+    [InlineData(S.Approved, S.Approved, S.PendingApproval, S.Draft, null, null, StudyDashboardStage.Responded)]
     [InlineData(S.Approved, S.Approved, S.Approved, S.Approved, S.Approved, null, StudyDashboardStage.StartOrdered)]
     [InlineData(S.Approved, S.Approved, S.Approved, S.Approved, S.Approved, P.Suspended, StudyDashboardStage.StartOrdered)]
     [InlineData(S.Approved, null, null, null, null, P.Running, StudyDashboardStage.StartOrdered)]
