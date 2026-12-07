@@ -3,7 +3,7 @@ using Domain.Entities.CentralStudiesBranch;
 namespace Application.Features.Dashboard
 {
     /// <summary>مرحلة الدراسة في لوحة المؤشرات — لكل دراسة مرحلة واحدة</summary>
-    public enum StudyDashboardStage { AwaitingAssignment, Assigned, Responded, InDiwan, StartOrdered, Delivered, Cancelled }
+    public enum StudyDashboardStage { AwaitingAssignment, Assigned, Responded, StartOrdered, Delivered, Cancelled }
 
     public static class StudyDashboardStages
     {
@@ -23,8 +23,9 @@ namespace Application.Features.Dashboard
             if (project == StudyProjectStatus.Completed) return StudyDashboardStage.Delivered;
             // وجود المشروع يكفي: مشاريع الإحالة المباشرة القديمة للأفرع الجغرافية بلا أمر بدء
             if (project != null || startOrder == StudyDocumentStatus.Approved) return StudyDashboardStage.StartOrdered;
-            if (response == StudyDocumentStatus.Approved)
-                return diwan == null || diwan == StudyDocumentStatus.Cancelled ? StudyDashboardStage.Responded : StudyDashboardStage.InDiwan;
+            // لا مرحلة للديوان (لوحة Power BI المعتمدة): الرد الذي في الديوان، أو يُعدَّل بطلبه، رُدَّ عليه
+            var diwanOpen = diwan != null && diwan != StudyDocumentStatus.Cancelled;
+            if (response == StudyDocumentStatus.Approved || diwanOpen) return StudyDashboardStage.Responded;
             return assignment == StudyDocumentStatus.Approved ? StudyDashboardStage.Assigned : StudyDashboardStage.AwaitingAssignment;
         }
     }
