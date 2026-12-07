@@ -90,7 +90,6 @@ namespace Infrastructure.Persistence.Repositories
                 AwaitingAssignment = counts.GetValueOrDefault(StudyDashboardStage.AwaitingAssignment),
                 Assigned = counts.GetValueOrDefault(StudyDashboardStage.Assigned),
                 Responded = counts.GetValueOrDefault(StudyDashboardStage.Responded),
-                InDiwan = counts.GetValueOrDefault(StudyDashboardStage.InDiwan),
                 StartOrdered = counts.GetValueOrDefault(StudyDashboardStage.StartOrdered),
                 Delivered = counts.GetValueOrDefault(StudyDashboardStage.Delivered),
                 Cancelled = counts.GetValueOrDefault(StudyDashboardStage.Cancelled)
