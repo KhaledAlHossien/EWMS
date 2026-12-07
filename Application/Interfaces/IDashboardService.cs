@@ -17,6 +17,9 @@ namespace Application.Interfaces
         Task<OfficeDashboardDto?> GetOfficeAsync(int officeId);
         Task<EmployeeDashboardDto?> GetEmployeeAsync(int userId);
 
+        // لوحة مؤشرات الدراسات — branchLimit: null = كل المؤسسة، 0 = لا فرع → لا نتائج
+        Task<StudyDashboardDto> GetStudiesAsync(int? branchLimit, CancellationToken ct);
+
         // صفحة إحصائيات الإجازات المستقلة
         Task<VacationStatsDto?> GetVacationStatsAsync(DashboardScope scope, int? id);
     }

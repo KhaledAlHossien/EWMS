@@ -4,6 +4,7 @@ using Application.Features.Dashboard.Queries.GetDepartment;
 using Application.Features.Dashboard.Queries.GetMy;
 using Application.Features.Dashboard.Queries.GetOffice;
 using Application.Features.Dashboard.Queries.GetOverview;
+using Application.Features.Dashboard.Queries.GetStudies;
 using Application.Features.Dashboard.Queries.GetVacationStats;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -51,6 +52,12 @@ namespace API.Controllers
         [Authorize(Policy = "ViewMyDashboard")]
         public async Task<ActionResult<EmployeeDashboardDto>> Me()
             => Ok(await _mediator.Send(new GetMyDashboardQuery()));
+
+        // لوحة مؤشرات الدراسات — دراسات فرع المستخدم (المؤسسة كلها لنظرة المؤسسة)
+        [HttpGet("Studies")]
+        [Authorize(Policy = "ViewStudyDashboard")]
+        public async Task<ActionResult<StudyDashboardDto>> Studies()
+            => Ok(await _mediator.Send(new GetStudyDashboardQuery()));
 
         // إحصائيات الإجازات (صفحة مستقلة للرؤساء) — SuperAdmin يمرر branchId اختيارياً
         [HttpGet("Vacations")]
