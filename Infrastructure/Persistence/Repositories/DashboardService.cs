@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories
 {
-    public class DashboardService : IDashboardService
+    public partial class DashboardService : IDashboardService
     {
         private const int ListSize = 10;
         private const int UpcomingDays = 7;
