@@ -24,7 +24,7 @@ namespace Application.Interfaces
         Task<HashSet<int>> GetStageIdsWithTasksAsync(IEnumerable<int> projectIds, System.Linq.Expressions.Expression<Func<StageTask, bool>> filter);
         /// <summary>هل المهمة تحقق شرط الرؤية (استعلام واحد بالشرط نفسه فلا نسختان من القاعدة)</summary>
         Task<bool> IsTaskVisibleAsync(int taskId, System.Linq.Expressions.Expression<Func<StageTask, bool>> filter);
-        /// <summary>المهام المسندة إلى المستخدم أو مكتبه أو قسمه (للقسم: موظفو القسم المباشرون بلا مكتب)</summary>
+        /// <summary>المهام المسندة إلى المستخدم أو مكتبه أو قسمه (مهمة القسم لكل موظفيه، بمكاتبهم وبلا مكتب — 2026-12-09)</summary>
         Task<(List<StageTask> Items, int Total)> GetAssignedAsync(int userId, int? officeId, int? departmentId, bool openOnly, int page, int pageSize);
         Task AddTaskAsync(StageTask task);
         Task UpdateTaskAsync(StageTask task, byte[]? expectedRowVersion = null);

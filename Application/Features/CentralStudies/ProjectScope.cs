@@ -75,8 +75,9 @@ namespace Application.Features.CentralStudies
         // ════════════════════ المهام ════════════════════
 
         /// <summary>
-        /// شرط المهام المرئية (يُنفَّذ في SQL)؛ null = كلها. «مهامي» = المسندة إليه، أو إلى مكتبه، أو إلى قسمه إن لم يكن له مكتب
-        /// (قاعدة IsTarget نفسها). القسم يضيف مهام مراحل قسمه والمسندة إلى قسمه أو مكاتبه أو موظفيه، والمكتب يضيف مكتبه وموظفيه.
+        /// شرط المهام المرئية (يُنفَّذ في SQL)؛ null = كلها. «مهامي» = المسندة إليه، أو إلى مكتبه، أو إلى قسمه كاملاً
+        /// (قاعدة IsTarget نفسها: مهمة القسم لكل موظفيه بمكاتبهم). القسم يضيف مهام مراحل قسمه والمسندة إلى قسمه أو مكاتبه أو موظفيه،
+        /// والمكتب يضيف مكتبه وموظفيه.
         /// </summary>
         public Expression<Func<StageTask, bool>>? TaskFilter()
         {
@@ -94,12 +95,18 @@ namespace Application.Features.CentralStudies
                 case StudyViewLevel.Office:
                 {
                     var o = OfficeId!.Value;
-                    return t => t.OfficeId == o || t.Assignee!.OfficeId == o || t.AssigneeUserId == u;
+                    var d = DepartmentId;
+                    return t => t.OfficeId == o || t.Assignee!.OfficeId == o || t.AssigneeUserId == u
+                                || (d != null && t.TargetType == StudyTaskTarget.Department && t.DepartmentId == d);
                 }
                 default:
                     if (OfficeId is int office)
+                    {
+                        var officeDepartment = DepartmentId;
                         return t => (t.TargetType == StudyTaskTarget.User && t.AssigneeUserId == u)
-                                    || (t.TargetType == StudyTaskTarget.Office && t.OfficeId == office);
+                                    || (t.TargetType == StudyTaskTarget.Office && t.OfficeId == office)
+                                    || (officeDepartment != null && t.TargetType == StudyTaskTarget.Department && t.DepartmentId == officeDepartment);
+                    }
                     if (DepartmentId is int dept)
                         return t => (t.TargetType == StudyTaskTarget.User && t.AssigneeUserId == u)
                                     || (t.TargetType == StudyTaskTarget.Department && t.DepartmentId == dept);

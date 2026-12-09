@@ -481,7 +481,7 @@ namespace Infrastructure.Persistence.Repositories
             var query = _context.StageTasks.Where(t =>
                 t.AssigneeUserId == userId
                 || (officeId != null && t.OfficeId == officeId)
-                || (departmentId != null && officeId == null && t.DepartmentId == departmentId));
+                || (departmentId != null && t.TargetType == StudyTaskTarget.Department && t.DepartmentId == departmentId));   // مهمة القسم لكل موظفيه
             if (openOnly) query = query.Where(t => t.Status != StudyTaskStatus.Done);
             query = query.Where(t => t.Stage.Project.Status != StudyProjectStatus.Cancelled);
 
