@@ -24,19 +24,21 @@ namespace Application.Features.CentralStudies.StartOrders
             _kit = kit;
         }
 
-        public StudyStartOrderDto ToDto(StudyStartOrder e, Viewer viewer)
+        public async Task<StudyStartOrderDto> ToDtoAsync(StudyStartOrder e, Viewer viewer)
         {
             var dto = _kit.Mapper.Map<StudyStartOrderDto>(e);
             var inScope = StudyRules.InScope(viewer, e.Response.Assignment.Request.BranchId);
             // أمر بدء دراسة الفرع الجغرافي ومشروعها لموظفي التنسيق والارتباط (القسم المتابع للتكليف)
             var follower = StudyRules.RegionalFollowerOk(viewer, e.Response.Assignment);
-            dto.CanEdit = inScope && follower && viewer.Has("EditStudyStartOrder") && StudyRules.IsEditable(e.Status);
+            // وأمر بدء دراسة المركزية ومشروعها ليسا للتنسيق والارتباط (قرار المستخدم 2026-12-09)
+            var issuer = follower && inScope && await _kit.CanIssueCentralDocumentAsync(viewer, e.Response.Assignment.Request);
+            dto.CanEdit = issuer && viewer.Has("EditStudyStartOrder") && StudyRules.IsEditable(e.Status);
             dto.CanSubmit = dto.CanEdit;
-            dto.CanDelete = inScope && follower && viewer.Has("DeleteStudyStartOrder") && e.Status == StudyDocumentStatus.Draft;
+            dto.CanDelete = issuer && viewer.Has("DeleteStudyStartOrder") && e.Status == StudyDocumentStatus.Draft;
             dto.CanCancel = inScope && viewer.Has(StudyPermissions.CancelDocuments)
                             && e.Status is not (StudyDocumentStatus.Draft or StudyDocumentStatus.Cancelled)
                             && (e.Project == null || e.Project.Status == StudyProjectStatus.Cancelled);
-            dto.CanCreateProject = inScope && follower && viewer.Has("CreateStudyProject") && e.Status == StudyDocumentStatus.Approved && e.Project == null;
+            dto.CanCreateProject = issuer && viewer.Has("CreateStudyProject") && e.Status == StudyDocumentStatus.Approved && e.Project == null;
             return dto;
         }
 
@@ -80,7 +82,7 @@ namespace Application.Features.CentralStudies.StartOrders
         public async Task<StudyStartOrderDto> DetailAsync(int id, Viewer viewer)
         {
             var entity = await LoadAsync(id, viewer);
-            var dto = ToDto(entity, viewer);
+            var dto = await ToDtoAsync(entity, viewer);
             dto.Chain = await _kit.ChainAsync(entity.Response.Assignment.RequestId);
             dto.Approvals = await _kit.ApprovalsAsync(ApprovalOwner.Of(entity));
             await _kit.AddWhoIsNextAsync(dto, StudyEntityType.StartOrder, entity.Id, ApprovalOwner.Of(entity));

@@ -24,6 +24,7 @@ namespace Application.Features.CentralStudies.StartOrders.Commands.Update
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureEditable(entity.Status);
             StudyRules.EnsureRegionalFollower(viewer, entity.Response.Assignment);
+            await _kit.EnsureCanIssueCentralDocumentAsync(viewer, entity.Response.Assignment.Request, StudyRules.CentralStartOrderNotCoordination);
             await _support.ValidateAsync(request.Dto, entity.Response.Assignment);
 
             StudyStartOrderSupport.Apply(request.Dto, entity);

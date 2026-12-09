@@ -38,7 +38,7 @@ namespace Application.Features.CentralStudies.Requests
             dto.CanCreateAssignment = approved && viewer.Has("CreateStudyAssignment") && entity.Assignment == null
                                       && (entity.Project == null || entity.Project.Status == StudyProjectStatus.Cancelled);
             // دراسة المركزية لا يصدر تكليفها قسم التنسيق والارتباط (قرار المستخدم 2026-12-09)
-            if (dto.CanCreateAssignment) dto.CanCreateAssignment = await _kit.CanIssueAssignmentAsync(viewer, entity);
+            if (dto.CanCreateAssignment) dto.CanCreateAssignment = await _kit.CanIssueCentralDocumentAsync(viewer, entity);
             // الرقم الرسمي لطلب شفهي يُسجَّل في أي وقت ما لم يُلغَ الطلب (في المسودة يكفي التعديل العادي أيضاً)
             dto.CanSetOfficialNumber = inScope && viewer.Has("EditStudyRequest") && entity.IsVerbal
                                        && entity.Status != StudyDocumentStatus.Cancelled;

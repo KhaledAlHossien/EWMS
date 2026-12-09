@@ -107,13 +107,13 @@ public sealed class StudyProjectPlanTests : IDisposable
     public void Coordination_does_not_issue_the_assignment_of_a_central_study()
     {
         var coordination = new HashSet<int> { Coordination };
-        Assert.False(StudyRules.CanIssueAssignment(ViewerIn(Coordination), StudyTrack.Full, coordination));
-        Assert.True(StudyRules.CanIssueAssignment(ViewerIn(Management), StudyTrack.Full, coordination));
-        Assert.True(StudyRules.CanIssueAssignment(ViewerIn(null), StudyTrack.Full, coordination));
-        Assert.True(StudyRules.CanIssueAssignment(ViewerIn(Coordination), StudyTrack.Coordination, coordination));
-        Assert.True(StudyRules.CanIssueAssignment(ViewerIn(Management), StudyTrack.Coordination, coordination));
+        Assert.False(StudyRules.CanIssueCentralDocument(ViewerIn(Coordination), StudyTrack.Full, coordination));
+        Assert.True(StudyRules.CanIssueCentralDocument(ViewerIn(Management), StudyTrack.Full, coordination));
+        Assert.True(StudyRules.CanIssueCentralDocument(ViewerIn(null), StudyTrack.Full, coordination));
+        Assert.True(StudyRules.CanIssueCentralDocument(ViewerIn(Coordination), StudyTrack.Coordination, coordination));
+        Assert.True(StudyRules.CanIssueCentralDocument(ViewerIn(Management), StudyTrack.Coordination, coordination));
         var admin = new Viewer(new User { RoleId = 1, Role = new Role { Name = "SuperAdmin" }, FullName = "a", Email = "a@x.invalid", PasswordHash = "x" }, new HashSet<string>());
-        Assert.True(StudyRules.CanIssueAssignment(admin, StudyTrack.Full, coordination));
+        Assert.True(StudyRules.CanIssueCentralDocument(admin, StudyTrack.Full, coordination));
     }
 
     [Fact]
