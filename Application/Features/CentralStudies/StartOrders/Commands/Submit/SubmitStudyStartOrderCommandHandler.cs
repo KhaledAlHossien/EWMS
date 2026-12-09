@@ -24,6 +24,7 @@ namespace Application.Features.CentralStudies.StartOrders.Commands.Submit
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureEditable(entity.Status);
             StudyRules.EnsureRegionalFollower(viewer, entity.Response.Assignment);
+            await _kit.EnsureCanIssueCentralDocumentAsync(viewer, entity.Response.Assignment.Request, StudyRules.CentralStartOrderNotCoordination);
             // مهندسو الفرع الجغرافي ليسوا في النظام: المهندسون إلزاميون في أمر بدء المركزية فقط
             if (entity.Engineers.Count == 0 && !StudyRules.IsRegional(entity.Response.Assignment.Request))
                 throw new InvalidOperationException("خصّص مهندساً واحداً على الأقل للدراسة قبل الإرسال");
