@@ -58,13 +58,32 @@ public sealed class StudyNextStepCatchUpTests : IDisposable
         Assert.Empty(await Notices());
     }
 
+    [Fact]
+    public async Task A_department_added_to_a_project_notifies_its_head_but_not_the_adder()
+    {
+        await SeedAsync(approvedAt: Now.AddHours(-2));
+        _db.Permissions.Add(new Permission { Id = 2, Name = StudyPermissions.AddProjectMember });
+        _db.RolePermissions.AddRange(new RolePermission { RoleId = Head, PermissionId = 2 }, new RolePermission { RoleId = BranchHead, PermissionId = 2 },
+            new RolePermission { RoleId = OtherHead, PermissionId = 2 });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        // يضيف رئيس الفرع (وهو في القسم 1) القسم 1: يصل لرئيسه وحده، لا لمن أضافه ولا لقسم آخر
+        await Kit(BranchHead).NotifyDepartmentAddedAsync(new StudyProject { Id = 7, Code = "0-26-N-222-12", Name = "مبنى" }, 1);
+        var note = Assert.Single(await _db.Notifications.Where(n => n.Type == NotificationType.StudyProjectDepartmentAdded).AsNoTracking().ToListAsync());
+        Assert.Equal((Head, "StudyProject", 7), (note.UserId, note.RelatedEntityType, note.RelatedEntityId));
+    }
+
     private Task<List<Notification>> Notices() =>
         _db.Notifications.Where(n => n.Type == NotificationType.StudyNextStepReady).AsNoTracking().ToListAsync();
 
-    private StudyKit Kit()
+    private StudyKit Kit(int? user = null)
     {
-        // لا مستخدم حالياً: الدورة تعمل من خدمة الخلفية
-        var users = new UserService(_db, new HttpContextAccessor { HttpContext = new DefaultHttpContext() }, new NoLiveSessions());
+        // بلا مستخدم حالياً: الدورة تعمل من خدمة الخلفية
+        var context = user is int id
+            ? new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new(ClaimTypes.NameIdentifier, id.ToString())])) }
+            : new DefaultHttpContext();
+        var users = new UserService(_db, new HttpContextAccessor { HttpContext = context }, new NoLiveSessions());
         return new StudyKit(users, new UserPermissionService(_db), new StudyActivityLogService(_db),
             new StudyApprovalService(_db), new NotificationService(_db, new SilentPusher()), new StudyRequestService(_db),
             new StudyAssignmentService(_db), new StudyResponseService(_db), new StudyStartOrderService(_db),
