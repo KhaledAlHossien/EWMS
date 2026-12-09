@@ -21,7 +21,7 @@ namespace Application.Features.CentralStudies.Requests
             _lookups = lookups;
         }
 
-        public StudyRequestDto ToDto(StudyRequest entity, Viewer viewer)
+        public async Task<StudyRequestDto> ToDtoAsync(StudyRequest entity, Viewer viewer)
         {
             var dto = _kit.Mapper.Map<StudyRequestDto>(entity);
             var inScope = StudyRules.InScope(viewer, entity.BranchId);
@@ -37,6 +37,8 @@ namespace Application.Features.CentralStudies.Requests
             var approved = inScope && entity.Status == StudyDocumentStatus.Approved;
             dto.CanCreateAssignment = approved && viewer.Has("CreateStudyAssignment") && entity.Assignment == null
                                       && (entity.Project == null || entity.Project.Status == StudyProjectStatus.Cancelled);
+            // دراسة المركزية لا يصدر تكليفها قسم التنسيق والارتباط (قرار المستخدم 2026-12-09)
+            if (dto.CanCreateAssignment) dto.CanCreateAssignment = await _kit.CanIssueAssignmentAsync(viewer, entity);
             // الرقم الرسمي لطلب شفهي يُسجَّل في أي وقت ما لم يُلغَ الطلب (في المسودة يكفي التعديل العادي أيضاً)
             dto.CanSetOfficialNumber = inScope && viewer.Has("EditStudyRequest") && entity.IsVerbal
                                        && entity.Status != StudyDocumentStatus.Cancelled;
@@ -111,7 +113,7 @@ namespace Application.Features.CentralStudies.Requests
         public async Task<StudyRequestDto> DetailAsync(int id, Viewer viewer)
         {
             var entity = await LoadAsync(id, viewer);
-            var dto = ToDto(entity, viewer);
+            var dto = await ToDtoAsync(entity, viewer);
             dto.Chain = await _kit.ChainAsync(entity.Id);
             await _kit.AddWhoIsNextAsync(dto, StudyEntityType.Request, entity.Id);
             return dto;

@@ -104,6 +104,19 @@ public sealed class StudyProjectPlanTests : IDisposable
     }
 
     [Fact]
+    public void Coordination_does_not_issue_the_assignment_of_a_central_study()
+    {
+        var coordination = new HashSet<int> { Coordination };
+        Assert.False(StudyRules.CanIssueAssignment(ViewerIn(Coordination), StudyTrack.Full, coordination));
+        Assert.True(StudyRules.CanIssueAssignment(ViewerIn(Management), StudyTrack.Full, coordination));
+        Assert.True(StudyRules.CanIssueAssignment(ViewerIn(null), StudyTrack.Full, coordination));
+        Assert.True(StudyRules.CanIssueAssignment(ViewerIn(Coordination), StudyTrack.Coordination, coordination));
+        Assert.True(StudyRules.CanIssueAssignment(ViewerIn(Management), StudyTrack.Coordination, coordination));
+        var admin = new Viewer(new User { RoleId = 1, Role = new Role { Name = "SuperAdmin" }, FullName = "a", Email = "a@x.invalid", PasswordHash = "x" }, new HashSet<string>());
+        Assert.True(StudyRules.CanIssueAssignment(admin, StudyTrack.Full, coordination));
+    }
+
+    [Fact]
     public async Task Only_coordination_adds_stages_to_a_regional_project_and_they_are_its_own()
     {
         var stage = await Create(CoordinationHead, RegionalProject, "متابعة الدراسة لدى الفرع");
