@@ -214,6 +214,28 @@ namespace Application.Features.CentralStudies
             if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
         }
 
+        /// <summary>
+        /// أُضيف قسم مشاركاً في مشروع (عند إنشائه = القسم المختص، أو بالإضافة لاحقاً): لرئيس القسم = من يملك صلاحية إضافة
+        /// أعضاء المشروع في ذلك القسم (هو من يعيّن فريقه)، بلا من أضافه (قرار المستخدم 2026-12-09).
+        /// </summary>
+        public async Task NotifyDepartmentAddedAsync(StudyProject project, int departmentId)
+        {
+            var viewer = await ViewerAsync();
+            var heads = await DepartmentHoldersAsync(StudyPermissions.AddProjectMember, departmentId);
+            var now = DateTime.Now;
+            var notes = heads.Select(u => u.Id).Where(id => id != viewer.Id).Distinct().Select(id => new Notification
+            {
+                UserId = id,
+                Title = "قسمك مشارك في مشروع دراسات",
+                Message = $"{project.Code} — {project.Name}: عيّن أعضاء قسمك في فريق المشروع",
+                Type = NotificationType.StudyProjectDepartmentAdded,
+                RelatedEntityType = RelatedType(StudyEntityType.Project),
+                RelatedEntityId = project.Id,
+                CreatedAt = now
+            }).ToList();
+            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+        }
+
         public async Task<IReadOnlyCollection<Notification>> ProjectReactivationNotificationsAsync(StudyProject project, int requestId, CancellationToken ct)
         {
             var (assignees, departments) = await _projects.GetOpenTaskRecipientsAsync(project.Id, ct);
