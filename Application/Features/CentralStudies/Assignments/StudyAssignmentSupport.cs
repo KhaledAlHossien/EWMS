@@ -33,7 +33,9 @@ namespace Application.Features.CentralStudies.Assignments
             dto.CanCancel = inScope && viewer.Has(StudyPermissions.CancelDocuments)
                             && e.Status is not (StudyDocumentStatus.Draft or StudyDocumentStatus.Cancelled)
                             && (e.Response == null || e.Response.Status == StudyDocumentStatus.Cancelled);
+            // الرد يكتبه موظفو القسم المتابع للتكليف وحدهم (والصلاحية تفتح العملية فقط)
             dto.CanCreateResponse = inScope && viewer.Has("CreateStudyResponse")
+                                    && StudyRules.InDepartment(viewer, e.FollowingDepartmentId)
                                     && e.Status == StudyDocumentStatus.Approved && e.Response == null;
             return dto;
         }

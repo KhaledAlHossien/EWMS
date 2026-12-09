@@ -77,6 +77,19 @@ namespace API.Background
 
                 try
                 {
+                    // فرع الدراسات: إشعار «الخطوة التالية» لمن صار يصدرها بعد اعتماد المستند السابق (صلاحية أو قسم جديد)
+                    using var studies = _scopes.CreateScope();
+                    var studySent = await studies.ServiceProvider.GetRequiredService<Application.Features.CentralStudies.StudyKit>()
+                        .CatchUpNextStepAsync(DateTime.Now);
+                    if (studySent > 0) _logger.LogInformation("أُرسل {Count} إشعاراً مستدرَكاً بالخطوة التالية في الدراسات", studySent);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "تعذّر استدراك إشعارات الدراسات — تُعاد المحاولة في الدورة التالية");
+                }
+
+                try
+                {
                     // ملفات حقول الطبقات المرفوعة ولم يُحفظ سجلها خلال 24 ساعة
                     using var files = _scopes.CreateScope();
                     var removed = await MapEntryFiles.CleanupAsync(files.ServiceProvider.GetRequiredService<IMapEntryFileService>(), DateTime.UtcNow);
