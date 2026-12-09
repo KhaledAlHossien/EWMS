@@ -649,7 +649,8 @@ namespace Application.Features.CentralStudies
                 StudyTaskTarget.User => task.AssigneeUserId is int u ? [u] : [],
                 StudyTaskTarget.Office => (await _permissions.GetUsersWithPermissionAsync(StudyPermissions.UpdateTaskProgress, officeId: task.OfficeId))
                     .Select(x => x.Id).ToList(),
-                _ => (await _permissions.GetUsersWithPermissionAsync(StudyPermissions.UpdateTaskProgress, departmentId: task.DepartmentId, exactUnit: true))
+                // مهمة القسم لكل موظفيه، بمكاتبهم وبلا مكتب (قرار المستخدم 2026-12-09)
+                _ => (await _permissions.GetUsersWithPermissionAsync(StudyPermissions.UpdateTaskProgress, departmentId: task.DepartmentId))
                     .Select(x => x.Id).ToList()
             };
             var now = DateTime.Now;

@@ -206,13 +206,15 @@ namespace Application.Features.CentralStudies.Stages
 
         public static bool IsOpen(StudyProject p) => p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended;
 
-        /// <summary>المهمة مسندة إلى المستخدم أو مكتبه أو قسمه (للقسم: موظفوه المباشرون بلا مكتب)</summary>
+        /// <summary>
+        /// المهمة مسندة إلى المستخدم أو مكتبه أو قسمه. مهمة القسم لكل موظفيه، في مكاتبه وبلا مكتب (قرار المستخدم 2026-12-09؛
+        /// كانت لموظفيه المباشرين بلا مكتب فلم يرها موظفو المكاتب). ProjectScope.TaskFilter و GetAssignedAsync بالقاعدة نفسها.
+        /// </summary>
         public static bool IsTarget(Viewer viewer, StageTask t) =>
             viewer.IsSuperAdmin
             || (t.TargetType == StudyTaskTarget.User && t.AssigneeUserId == viewer.Id)
             || (t.TargetType == StudyTaskTarget.Office && t.OfficeId != null && t.OfficeId == viewer.User.OfficeId)
-            || (t.TargetType == StudyTaskTarget.Department && t.DepartmentId != null && viewer.User.OfficeId == null
-                && t.DepartmentId == viewer.User.DepartmentId);
+            || (t.TargetType == StudyTaskTarget.Department && t.DepartmentId != null && t.DepartmentId == viewer.User.DepartmentId);
 
         public static void EnsureOpen(StudyProject p)
         {
