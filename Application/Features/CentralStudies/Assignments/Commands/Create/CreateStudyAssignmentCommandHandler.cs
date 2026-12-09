@@ -27,6 +27,7 @@ namespace Application.Features.CentralStudies.Assignments.Commands.Create
             var viewer = await _kit.ViewerAsync();
             var studyRequest = await _requests.GetByIdAsync(request.Dto.RequestId) ?? throw new KeyNotFoundException("الطلب غير موجود");
             StudyRules.EnsureInScope(viewer, studyRequest.BranchId);
+            await _kit.EnsureCanIssueAssignmentAsync(viewer, studyRequest);
             StudyRules.EnsureApproved(studyRequest.Status, "الطلب");
             if (await _service.ExistsForRequestAsync(studyRequest.Id))
                 throw new InvalidOperationException("للطلب تكليف داخلي مسبقاً — تكليف واحد لكل طلب");

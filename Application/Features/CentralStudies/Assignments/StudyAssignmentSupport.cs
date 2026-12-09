@@ -20,14 +20,16 @@ namespace Application.Features.CentralStudies.Assignments
             _kit = kit;
         }
 
-        public StudyAssignmentDto ToDto(StudyAssignment e, Viewer viewer)
+        public async Task<StudyAssignmentDto> ToDtoAsync(StudyAssignment e, Viewer viewer)
         {
             var dto = _kit.Mapper.Map<StudyAssignmentDto>(e);
             var inScope = StudyRules.InScope(viewer, e.Request.BranchId);
-            // التكليف في المسارين لحاملي صلاحيته في فرع الدراسة (إدارة المشاريع) — قرار المستخدم 2026-12-01
-            dto.CanEdit = inScope && viewer.Has("EditStudyAssignment") && StudyRules.IsEditable(e.Status);
+            // التكليف في المسارين لحاملي صلاحيته في فرع الدراسة (إدارة المشاريع) — قرار المستخدم 2026-12-01؛
+            // وتكليف دراسة المركزية ليس لقسم التنسيق والارتباط — قرار المستخدم 2026-12-09
+            var issuer = inScope && await _kit.CanIssueAssignmentAsync(viewer, e.Request);
+            dto.CanEdit = issuer && viewer.Has("EditStudyAssignment") && StudyRules.IsEditable(e.Status);
             dto.CanSubmit = dto.CanEdit;
-            dto.CanDelete = inScope && viewer.Has("DeleteStudyAssignment") && e.Status == StudyDocumentStatus.Draft;
+            dto.CanDelete = issuer && viewer.Has("DeleteStudyAssignment") && e.Status == StudyDocumentStatus.Draft;
             dto.CanCancel = inScope && viewer.Has(StudyPermissions.CancelDocuments)
                             && e.Status is not (StudyDocumentStatus.Draft or StudyDocumentStatus.Cancelled)
                             && (e.Response == null || e.Response.Status == StudyDocumentStatus.Cancelled);
@@ -95,7 +97,7 @@ namespace Application.Features.CentralStudies.Assignments
         public async Task<StudyAssignmentDto> DetailAsync(int id, Viewer viewer)
         {
             var entity = await LoadAsync(id, viewer);
-            var dto = ToDto(entity, viewer);
+            var dto = await ToDtoAsync(entity, viewer);
             dto.Chain = await _kit.ChainAsync(entity.RequestId);
             dto.Approvals = await _kit.ApprovalsAsync(ApprovalOwner.Of(entity));
             await _kit.AddWhoIsNextAsync(dto, StudyEntityType.Assignment, entity.Id, ApprovalOwner.Of(entity));

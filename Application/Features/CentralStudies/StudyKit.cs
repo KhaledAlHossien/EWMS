@@ -250,8 +250,9 @@ namespace Application.Features.CentralStudies
         }
 
         /// <summary>المستند التالي بعد مستند معتمد: صلاحية من يصدره وحدّه، وبيانات الطلب لنص الإشعار</summary>
+        /// <param name="ExcludeCoordination">التكليف الداخلي لدراسة المركزية: لا يُعدّ قسم التنسيق والارتباط من مصدريه (StudyRules.CanIssueAssignment)</param>
         private sealed record NextStepTarget(string Permission, string NextName, int BranchId, int? DepartmentId, StudyRequest Request, string Number,
-            string? NotificationTitle = null);
+            string? NotificationTitle = null, bool ExcludeCoordination = false);
 
         /// <summary>
         /// المستند التالي بعد مستند معتمد. دراسة الفرع الجغرافي تسير بالسلسلة نفسها: التكليف تصدره إدارة المشاريع (حاملو صلاحيته
@@ -263,9 +264,10 @@ namespace Application.Features.CentralStudies
             {
                 case StudyEntityType.Request:
                     var request = await _requests.GetByIdAsync(docId) ?? throw new KeyNotFoundException("الطلب غير موجود");
+                    var regional = StudyRules.IsRegional(request);
                     return new("CreateStudyAssignment",
-                        StudyRules.IsRegional(request) ? $"التكليف الداخلي لفرع {request.StudyBranch.Name}" : "التكليف الداخلي",
-                        request.BranchId, null, request, request.RequestNumber);
+                        regional ? $"التكليف الداخلي لفرع {request.StudyBranch.Name}" : "التكليف الداخلي",
+                        request.BranchId, null, request, request.RequestNumber, ExcludeCoordination: !regional);
                 case StudyEntityType.Assignment:
                     var assignment = await _assignments.GetByIdAsync(docId) ?? throw new KeyNotFoundException("التكليف غير موجود");
                     return new("CreateStudyResponse", "إشعار الرد", assignment.Request.BranchId, assignment.FollowingDepartmentId,
@@ -305,9 +307,13 @@ namespace Application.Features.CentralStudies
 
         private async Task<List<User>> IssuersOfAsync(NextStepTarget t)
         {
-            return t.DepartmentId is int dept
+            var holders = t.DepartmentId is int dept
                 ? await _permissions.GetUsersWithPermissionAsync(t.Permission, departmentId: dept)
                 : await _permissions.GetUsersWithPermissionAsync(t.Permission, branchId: t.BranchId);
+            if (!t.ExcludeCoordination) return holders;
+            var (coordination, _) = await PlanDepartmentsAsync(t.BranchId);
+            return holders.Where(u => OrganizationRole.IsSystemAdmin(u)
+                                      || !(u.DepartmentId is int d && coordination.Contains(d))).ToList();
         }
 
         /// <summary>حاملو صلاحية في قسم واحد (مثل موظفي القسم المتابع الذين يعدّلون الرد)</summary>
@@ -344,6 +350,21 @@ namespace Application.Features.CentralStudies
                 _planDepartmentsByBranch[branchId] = departments =
                     (await CoordinationDepartmentsAsync(branchId), await QualityDepartmentsAsync(branchId));
             return departments;
+        }
+
+        /// <summary>يصدر هذا المستخدم التكليف الداخلي لهذا الطلب (StudyRules.CanIssueAssignment) — دون الصلاحية وحدّ الفرع</summary>
+        public async Task<bool> CanIssueAssignmentAsync(Viewer viewer, StudyRequest request)
+        {
+            var track = StudyRules.TrackOf(request);
+            if (viewer.IsSuperAdmin || track == StudyTrack.Coordination) return true;
+            var (coordination, _) = await PlanDepartmentsAsync(request.BranchId);
+            return StudyRules.CanIssueAssignment(viewer, track, coordination);
+        }
+
+        public async Task EnsureCanIssueAssignmentAsync(Viewer viewer, StudyRequest request)
+        {
+            if (!await CanIssueAssignmentAsync(viewer, request))
+                throw new UnauthorizedAccessException(StudyRules.CentralAssignmentNotCoordination);
         }
 
         /// <summary>من يدير مراحل العمل ومراحل الجودة في مشروع بهذا الفرع والمسار (StudyRules.PlanAccessOf) — دون الصلاحية وحدّ الفرع والخطوة</summary>

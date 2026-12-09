@@ -22,6 +22,7 @@ namespace Application.Features.CentralStudies.Assignments.Commands.Update
         {
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id, viewer);
+            await _kit.EnsureCanIssueAssignmentAsync(viewer, entity.Request);
             StudyRules.EnsureEditable(entity.Status);
             await _support.EnsureDepartmentAsync(request.Dto.FollowingDepartmentId, entity.Request.BranchId);
             await _support.EnsureRegionalFollowingAsync(entity.Request, request.Dto.FollowingDepartmentId);
