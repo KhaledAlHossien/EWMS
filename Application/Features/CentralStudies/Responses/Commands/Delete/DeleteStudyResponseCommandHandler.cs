@@ -21,6 +21,7 @@ namespace Application.Features.CentralStudies.Responses.Commands.Delete
         {
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id, viewer);
+            StudyResponseSupport.EnsureFollowingDepartment(viewer, entity);
             StudyRules.EnsureDraftForDelete(entity.Status);
             if (entity.StartOrder != null) throw new InvalidOperationException("للرد أمر بدء — لا يُحذف");
             if (entity.DiwanTransaction != null) throw new InvalidOperationException("للرد معاملة ديوان — لا يُحذف");

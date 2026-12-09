@@ -32,7 +32,8 @@ namespace Application.Features.CentralStudies.Responses
             dto.PlanningPartMissing = StudyResponseParts.PlanningMissing(e);
             dto.CanEdit = dto.CanEditFollowingPart;
             dto.CanSubmit = dto.CanEditFollowingPart;
-            dto.CanDelete = inScope && viewer.Has("DeleteStudyResponse") && e.Status == StudyDocumentStatus.Draft;
+            dto.CanDelete = inScope && viewer.Has("DeleteStudyResponse") && e.Status == StudyDocumentStatus.Draft
+                            && StudyRules.InDepartment(viewer, e.Assignment.FollowingDepartmentId);
             var diwanOpen = e.DiwanTransaction is { } diwan && diwan.Status != StudyDocumentStatus.Cancelled;
             dto.CanCancel = inScope && viewer.Has(StudyPermissions.CancelDocuments)
                             && e.Status is not (StudyDocumentStatus.Draft or StudyDocumentStatus.Cancelled)
