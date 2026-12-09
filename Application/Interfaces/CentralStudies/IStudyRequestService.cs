@@ -27,5 +27,11 @@ namespace Application.Interfaces
 
         /// <summary>سلسلة الدراسة كاملة من الطلب إلى المشروع</summary>
         Task<StudyChainDto> GetChainAsync(int requestId);
+
+        /// <summary>
+        /// المستندات المعتمدة التي لم يصدر مستندها التالي بعد (الطلب، التكليف، الرد، معاملة الديوان بموافقة مركزية، أمر البدء)،
+        /// وآخر تغيير فيها قبل before — لاستدراك إشعار «الخطوة التالية» (StudyKit.CatchUpNextStepAsync)
+        /// </summary>
+        Task<List<(StudyEntityType Type, int Id)>> GetAwaitingNextStepAsync(DateTime before);
     }
 }

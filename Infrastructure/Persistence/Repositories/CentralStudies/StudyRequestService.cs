@@ -91,6 +91,40 @@ namespace Infrastructure.Persistence.Repositories
             await SaveChangesAsync();
         }
 
+        public async Task<List<(StudyEntityType Type, int Id)>> GetAwaitingNextStepAsync(DateTime before)
+        {
+            const StudyDocumentStatus approved = StudyDocumentStatus.Approved;
+            const StudyDocumentStatus cancelled = StudyDocumentStatus.Cancelled;
+            var requests = await _context.StudyRequests.AsNoTracking()
+                .Where(r => r.Status == approved && (r.UpdatedAt ?? r.CreatedAt) < before
+                            && (r.Assignment == null || r.Assignment.Status == cancelled)
+                            && (r.Project == null || r.Project.Status == StudyProjectStatus.Cancelled))
+                .Select(r => r.Id).ToListAsync();
+            var assignments = await _context.StudyAssignments.AsNoTracking()
+                .Where(a => a.Status == approved && (a.UpdatedAt ?? a.CreatedAt) < before
+                            && (a.Response == null || a.Response.Status == cancelled))
+                .Select(a => a.Id).ToListAsync();
+            var responses = await _context.StudyAssignmentResponses.AsNoTracking()
+                .Where(s => s.Status == approved && (s.UpdatedAt ?? s.CreatedAt) < before && s.StartOrder == null
+                            && (s.DiwanTransaction == null || s.DiwanTransaction.Stage == StudyDiwanStage.ReadyToResend))
+                .Select(s => s.Id).ToListAsync();
+            var diwan = await _context.StudyDiwanTransactions.AsNoTracking()
+                .Where(t => t.Stage == StudyDiwanStage.CentralApproved && t.CentralDecision == StudyDiwanDecision.Approved
+                            && (t.UpdatedAt ?? t.CreatedAt) < before && t.Response.StartOrder == null
+                            && t.Response.Recommendation != StudyRecommendation.NotAvailable)
+                .Select(t => t.Id).ToListAsync();
+            var orders = await _context.StudyStartOrders.AsNoTracking()
+                .Where(o => o.Status == approved && (o.UpdatedAt ?? o.CreatedAt) < before
+                            && (o.Project == null || o.Project.Status == StudyProjectStatus.Cancelled))
+                .Select(o => o.Id).ToListAsync();
+            return requests.Select(id => (StudyEntityType.Request, id))
+                .Concat(assignments.Select(id => (StudyEntityType.Assignment, id)))
+                .Concat(responses.Select(id => (StudyEntityType.Response, id)))
+                .Concat(diwan.Select(id => (StudyEntityType.DiwanTransaction, id)))
+                .Concat(orders.Select(id => (StudyEntityType.StartOrder, id)))
+                .ToList();
+        }
+
         public async Task<StudyChainDto> GetChainAsync(int requestId) =>
             await _context.StudyRequests.Where(r => r.Id == requestId)
                 .Select(r => new StudyChainDto

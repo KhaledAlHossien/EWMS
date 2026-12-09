@@ -16,6 +16,11 @@ namespace Infrastructure.Persistence.Repositories
             _pusher = pusher;
         }
 
+        public async Task<HashSet<int>> GetRecipientsAsync(Domain.Enums.NotificationType type, string relatedEntityType, int relatedEntityId) =>
+            (await _context.Notifications
+                .Where(n => n.Type == type && n.RelatedEntityType == relatedEntityType && n.RelatedEntityId == relatedEntityId)
+                .Select(n => n.UserId).Distinct().ToListAsync()).ToHashSet();
+
         public async Task AddAsync(Notification notification)
         {
             await _context.Notifications.AddAsync(notification);

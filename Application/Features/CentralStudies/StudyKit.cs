@@ -471,11 +471,17 @@ namespace Application.Features.CentralStudies
             if (target == null) return;
 
             var viewer = await ViewerAsync();
-            var recipients = await IssuersOfAsync(target);
+            var recipients = (await IssuersOfAsync(target)).Where(u => u.Id != viewer.Id).Select(u => u.Id);
+            var notes = NextStepNotes(target, approvedType, docId, recipients);
+            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+        }
+
+        private static List<Notification> NextStepNotes(NextStepTarget target, StudyEntityType approvedType, int docId, IEnumerable<int> recipients)
+        {
             var now = DateTime.Now;
             var message = $"{StudyRules.Name(approvedType)} {target.Number} — {target.Request.MainBeneficiary}"
                           + (target.Request.Urgency == StudyUrgency.Urgent ? " (مستعجل)" : "");
-            var notes = recipients.Where(u => u.Id != viewer.Id).Select(u => u.Id).Distinct().Select(id => new Notification
+            return recipients.Distinct().Select(id => new Notification
             {
                 UserId = id,
                 Title = target.NotificationTitle ?? $"دراسة بانتظار إصدار {target.NextName}",
@@ -485,7 +491,33 @@ namespace Application.Features.CentralStudies
                 RelatedEntityId = docId,
                 CreatedAt = now
             }).ToList();
-            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+        }
+
+        /// <summary>
+        /// استدراك إشعار «الخطوة التالية» (TaskReminderWorker، كل دورة): إشعار الاعتماد يُرسل مرة واحدة لحاملي صلاحية الإصدار
+        /// لحظتها، فمن نال الصلاحية أو انتقل إلى القسم المعني بعدها لم يصله شيء (حالة 2026-12-09: مُنح رئيس القسم المتابع صلاحية
+        /// كتابة الرد بعد اعتماد التكليف). لكل مستند معتمد لم يصدر تاليه: يُرسل لمن يصدره الآن ولم يصله إشعار عنه من قبل،
+        /// بلا من وقّع المستند (تصرّف فيه) ولا منشئ الطلب. لا يحتاج مستخدماً حالياً. يُعيد عدد الإشعارات.
+        /// </summary>
+        public async Task<int> CatchUpNextStepAsync(DateTime now)
+        {
+            var sent = 0;
+            // مهلة: إشعار الاعتماد نفسه يُكتب بعد حفظ المستند في الطلب ذاته
+            foreach (var (type, id) in await _requests.GetAwaitingNextStepAsync(now.AddMinutes(-5)))
+            {
+                var target = await NextStepOfAsync(type, id);
+                if (target == null) continue;
+                var skip = await _notifications.GetRecipientsAsync(NotificationType.StudyNextStepReady, RelatedType(type), id);
+                if (type == StudyEntityType.Request) skip.Add(target.Request.CreatedByUserId);
+                else skip.UnionWith((await _approvals.GetForOwnerAsync(type, id))
+                    .Where(r => r.SignerUserId != null).Select(r => r.SignerUserId!.Value));
+                var recipients = (await IssuersOfAsync(target)).Select(u => u.Id).Where(u => !skip.Contains(u)).ToList();
+                if (recipients.Count == 0) continue;
+                var notes = NextStepNotes(target, type, id, recipients);
+                await _notifications.AddRangeAsync(notes);
+                sent += notes.Count;
+            }
+            return sent;
         }
 
         /// <summary>أقصى عدد أسماء يُعرض في «من يوقّع أو يصدر التالي» (الباقي يُذكر عدداً)</summary>
