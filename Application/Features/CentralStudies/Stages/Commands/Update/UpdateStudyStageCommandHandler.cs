@@ -29,6 +29,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Update
             var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, stage.Project, stage.IsQualityControl, viewer);
 
             var oldName = stage.Name;
+            var oldResponsible = stage.ResponsibleDepartmentId;
             stage.Name = name;
             stage.Weight = request.Dto.Weight;
             stage.PlannedStartDate = request.Dto.PlannedStartDate?.Date;
@@ -45,6 +46,9 @@ namespace Application.Features.CentralStudies.Stages.Commands.Update
             }
             await _service.UpdateStageAsync(stage, request.Dto.RowVersion);
             await _support.LogAsync(stage.ProjectId, StudyEntityType.Stage, stage.Id, StudyLogAction.Edited, oldName == stage.Name ? $"عدّل المرحلة «{stage.Name}»" : $"عدّل المرحلة «{oldName}» ← «{stage.Name}»");
+            // نُقلت المرحلة إلى قسم آخر: يُشعر القسم الجديد
+            if (responsible is int department && department != oldResponsible)
+                await _kit.NotifyStageAssignedAsync(stage.Project, stage, department);
             return await _support.StageDetailAsync(stage.Id, viewer);
         }
     }

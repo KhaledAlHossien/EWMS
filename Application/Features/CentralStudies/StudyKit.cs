@@ -236,6 +236,28 @@ namespace Application.Features.CentralStudies
             if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
         }
 
+        /// <summary>
+        /// أُسندت مرحلة إلى قسم (عند إضافتها، أو بتغيير القسم المسؤول): لمن يملك صلاحية إضافة مهام المراحل في ذلك القسم
+        /// (رئيسه، وهو من يقسّم المرحلة مهاماً)، بلا من أسندها (قرار المستخدم 2026-12-09).
+        /// </summary>
+        public async Task NotifyStageAssignedAsync(StudyProject project, ProjectStage stage, int departmentId)
+        {
+            var viewer = await ViewerAsync();
+            var heads = await DepartmentHoldersAsync("CreateStudyTask", departmentId);
+            var now = DateTime.Now;
+            var notes = heads.Select(u => u.Id).Where(id => id != viewer.Id).Distinct().Select(id => new Notification
+            {
+                UserId = id,
+                Title = stage.IsQualityControl ? "مرحلة ضبط جودة جديدة لقسمك" : "مرحلة جديدة لقسمك في مشروع دراسات",
+                Message = $"«{stage.Name}» في المشروع {project.Code} — {project.Name}: قسّمها مهاماً",
+                Type = NotificationType.StudyStageAssigned,
+                RelatedEntityType = RelatedType(StudyEntityType.Project),
+                RelatedEntityId = project.Id,
+                CreatedAt = now
+            }).ToList();
+            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+        }
+
         public async Task<IReadOnlyCollection<Notification>> ProjectReactivationNotificationsAsync(StudyProject project, int requestId, CancellationToken ct)
         {
             var (assignees, departments) = await _projects.GetOpenTaskRecipientsAsync(project.Id, ct);
