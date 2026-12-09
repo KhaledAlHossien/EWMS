@@ -250,7 +250,7 @@ namespace Application.Features.CentralStudies
         }
 
         /// <summary>المستند التالي بعد مستند معتمد: صلاحية من يصدره وحدّه، وبيانات الطلب لنص الإشعار</summary>
-        /// <param name="ExcludeCoordination">التكليف الداخلي لدراسة المركزية: لا يُعدّ قسم التنسيق والارتباط من مصدريه (StudyRules.CanIssueAssignment)</param>
+        /// <param name="ExcludeCoordination">التكليف وأمر البدء والمشروع لدراسة المركزية: لا يُعدّ قسم التنسيق والارتباط من مصدريها (StudyRules.CanIssueCentralDocument)</param>
         private sealed record NextStepTarget(string Permission, string NextName, int BranchId, int? DepartmentId, StudyRequest Request, string Number,
             string? NotificationTitle = null, bool ExcludeCoordination = false);
 
@@ -291,11 +291,13 @@ namespace Application.Features.CentralStudies
                         || diwan.Response.Recommendation == StudyRecommendation.NotAvailable || diwan.Response.StartOrder != null)
                         return null;
                     return new("CreateStudyStartOrder", "أمر البدء", diwan.Response.Assignment.Request.BranchId,
-                        RegionalFollowerDepartment(diwan.Response.Assignment), diwan.Response.Assignment.Request, diwan.TransactionNumber);
+                        RegionalFollowerDepartment(diwan.Response.Assignment), diwan.Response.Assignment.Request, diwan.TransactionNumber,
+                        ExcludeCoordination: !StudyRules.IsRegional(diwan.Response.Assignment.Request));
                 case StudyEntityType.StartOrder:
                     var order = await _startOrders.GetByIdAsync(docId) ?? throw new KeyNotFoundException("أمر البدء غير موجود");
                     return new("CreateStudyProject", "مشروع الدراسة", order.Response.Assignment.Request.BranchId,
-                        RegionalFollowerDepartment(order.Response.Assignment), order.Response.Assignment.Request, order.OrderNumber);
+                        RegionalFollowerDepartment(order.Response.Assignment), order.Response.Assignment.Request, order.OrderNumber,
+                        ExcludeCoordination: !StudyRules.IsRegional(order.Response.Assignment.Request));
                 default:
                     return null;
             }
@@ -352,19 +354,19 @@ namespace Application.Features.CentralStudies
             return departments;
         }
 
-        /// <summary>يصدر هذا المستخدم التكليف الداخلي لهذا الطلب (StudyRules.CanIssueAssignment) — دون الصلاحية وحدّ الفرع</summary>
-        public async Task<bool> CanIssueAssignmentAsync(Viewer viewer, StudyRequest request)
+        /// <summary>يصدر هذا المستخدم التكليف أو أمر البدء لهذه الدراسة (StudyRules.CanIssueCentralDocument) — دون الصلاحية وحدّ الفرع</summary>
+        public async Task<bool> CanIssueCentralDocumentAsync(Viewer viewer, StudyRequest request)
         {
             var track = StudyRules.TrackOf(request);
             if (viewer.IsSuperAdmin || track == StudyTrack.Coordination) return true;
             var (coordination, _) = await PlanDepartmentsAsync(request.BranchId);
-            return StudyRules.CanIssueAssignment(viewer, track, coordination);
+            return StudyRules.CanIssueCentralDocument(viewer, track, coordination);
         }
 
-        public async Task EnsureCanIssueAssignmentAsync(Viewer viewer, StudyRequest request)
+        /// <param name="message">StudyRules.CentralAssignmentNotCoordination أو CentralStartOrderNotCoordination</param>
+        public async Task EnsureCanIssueCentralDocumentAsync(Viewer viewer, StudyRequest request, string message)
         {
-            if (!await CanIssueAssignmentAsync(viewer, request))
-                throw new UnauthorizedAccessException(StudyRules.CentralAssignmentNotCoordination);
+            if (!await CanIssueCentralDocumentAsync(viewer, request)) throw new UnauthorizedAccessException(message);
         }
 
         /// <summary>من يدير مراحل العمل ومراحل الجودة في مشروع بهذا الفرع والمسار (StudyRules.PlanAccessOf) — دون الصلاحية وحدّ الفرع والخطوة</summary>

@@ -26,7 +26,7 @@ namespace Application.Features.CentralStudies.Assignments
             var inScope = StudyRules.InScope(viewer, e.Request.BranchId);
             // التكليف في المسارين لحاملي صلاحيته في فرع الدراسة (إدارة المشاريع) — قرار المستخدم 2026-12-01؛
             // وتكليف دراسة المركزية ليس لقسم التنسيق والارتباط — قرار المستخدم 2026-12-09
-            var issuer = inScope && await _kit.CanIssueAssignmentAsync(viewer, e.Request);
+            var issuer = inScope && await _kit.CanIssueCentralDocumentAsync(viewer, e.Request);
             dto.CanEdit = issuer && viewer.Has("EditStudyAssignment") && StudyRules.IsEditable(e.Status);
             dto.CanSubmit = dto.CanEdit;
             dto.CanDelete = issuer && viewer.Has("DeleteStudyAssignment") && e.Status == StudyDocumentStatus.Draft;

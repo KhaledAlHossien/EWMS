@@ -23,6 +23,7 @@ namespace Application.Features.CentralStudies.StartOrders.Commands.Delete
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureDraftForDelete(entity.Status);
             StudyRules.EnsureRegionalFollower(viewer, entity.Response.Assignment);
+            await _kit.EnsureCanIssueCentralDocumentAsync(viewer, entity.Response.Assignment.Request, StudyRules.CentralStartOrderNotCoordination);
             if (entity.Project != null) throw new InvalidOperationException("لأمر البدء مشروع — لا يُحذف");
             var requestId = entity.Response.Assignment.RequestId;
             var number = entity.OrderNumber;

@@ -22,9 +22,11 @@ namespace Application.Features.CentralStudies.StartOrders.Queries.Search
             var viewer = await _kit.ViewerAsync();
             var (page, size) = StudyRules.NormalizePaging(request.Filter.Page, request.Filter.PageSize);
             var (items, total) = await _service.SearchAsync(request.Filter, StudyRules.BranchLimit(viewer), page, size);
+            var dtos = new List<StudyStartOrderDto>(items.Count);
+            foreach (var x in items) dtos.Add(await _support.ToDtoAsync(x, viewer));   // تتابعاً: سياق EF واحد
             return new PagedResultDto<StudyStartOrderDto>
             {
-                Items = items.Select(x => _support.ToDto(x, viewer)).ToList(),
+                Items = dtos,
                 TotalCount = total,
                 Page = page,
                 PageSize = size

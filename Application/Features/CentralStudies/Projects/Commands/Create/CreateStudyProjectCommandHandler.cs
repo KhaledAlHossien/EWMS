@@ -38,6 +38,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
             // ويدير مراحله ومهامه التنسيق والارتباط وحده (StudyRules.CanManagePlan)
             var regional = StudyRules.IsRegional(studyRequest);
             StudyRules.EnsureRegionalFollower(viewer, assignment);
+            await _kit.EnsureCanIssueCentralDocumentAsync(viewer, studyRequest, StudyRules.CentralProjectNotCoordination);
             if (regional) await _support.CoordinationManagerAsync(studyRequest.BranchId, order.ProjectManagerUserId, viewer);
 
             // الكود يُنسخ من التكليف، ويُطلب هنا إن خلا التكليف منه

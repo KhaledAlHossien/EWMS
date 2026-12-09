@@ -35,7 +35,7 @@ namespace Application.Features.CentralStudies.DiwanTransactions
         public static bool CanBeSubmitted(StudyDiwanStage stage) =>
             stage is StudyDiwanStage.Registering or StudyDiwanStage.ReturnedToDiwan;
 
-        public StudyDiwanTransactionDto ToDto(StudyDiwanTransaction e, Viewer viewer)
+        public async Task<StudyDiwanTransactionDto> ToDtoAsync(StudyDiwanTransaction e, Viewer viewer)
         {
             var dto = _kit.Mapper.Map<StudyDiwanTransactionDto>(e);
             var inScope = StudyRules.InScope(viewer, e.Response.Assignment.Request.BranchId);
@@ -54,6 +54,8 @@ namespace Application.Features.CentralStudies.DiwanTransactions
             // أمر بدء دراسة الفرع الجغرافي يصدره التنسيق والارتباط (القسم المتابع للتكليف)
             dto.CanCreateStartOrder = inScope && viewer.Has("CreateStudyStartOrder") && ReadyForStartOrder(e) && e.Response.StartOrder == null
                                       && StudyRules.RegionalFollowerOk(viewer, e.Response.Assignment);
+            // وأمر بدء دراسة المركزية ليس للتنسيق والارتباط (قرار المستخدم 2026-12-09)
+            if (dto.CanCreateStartOrder) dto.CanCreateStartOrder = await _kit.CanIssueCentralDocumentAsync(viewer, e.Response.Assignment.Request);
             return dto;
         }
 
@@ -80,7 +82,7 @@ namespace Application.Features.CentralStudies.DiwanTransactions
         public async Task<StudyDiwanTransactionDto> DetailAsync(int id, Viewer viewer)
         {
             var entity = await LoadAsync(id, viewer);
-            var dto = ToDto(entity, viewer);
+            var dto = await ToDtoAsync(entity, viewer);
             dto.Chain = await _kit.ChainAsync(entity.Response.Assignment.RequestId);
             dto.Approvals = await _kit.ApprovalsAsync(ApprovalOwner.Of(entity));
             await _kit.AddDiwanWhoIsNextAsync(dto, entity);

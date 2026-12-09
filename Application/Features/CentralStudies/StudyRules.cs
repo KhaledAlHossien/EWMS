@@ -348,16 +348,22 @@ namespace Application.Features.CentralStudies
             !IsRegional(assignment.Request) || InDepartment(viewer, assignment.FollowingDepartmentId);
 
         /// <summary>
-        /// إصدار التكليف الداخلي (إنشاء، تعديل، إرسال، حذف المسودة) فوق صلاحيته: دراسة المركزية لا يصدر تكليفها قسم التنسيق
-        /// والارتباط وإن ملك الصلاحية، لأنه يتابع دراسات الأفرع الجغرافية وحدها (قرار المستخدم 2026-12-09).
-        /// الفرع الجغرافي بلا هذا القيد؛ مدير النظام مستثنى. coordinationDepartments = StudyKit.CoordinationDepartmentsAsync.
+        /// إصدار التكليف الداخلي وأمر البدء (إنشاء، تعديل، إرسال، حذف المسودة) وإنشاء المشروع فوق صلاحياتها: في دراسة المركزية لا يتولاها
+        /// قسم التنسيق والارتباط وإن ملك الصلاحية، لأنه يتابع دراسات الأفرع الجغرافية وحدها (قرار المستخدم 2026-12-09: التكليف، ثم أمر البدء، ثم المشروع).
+        /// الفرع الجغرافي بلا هذا القيد (أمر بدئه للتنسيق أصلاً)؛ مدير النظام مستثنى. coordinationDepartments = StudyKit.CoordinationDepartmentsAsync.
         /// </summary>
-        public static bool CanIssueAssignment(Viewer viewer, StudyTrack track, IReadOnlySet<int> coordinationDepartments) =>
+        public static bool CanIssueCentralDocument(Viewer viewer, StudyTrack track, IReadOnlySet<int> coordinationDepartments) =>
             viewer.IsSuperAdmin || track == StudyTrack.Coordination
             || !(viewer.User.DepartmentId is int department && coordinationDepartments.Contains(department));
 
         public const string CentralAssignmentNotCoordination =
             "التكليف الداخلي لدراسة المركزية تصدره إدارة المشاريع، لا قسم التنسيق والارتباط (فهو يتابع دراسات الأفرع الجغرافية)";
+
+        public const string CentralProjectNotCoordination =
+            "مشروع دراسة المركزية تنشئه إدارة المشاريع، لا قسم التنسيق والارتباط (فهو يتابع دراسات الأفرع الجغرافية)";
+
+        public const string CentralStartOrderNotCoordination =
+            "أمر البدء لدراسة المركزية تصدره إدارة المشاريع، لا قسم التنسيق والارتباط (فهو يتابع دراسات الأفرع الجغرافية)";
 
         public static void EnsureRegionalFollower(Viewer viewer, StudyAssignment assignment)
         {
