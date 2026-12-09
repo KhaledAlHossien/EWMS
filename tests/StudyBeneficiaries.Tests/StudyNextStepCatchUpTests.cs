@@ -74,6 +74,23 @@ public sealed class StudyNextStepCatchUpTests : IDisposable
         Assert.Equal((Head, "StudyProject", 7), (note.UserId, note.RelatedEntityType, note.RelatedEntityId));
     }
 
+    [Fact]
+    public async Task A_stage_given_to_a_department_notifies_who_splits_it_into_tasks()
+    {
+        await SeedAsync(approvedAt: Now.AddHours(-2));
+        _db.Permissions.Add(new Permission { Id = 3, Name = "CreateStudyTask" });
+        _db.RolePermissions.AddRange(new RolePermission { RoleId = OtherHead, PermissionId = 3 }, new RolePermission { RoleId = BranchHead, PermissionId = 3 });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        // مرحلة للقسم 2: يصل لرئيسه، لا لمن في القسم 1 ولا لمن أضافها
+        await Kit(BranchHead).NotifyStageAssignedAsync(new StudyProject { Id = 7, Code = "0-26-N-222-12", Name = "مبنى" },
+            new ProjectStage { Name = "التصميم الإنشائي" }, 2);
+        var note = Assert.Single(await _db.Notifications.Where(n => n.Type == NotificationType.StudyStageAssigned).AsNoTracking().ToListAsync());
+        Assert.Equal((OtherHead, "StudyProject", 7), (note.UserId, note.RelatedEntityType, note.RelatedEntityId));
+        Assert.Contains("التصميم الإنشائي", note.Message);
+    }
+
     private Task<List<Notification>> Notices() =>
         _db.Notifications.Where(n => n.Type == NotificationType.StudyNextStepReady).AsNoTracking().ToListAsync();
 

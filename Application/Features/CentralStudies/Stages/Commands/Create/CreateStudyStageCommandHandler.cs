@@ -56,6 +56,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Create
             };
             await _service.AddStageAsync(stage);
             await _support.LogAsync(project.Id, StudyEntityType.Stage, stage.Id, StudyLogAction.Created, quality ? $"أضاف مرحلة ضبط الجودة «{stage.Name}» إلى المشروع {project.Code}" : $"أضاف المرحلة «{stage.Name}» إلى المشروع {project.Code}");
+            if (responsible is int department) await _kit.NotifyStageAssignedAsync(project, stage, department);
             return await _support.StageDetailAsync(stage.Id, viewer);
         }
     }
