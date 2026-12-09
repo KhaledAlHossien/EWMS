@@ -40,6 +40,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.AddDepartment
             });
             await _kit.LogAsync(project.RequestId, StudyEntityType.ProjectDepartment, project.Id, StudyLogAction.Created,
                 $"أضاف القسم {department.Name} إلى المشروع {project.Code}");
+            await _kit.NotifyDepartmentAddedAsync(project, department.Id);
             return await _support.DetailAsync(project.Id, viewer);
         }
     }
