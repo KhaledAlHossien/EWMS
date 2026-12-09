@@ -104,6 +104,28 @@ public sealed class StudyProjectPlanTests : IDisposable
     }
 
     [Fact]
+    public void A_whole_department_task_reaches_the_employees_of_its_offices()
+    {
+        // موظف في مكتب 5 من القسم 1، بلا صلاحية رؤية أو بصلاحية رؤية مكتبه
+        Viewer In(params string[] permissions) => new(new User
+        {
+            Id = 90, RoleId = 90, Role = new Role { Name = "Emp" }, DepartmentId = 1, OfficeId = 5,
+            FullName = "e", Email = "e@x.invalid", PasswordHash = "x"
+        }, permissions.ToHashSet());
+        var departmentTask = new StageTask { TargetType = StudyTaskTarget.Department, DepartmentId = 1, Stage = new ProjectStage(), Assignee = new User { RoleId = 1, FullName = "a", Email = "a@x.invalid", PasswordHash = "x" } };   // تُقرأ ملاحتها في الشرط خارج SQL
+        var otherDepartment = new StageTask { TargetType = StudyTaskTarget.Department, DepartmentId = 2, Stage = new ProjectStage(), Assignee = new User { RoleId = 1, FullName = "a", Email = "a@x.invalid", PasswordHash = "x" } };
+
+        foreach (var viewer in new[] { In(), In(StudyPermissions.ViewOfficeTasks) })
+        {
+            Assert.True(StudyStageSupport.IsTarget(viewer, departmentTask));
+            Assert.False(StudyStageSupport.IsTarget(viewer, otherDepartment));
+            var visible = ProjectScope.For(viewer, managerUserId: 1).TaskFilter()!.Compile();
+            Assert.True(visible(departmentTask));
+            Assert.False(visible(otherDepartment));
+        }
+    }
+
+    [Fact]
     public void Coordination_does_not_issue_the_assignment_of_a_central_study()
     {
         var coordination = new HashSet<int> { Coordination };
