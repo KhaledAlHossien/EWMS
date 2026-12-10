@@ -36,7 +36,7 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Upload
             StudyRules.Require(viewer, StudyPermissions.UploadSchedule, "يرفع مخطط التنفيذ الزمني التخطيط وإدارة المشاريع");
             var kind = StudyScheduleSupport.KindOf(request.Kind);
             var project = await _projects.LoadAsync(request.ProjectId, viewer);
-            StudyScheduleRules.EnsureUploadAllowed(project, await _support.HandoverPendingAsync(project.Id));
+            StudyScheduleRules.EnsureUploadAllowed(project, await _support.HandoverPendingAsync(project.Id), kind);
 
             string? originalName = null;
             await using var staged = await _files.StageAsync(FileAreas.Studies, $"projects/{project.Id}",

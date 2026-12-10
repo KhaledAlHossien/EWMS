@@ -5,7 +5,7 @@ using Domain.Entities.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Schedules
 {
-    /// <summary>ما تتشاركه عمليات مخطط التنفيذ الزمني: تحميل المشروع بحدّ الرؤية، وهل تسليم المشروع قيد التوقيع، وإشعار من يرفع المخطط</summary>
+    /// <summary>ما تتشاركه عمليات مخطط التنفيذ الزمني: تحميل المشروع بحدّ الرؤية أو لقرار إدارة التصميم، وهل تسليم المشروع قيد التوقيع، وإشعار من يرفع المخطط</summary>
     public class StudyScheduleSupport
     {
         private readonly IStudyApprovalService _approvals;
@@ -25,6 +25,15 @@ namespace Application.Features.CentralStudies.Schedules
             var project = await _projects.LoadAsync(projectId, viewer);
             if (!StudyScheduleRules.CanView(viewer, project.BranchId, ProjectScope.For(viewer, project).IsFull))
                 throw new UnauthorizedAccessException("لا تملك صلاحية عرض مخطط التنفيذ الزمني لهذا المشروع");
+            return project;
+        }
+
+        /// <summary>قرار إدارة التصميم (موافقة أو إعادة): الصلاحية والفرع (403)، ثم حالة المشروع (400)</summary>
+        public async Task<StudyProject> LoadForDecisionAsync(int projectId, Viewer viewer)
+        {
+            StudyRules.Require(viewer, StudyPermissions.SignAsDesignManagement, "توافق على مخطط التنفيذ الزمني إدارة التصميم");
+            var project = await _projects.LoadAsync(projectId, viewer);
+            StudyScheduleRules.EnsureDecisionAllowed(project, await HandoverPendingAsync(project.Id));
             return project;
         }
 

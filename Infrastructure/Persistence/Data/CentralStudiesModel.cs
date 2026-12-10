@@ -254,6 +254,9 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.QualityApprovedBy).WithMany().HasForeignKey(x => x.QualityApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.QualitySignature).WithMany().HasForeignKey(x => x.QualitySignatureId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.ScheduleSubmittedBy).WithMany().HasForeignKey(x => x.ScheduleSubmittedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.ScheduleApprovedBy).WithMany().HasForeignKey(x => x.ScheduleApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.ScheduleSignature).WithMany().HasForeignKey(x => x.ScheduleSignatureId).OnDelete(DeleteBehavior.Restrict);
+                e.Property(x => x.ScheduleReturnReason).HasMaxLength(1000);
                 e.HasOne(x => x.ArchivedBy).WithMany().HasForeignKey(x => x.ArchivedByUserId).OnDelete(DeleteBehavior.Restrict);
 
                 e.HasIndex(x => x.Code).IsUnique();
