@@ -105,6 +105,7 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.AssignmentDate).HasColumnType("date");
                 e.Property(x => x.ProjectCode).HasMaxLength(100);
                 e.Property(x => x.AllocatedBudget).HasPrecision(18, 2);
+                e.Property(x => x.BeneficiaryBudget).HasPrecision(18, 2);
                 e.Property(x => x.ScopeSummary).HasMaxLength(4000).IsRequired();
                 e.Property(x => x.ReferralDate).HasColumnType("date");
                 e.Property(x => x.ResponseDeadline).HasColumnType("date");

@@ -60,6 +60,8 @@ namespace Infrastructure.Persistence.Repositories
             _context.StudyApprovals.AddRange(rows);
         }
 
+        public void Add(StudyApproval row) => _context.StudyApprovals.Add(row);
+
         public Task SaveAsync() => SaveChangesAsync();
     }
 

@@ -111,6 +111,7 @@ namespace Application.Features.CentralStudies.Assignments
             e.FollowingDepartmentId = dto.FollowingDepartmentId;
             e.AssignmentDate = dto.AssignmentDate.Date;
             e.AllocatedBudget = dto.AllocatedBudget;
+            e.BeneficiaryBudget = dto.BeneficiaryBudget;
             e.ScopeSummary = dto.ScopeSummary.Trim();
             e.NeedsTechnicalEvaluation = dto.NeedsTechnicalEvaluation;
             e.NeedsResourceEstimate = dto.NeedsResourceEstimate;
