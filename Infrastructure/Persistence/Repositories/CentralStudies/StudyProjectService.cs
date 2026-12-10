@@ -24,6 +24,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(p => p.Manager)
                 .Include(p => p.QualityApprovedBy)
                 .Include(p => p.ScheduleSubmittedBy)
+                .Include(p => p.ScheduleApprovedBy)
                 .Include(p => p.ArchivedBy)
                 .Include(p => p.CreatedBy)
                 .Include(p => p.Stages).ThenInclude(s => s.ResponsibleDepartment)
@@ -140,6 +141,10 @@ namespace Infrastructure.Persistence.Repositories
                     QualityApprovedByName = p.QualityApprovedBy == null ? null : p.QualityApprovedBy.FullName,
                     ScheduleSubmittedAt = p.ScheduleSubmittedAt,
                     ScheduleSubmittedByName = p.ScheduleSubmittedBy == null ? null : p.ScheduleSubmittedBy.FullName,
+                    ScheduleApprovedAt = p.ScheduleApprovedAt,
+                    ScheduleApprovedByName = p.ScheduleApprovedBy == null ? null : p.ScheduleApprovedBy.FullName,
+                    ScheduleReturnedAt = p.ScheduleReturnedAt,
+                    ScheduleReturnReason = p.ScheduleReturnReason,
                     ArchivedAt = p.ArchivedAt,
                     ArchivedByName = p.ArchivedBy == null ? null : p.ArchivedBy.FullName,
                     StartOrderStatus = p.StartOrder == null ? 0 : (int)p.StartOrder.Status,
@@ -195,7 +200,7 @@ namespace Infrastructure.Persistence.Repositories
             {
                 project.Stages = stagesByProject[project.Id].OrderBy(s => s.SortOrder).ThenBy(s => s.Id).ToList();
                 project.StatusName = StudyRules.Name((StudyProjectStatus)project.Status);
-                project.QualityPhaseName = StudyRules.Name((StudyQualityPhase)project.QualityPhase);
+                project.QualityPhaseName = StudyRules.Name((StudyQualityPhase)project.QualityPhase, project.ScheduleApprovedAt != null);
                 project.TrackName = StudyRules.Name((StudyTrack)project.Track);
                 // مراحل العمل وحدها (StudyRules.ProjectProgress)
                 project.Progress = StudyRules.Weighted(project.Stages

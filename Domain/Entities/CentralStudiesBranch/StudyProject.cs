@@ -61,6 +61,18 @@
         public int? ScheduleSubmittedByUserId { get; set; }
         public User? ScheduleSubmittedBy { get; set; }
         public DateTime? ScheduleSubmittedAt { get; set; }
+        /// <summary>
+        /// موافقة إدارة التصميم على المخطط بعد تأكيده (2026-12-10): من وافق ومتى ونسخة توقيعه لحظتها. في الخطوة 4 بلا موافقة = بانتظار
+        /// إدارة التصميم، ومعها = بانتظار الطباعة والأرشفة. يُمسح بكل تأكيد جديد للمخطط.
+        /// </summary>
+        public int? ScheduleApprovedByUserId { get; set; }
+        public User? ScheduleApprovedBy { get; set; }
+        public DateTime? ScheduleApprovedAt { get; set; }
+        public int? ScheduleSignatureId { get; set; }
+        public UserSignature? ScheduleSignature { get; set; }
+        /// <summary>آخر إعادة للمخطط من إدارة التصميم إلى التخطيط وسببها (السجل يحفظ كل الإعادات)</summary>
+        public DateTime? ScheduleReturnedAt { get; set; }
+        public string? ScheduleReturnReason { get; set; }
         /// <summary>تأكيد طباعة المخططات وأرشفتها (الخطوة Archived): من أكّده ومتى — آخر تأكيد (2026-12-05)</summary>
         public int? ArchivedByUserId { get; set; }
         public User? ArchivedBy { get; set; }

@@ -18,6 +18,8 @@ using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Projects.Commands.Update;
 using Application.Features.CentralStudies.Projects.Queries.GetById;
 using Application.Features.CentralStudies.Projects.Queries.Search;
+using Application.Features.CentralStudies.Schedules.Commands.Approve;
+using Application.Features.CentralStudies.Schedules.Commands.Return;
 using Application.Features.CentralStudies.Schedules.Commands.Submit;
 using Application.Features.CentralStudies.Schedules.Commands.Upload;
 using Application.Features.CentralStudies.Schedules.Queries.GetFile;
@@ -128,11 +130,23 @@ namespace API.Controllers
         public async Task<ActionResult<StudyProjectDto>> UploadSchedule(int id, [FromQuery] int kind, CancellationToken ct)
             => Ok(await _mediator.Send(new UploadStudyScheduleFileCommand(id, kind, new MultipartUploadReader(Request)), ct));
 
-        /// <summary>تأكيد رفع المخطط بعد رفع ملف PDF: ينتقل المشروع إلى الخطوة 4 فتبدأ الطباعة والأرشفة</summary>
+        /// <summary>تأكيد رفع المخطط بعد رفع ملف PDF: ينتقل المشروع إلى الخطوة 4 بانتظار موافقة إدارة التصميم</summary>
         [HttpPut("Schedule/{id}/Submit")]
         [Authorize(Policy = "UploadStudyExecutionSchedule")]
         public async Task<ActionResult<StudyProjectDto>> SubmitSchedule(int id)
             => Ok(await _mediator.Send(new SubmitStudyScheduleCommand(id)));
+
+        /// <summary>إدارة التصميم توافق على المخطط المؤكَّد (بتوقيعها)، فتبدأ الطباعة والأرشفة</summary>
+        [HttpPut("Schedule/{id}/Approve")]
+        [Authorize(Policy = "SignStudyAsDesignManagement")]
+        public async Task<ActionResult<StudyProjectDto>> ApproveSchedule(int id)
+            => Ok(await _mediator.Send(new ApproveStudyScheduleCommand(id)));
+
+        /// <summary>إدارة التصميم تعيد المخطط إلى التخطيط بسبب: يعود المشروع إلى الخطوة 3</summary>
+        [HttpPut("Schedule/{id}/Return")]
+        [Authorize(Policy = "SignStudyAsDesignManagement")]
+        public async Task<ActionResult<StudyProjectDto>> ReturnSchedule(int id, [FromBody] StudyScheduleReturnDto dto)
+            => Ok(await _mediator.Send(new ReturnStudyScheduleCommand(id, dto.Reason)));
 
         /// <summary>المخطط مقروءاً من ملف XML (المهام وتسلسلها وتواريخها وارتباطاتها) للعرض التفاعلي</summary>
         [HttpGet("Schedule/{id}/Timeline")]

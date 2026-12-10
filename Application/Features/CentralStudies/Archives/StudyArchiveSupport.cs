@@ -42,16 +42,18 @@ namespace Application.Features.CentralStudies.Archives
                 Status = (int)project.Status,
                 StatusName = StudyRules.Name(project.Status),
                 QualityPhase = (int)project.QualityPhase,
-                QualityPhaseName = StudyRules.Name(project.QualityPhase),
+                QualityPhaseName = StudyRules.Name(project.QualityPhase, project.ScheduleApprovedAt != null),
                 Track = (int)track,
                 TrackName = StudyRules.Name(track),
                 StudyBranchName = project.Request?.StudyBranch?.Name ?? string.Empty,
                 ManagerName = project.Manager?.FullName ?? string.Empty,
                 ScheduleSubmittedAt = project.ScheduleSubmittedAt,
                 ScheduleSubmittedByName = project.ScheduleSubmittedBy?.FullName,
+                ScheduleApprovedAt = project.ScheduleApprovedAt,
+                ScheduleApprovedByName = project.ScheduleApprovedBy?.FullName,
                 ArchivedAt = project.ArchivedAt,
                 ArchivedByName = project.ArchivedBy?.FullName,
-                CanConfirm = StudyArchiveRules.CanConfirm(viewer, project.BranchId, project.Status, project.QualityPhase),
+                CanConfirm = StudyArchiveRules.CanConfirm(viewer, project.BranchId, project.Status, project.QualityPhase, project.ScheduleApprovedAt != null),
                 Chain = await _kit.ChainAsync(project.RequestId)
             };
 
