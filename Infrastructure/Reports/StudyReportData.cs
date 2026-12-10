@@ -1,4 +1,4 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.DTOs.Response;
 using Application.Features.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
@@ -109,7 +109,7 @@ namespace Infrastructure.Reports
             public StudyDocumentStatus? StartOrderStatus { get; init; }
             public StudyProjectStatus? ProjectStatus { get; init; }
             public StudyQualityPhase? ProjectPhase { get; init; }
-            /// <summary>وافقت إدارة التصميم على مخطط التنفيذ الزمني (الخطوة 4)</summary>
+            /// <summary>اكتملت تواقيع مخطط التنفيذ الزمني (الخطوة 4)</summary>
             public bool ScheduleApproved { get; init; }
 
             public ChainStep Step =>
@@ -180,7 +180,7 @@ namespace Infrastructure.Reports
                 {
                     StudyQualityPhase.QualityControl => "ضبط الجودة",
                     StudyQualityPhase.QualityApproved => "التخطيط: رفع مخطط التنفيذ الزمني",
-                    StudyQualityPhase.ScheduleUploaded => ScheduleApproved ? "مكتب الطباعة والأرشفة" : "إدارة التصميم: الموافقة على مخطط التنفيذ الزمني",
+                    StudyQualityPhase.ScheduleUploaded => ScheduleApproved ? "مكتب الطباعة والأرشفة" : "تواقيع مخطط التنفيذ الزمني",
                     StudyQualityPhase.Archived => null,
                     _ => "الأقسام: مراحل العمل ثم الإحالة إلى الجودة"
                 },
@@ -208,7 +208,7 @@ namespace Infrastructure.Reports
         // ════════════════════ سطور التواقيع ════════════════════
 
         /// <summary>مالك سطر التوقيع (المستند الموقَّع)</summary>
-        public enum SignOwner { Assignment = 1, Response = 2, Diwan = 3, StartOrder = 4, DesignApproval = 5, Project = 6 }
+        public enum SignOwner { Assignment = 1, Response = 2, Diwan = 3, StartOrder = 4, DesignApproval = 5, Project = 6, Schedule = 7 }
 
         public static string Name(SignOwner owner) => owner switch
         {
@@ -217,6 +217,7 @@ namespace Infrastructure.Reports
             SignOwner.Diwan => "معاملة الديوان",
             SignOwner.StartOrder => "أمر البدء (PIO)",
             SignOwner.DesignApproval => "اعتماد المخططات (CDA)",
+            SignOwner.Schedule => "مخطط التنفيذ الزمني",
             _ => "تسليم المشروع"
         };
 
@@ -227,6 +228,7 @@ namespace Infrastructure.Reports
             SignOwner.Diwan => StudyEntityType.DiwanTransaction,
             SignOwner.StartOrder => StudyEntityType.StartOrder,
             SignOwner.DesignApproval => StudyEntityType.DesignApproval,
+            SignOwner.Schedule => StudyEntityType.ExecutionSchedule,
             _ => StudyEntityType.Project
         };
 
@@ -241,8 +243,8 @@ namespace Infrastructure.Reports
             public StudyDecision Decision { get; init; }
             public DateTime? DecidedAt { get; init; }
             public bool OwnerWaiting { get; init; }
-            /// <summary>بداية انتظار سطر التسليم (تأكيد الطباعة والأرشفة)</summary>
-            public DateTime? ArchivedAt { get; init; }
+            /// <summary>بداية انتظار السطر الأول: للتسليم تأكيد الطباعة والأرشفة، ولمخطط التنفيذ الزمني تأكيد رفعه</summary>
+            public DateTime? SentAt { get; init; }
         }
 
         /// <summary>سطور التواقيع لطلبات الحد (يُترجم إلى SQL واحد بانضمامات يسارية)</summary>
@@ -257,13 +259,15 @@ namespace Infrastructure.Reports
                         : a.DiwanTransactionId != null ? SignOwner.Diwan
                         : a.StartOrderId != null ? SignOwner.StartOrder
                         : a.DesignApprovalId != null ? SignOwner.DesignApproval
+                        : a.ScheduleProjectId != null ? SignOwner.Schedule
                         : SignOwner.Project,
-                    OwnerId = a.AssignmentId ?? a.ResponseId ?? a.DiwanTransactionId ?? a.StartOrderId ?? a.DesignApprovalId ?? a.ProjectId ?? 0,
+                    OwnerId = a.AssignmentId ?? a.ResponseId ?? a.DiwanTransactionId ?? a.StartOrderId ?? a.DesignApprovalId ?? a.ScheduleProjectId ?? a.ProjectId ?? 0,
                     RequestId = a.AssignmentId != null ? a.Assignment!.RequestId
                         : a.ResponseId != null ? a.Response!.Assignment.RequestId
                         : a.DiwanTransactionId != null ? a.DiwanTransaction!.Response.Assignment.RequestId
                         : a.StartOrderId != null ? a.StartOrder!.Response.Assignment.RequestId
                         : a.DesignApprovalId != null ? a.DesignApproval!.Version.Drawing.Project.RequestId
+                        : a.ScheduleProjectId != null ? a.ScheduleProject!.RequestId
                         : a.Project!.RequestId,
                     Role = a.SignerRole,
                     SortOrder = a.SortOrder,
@@ -274,8 +278,11 @@ namespace Infrastructure.Reports
                         : a.DiwanTransactionId != null ? a.DiwanTransaction!.Stage == StudyDiwanStage.AtBranchHead
                         : a.StartOrderId != null ? a.StartOrder!.Status == StudyDocumentStatus.PendingApproval
                         : a.DesignApprovalId != null ? a.DesignApproval!.Decision == StudyDecision.Pending
+                        : a.ScheduleProjectId != null ? a.ScheduleProject!.Status == StudyProjectStatus.Running
+                            && a.ScheduleProject.QualityPhase == StudyQualityPhase.ScheduleUploaded && a.ScheduleProject.ScheduleApprovedAt == null
                         : a.Project!.Status == StudyProjectStatus.Running && a.Project.QualityPhase == StudyQualityPhase.Archived,
-                    ArchivedAt = a.ProjectId != null ? a.Project!.ArchivedAt : null
+                    SentAt = a.ProjectId != null ? a.Project!.ArchivedAt
+                        : a.ScheduleProjectId != null ? a.ScheduleProject!.ScheduleSubmittedAt : null
                 })
                 .Where(s => ids.Contains(s.RequestId));
         }

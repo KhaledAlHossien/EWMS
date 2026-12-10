@@ -391,6 +391,11 @@ namespace Application.Features.CentralStudies
                 [StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             StudyEntityType.Project => [StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             StudyEntityType.DiwanTransaction => [StudySignerRole.BranchHead],
+            // مخطط التنفيذ الزمني (قرار المستخدم 2026-12-10): المركزية = إدارة التصميم ثم إدارة المشاريع ثم رئيس الفرع،
+            // والفرع الجغرافي = ضبط الجودة ثم التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع (بلا إدارة التصميم)
+            StudyEntityType.ExecutionSchedule when track == StudyTrack.Coordination =>
+                [StudySignerRole.QualityControl, StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
+            StudyEntityType.ExecutionSchedule => [StudySignerRole.DesignManagement, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             _ => []
         };
 
@@ -407,6 +412,7 @@ namespace Application.Features.CentralStudies
                     case StudyEntityType.DesignApproval: row.DesignApprovalId = ownerId; break;
                     case StudyEntityType.Project: row.ProjectId = ownerId; break;
                     case StudyEntityType.DiwanTransaction: row.DiwanTransactionId = ownerId; break;
+                    case StudyEntityType.ExecutionSchedule: row.ScheduleProjectId = ownerId; break;
                     default: throw new ArgumentException("هذا السجل لا يُعتمد بالتواقيع", nameof(owner));
                 }
                 return row;
@@ -631,9 +637,9 @@ namespace Application.Features.CentralStudies
             _ => s.ToString()
         };
 
-        /// <summary>اسم الخطوة مع موافقة إدارة التصميم: الخطوة 4 قبلها بانتظار إدارة التصميم (2026-12-10)</summary>
+        /// <summary>اسم الخطوة مع اعتماد المخطط: الخطوة 4 قبل اكتمال تواقيعه = بانتظار اعتماده (2026-12-10)</summary>
         public static string Name(StudyQualityPhase s, bool scheduleApproved) =>
-            s == StudyQualityPhase.ScheduleUploaded && !scheduleApproved ? "بانتظار موافقة إدارة التصميم على المخطط الزمني" : Name(s);
+            s == StudyQualityPhase.ScheduleUploaded && !scheduleApproved ? "بانتظار اعتماد مخطط التنفيذ الزمني" : Name(s);
 
         public static string Name(StudyScheduleFileKind s) => s switch
         {
@@ -668,6 +674,7 @@ namespace Application.Features.CentralStudies
             StudyEntityType.ProjectDepartment => "قسم مشارك",
             StudyEntityType.ProjectMember => "عضو فريق",
             StudyEntityType.DiwanTransaction => "معاملة ديوان",
+            StudyEntityType.ExecutionSchedule => "مخطط التنفيذ الزمني",
             _ => s.ToString()
         };
 

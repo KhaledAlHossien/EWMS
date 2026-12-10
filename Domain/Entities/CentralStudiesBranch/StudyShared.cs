@@ -1,4 +1,4 @@
-namespace Domain.Entities.CentralStudiesBranch
+﻿namespace Domain.Entities.CentralStudiesBranch
 {
     /// <summary>
     /// سطر توقيع مطلوب على مستند، بترتيبه. مالك واحد فقط (قوس حصري، قيد CHECK): التكليف أو الرد أو أمر البدء أو CDA أو المشروع.
@@ -20,6 +20,9 @@ namespace Domain.Entities.CentralStudiesBranch
         public StudyProject? Project { get; set; }
         public int? DiwanTransactionId { get; set; }
         public StudyDiwanTransaction? DiwanTransaction { get; set; }
+        /// <summary>مخطط التنفيذ الزمني للمشروع (2026-12-10): سطوره منفصلة عن تسليم المشروع (ProjectId)</summary>
+        public int? ScheduleProjectId { get; set; }
+        public StudyProject? ScheduleProject { get; set; }
 
         public int? SignerUserId { get; set; }
         public User? Signer { get; set; }

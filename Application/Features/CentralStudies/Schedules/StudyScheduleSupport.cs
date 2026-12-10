@@ -1,20 +1,22 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.Features.CentralStudies.Projects;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Schedules
 {
-    /// <summary>ما تتشاركه عمليات مخطط التنفيذ الزمني: تحميل المشروع بحدّ الرؤية أو لقرار إدارة التصميم، وهل تسليم المشروع قيد التوقيع، وإشعار من يرفع المخطط</summary>
+    /// <summary>ما تتشاركه عمليات مخطط التنفيذ الزمني: تحميل المشروع بحدّ الرؤية، تواقيعه وسطر من يقرّر الآن، وهل تسليم المشروع قيد التوقيع، والإشعارات</summary>
     public class StudyScheduleSupport
     {
         private readonly IStudyApprovalService _approvals;
+        private readonly IStudyProjectService _service;
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _projects;
 
-        public StudyScheduleSupport(IStudyApprovalService approvals, StudyKit kit, StudyProjectSupport projects)
+        public StudyScheduleSupport(IStudyApprovalService approvals, IStudyProjectService service, StudyKit kit, StudyProjectSupport projects)
         {
             _approvals = approvals;
+            _service = service;
             _kit = kit;
             _projects = projects;
         }
@@ -28,14 +30,53 @@ namespace Application.Features.CentralStudies.Schedules
             return project;
         }
 
-        /// <summary>قرار إدارة التصميم (موافقة أو إعادة): الصلاحية والفرع (403)، ثم حالة المشروع (400)</summary>
-        public async Task<StudyProject> LoadForDecisionAsync(int projectId, Viewer viewer)
+        /// <summary>
+        /// سطر التوقيع الذي يستطيع المستخدم أن يقرّره الآن في مخطط التنفيذ الزمني (لـ Schedule/{id}/Approve|Return):
+        /// الفرع أولاً (403)، ثم حالة المشروع (400)، ثم لا سطر له الآن = 403 بمن ينتظر التوقيع.
+        /// </summary>
+        public async Task<int> RowToDecideAsync(int projectId, Viewer viewer)
         {
-            StudyRules.Require(viewer, StudyPermissions.SignAsDesignManagement, "توافق على مخطط التنفيذ الزمني إدارة التصميم");
             var project = await _projects.LoadAsync(projectId, viewer);
             StudyScheduleRules.EnsureDecisionAllowed(project, await HandoverPendingAsync(project.Id));
-            return project;
+            var owner = ApprovalOwner.OfSchedule(project);
+            var rows = await _approvals.GetForOwnerAsync(StudyEntityType.ExecutionSchedule, project.Id);
+            var mine = rows.FirstOrDefault(r => StudyKit.CanDecide(viewer, r, rows, owner));
+            if (mine != null) return mine.Id;
+            var next = rows.Where(r => r.Decision == StudyDecision.Pending).OrderBy(r => r.SortOrder).FirstOrDefault()
+                       ?? throw new InvalidOperationException("لا سطور توقيع معلّقة لمخطط التنفيذ الزمني — أكّده التخطيط من جديد");
+            throw new UnauthorizedAccessException(Approvals.StudyApprovalDecider.Explain(viewer, next, rows, owner));
         }
+
+        /// <summary>
+        /// اكتملت تواقيع المخطط أو رُفض: الموافقة تُشعر مكتب الطباعة والأرشفة أن يطبع المخططات، والرفض يعيده إلى التخطيط بسببه.
+        /// ويُشعَر في الحالتين رافعو المخطط ومن يدير مراحل العمل ومدير المشروع.
+        /// </summary>
+        public async Task NotifyDecidedAsync(int projectId, bool approved, string? reason, StudySignerRole lastRole)
+        {
+            // المشروع بطلبه وفرع دراسته (المسار يحدد من يدير مراحل العمل) — سطر التوقيع يحمّله بفرعه فقط
+            var project = await _service.GetByIdAsync(projectId) ?? throw new KeyNotFoundException("المشروع غير موجود");
+            var label = $"{project.Code} — {project.Name}";
+            if (approved)
+            {
+                await _kit.NotifyHoldersAsync(StudyPermissions.ArchiveDrawings, project.BranchId, null, "مخططات مشروع جاهزة للطباعة والأرشفة",
+                    $"اكتملت تواقيع مخطط التنفيذ الزمني للمشروع {label}: اطبع مخططاته وأرشفها ثم أكّد الخطوة",
+                    StudyEntityType.Project, project.Id, relatedEntityType: StudyKit.ArchiveNotice);
+                await NotifyUploadersAsync(project, "اعتُمد مخطط التنفيذ الزمني",
+                    $"اكتملت تواقيع مخطط التنفيذ الزمني للمشروع {label}: الخطوة التالية الطباعة والأرشفة");
+                await _projects.NotifyPlanManagersAsync(project, "اعتُمد مخطط التنفيذ الزمني",
+                    $"اكتملت تواقيع مخطط التنفيذ الزمني للمشروع {label}: الخطوة التالية الطباعة والأرشفة ثم تسليم المشروع");
+                return;
+            }
+            var who = StudyRules.Name(lastRole);
+            await NotifyUploadersAsync(project, "أُعيد مخطط التنفيذ الزمني",
+                $"أعاد {who} مخطط التنفيذ الزمني للمشروع {label}: {reason} — استبدله ثم أكّده من جديد");
+            await _projects.NotifyPlanManagersAsync(project, "أُعيد مخطط التنفيذ الزمني",
+                $"أعاد {who} مخطط التنفيذ الزمني للمشروع {label}: {reason}");
+        }
+
+        /// <summary>يبدأ تواقيع المخطط بعد تأكيده: سطور بحسب المسار (تستبدل السابقة) — يحفظها حفظ المشروع التالي</summary>
+        public async Task ResetApprovalsAsync(StudyProject project) =>
+            await _kit.ResetApprovalsAsync(StudyEntityType.ExecutionSchedule, project.Id, await _service.GetTrackAsync(project.Id));
 
         public async Task<bool> HandoverPendingAsync(int projectId) =>
             StudyScheduleRules.IsHandoverPending((await _approvals.GetForOwnerAsync(StudyEntityType.Project, projectId)).Select(r => r.Decision));

@@ -183,7 +183,7 @@ public sealed class StudyResponsePartsTests : IDisposable
         var kit = KitOf(user);
         try
         {
-            await new DecideStudyApprovalCommandHandler(new StudyApprovalService(_db), new UserSignatureService(_db), new StudyResponseService(_db), kit)
+            await new DecideStudyApprovalCommandHandler(TestDecider.Of(_db, kit), kit)
                 .Handle(new(approvalId, new StudyDecisionDto { Decision = (int)decision, Note = decision == StudyDecision.Approved ? null : "ملاحظة" }), default);
         }
         finally { _db.ChangeTracker.Clear(); }

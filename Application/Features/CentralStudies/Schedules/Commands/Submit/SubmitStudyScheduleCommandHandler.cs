@@ -7,21 +7,23 @@ using MediatR;
 namespace Application.Features.CentralStudies.Schedules.Commands.Submit
 {
     /// <summary>
-    /// يؤكده من يرفع المخطط بعد اعتماد ضبط الجودة وفي المشروع ملف PDF. يُحفظ من أكّده ومتى (وتُمسح موافقة إدارة التصميم السابقة)،
-    /// وتُشعَر إدارة التصميم (SignStudyAsDesignManagement في فرع المشروع) لتوافق عليه أو تعيده (2026-12-10)، ومن يدير مراحل العمل ومدير المشروع.
-    /// مكتب الطباعة والأرشفة يُشعَر بعد موافقة إدارة التصميم. بعد رفض التسليم أو إعادة إدارة التصميم يُؤكَّد المخطط من جديد.
+    /// يؤكده من يرفع المخطط بعد اعتماد ضبط الجودة وفي المشروع ملف PDF. يُحفظ من أكّده ومتى (ويُمسح الاعتماد السابق)، وتُنشأ سطور
+    /// تواقيعه بحسب المسار (2026-12-10، StudyRules.RequiredSigners) ويُشعَر أول موقّع، ومن يدير مراحل العمل ومدير المشروع.
+    /// مكتب الطباعة والأرشفة يُشعَر بعد اكتمال التواقيع. بعد رفض التسليم أو رفض أحد الموقّعين يُؤكَّد المخطط من جديد.
     /// </summary>
     public class SubmitStudyScheduleCommandHandler : IRequestHandler<SubmitStudyScheduleCommand, StudyProjectDto>
     {
         private readonly IStudyProjectService _service;
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _projects;
+        private readonly StudyScheduleSupport _support;
 
-        public SubmitStudyScheduleCommandHandler(IStudyProjectService service, StudyKit kit, StudyProjectSupport projects)
+        public SubmitStudyScheduleCommandHandler(IStudyProjectService service, StudyKit kit, StudyProjectSupport projects, StudyScheduleSupport support)
         {
             _service = service;
             _kit = kit;
             _projects = projects;
+            _support = support;
         }
 
         public async Task<StudyProjectDto> Handle(SubmitStudyScheduleCommand request, CancellationToken ct)
@@ -33,8 +35,8 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Submit
                 throw new InvalidOperationException("يُؤكَّد مخطط التنفيذ الزمني لمشروع جارٍ فقط");
             if (project.QualityPhase == StudyQualityPhase.ScheduleUploaded)
                 throw new InvalidOperationException(project.ScheduleApprovedAt == null
-                    ? "أُكّد مخطط التنفيذ الزمني مسبقاً — بانتظار موافقة إدارة التصميم"
-                    : "وافقت إدارة التصميم على مخطط التنفيذ الزمني — الخطوة التالية الطباعة والأرشفة");
+                    ? "أُكّد مخطط التنفيذ الزمني مسبقاً — بانتظار تواقيعه"
+                    : "اعتُمد مخطط التنفيذ الزمني بكامل تواقيعه — الخطوة التالية الطباعة والأرشفة");
             if (project.QualityPhase == StudyQualityPhase.Archived)
                 throw new InvalidOperationException("طُبعت مخططات المشروع وأُرشفت — تسليم المشروع قيد التوقيع");
             if (project.QualityPhase != StudyQualityPhase.QualityApproved)
@@ -52,16 +54,15 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Submit
             project.ScheduleApprovedAt = null;
             project.ScheduleSignatureId = null;
             project.UpdatedAt = now;
+            await _support.ResetApprovalsAsync(project);   // يحفظها الحفظ التالي (السياق نفسه)
             await _service.UpdateAsync(project);
 
             await _kit.LogAsync(project.RequestId, StudyEntityType.Project, project.Id, StudyLogAction.Submitted,
                 $"أكّد رفع مخطط التنفيذ الزمني للمشروع {project.Code}",
                 string.Join("، ", files.Select(f => $"{f.KindName}: {f.FileName}")));
-            await _kit.NotifyHoldersAsync(StudyPermissions.SignAsDesignManagement, project.BranchId, null, "مخطط تنفيذ زمني بانتظار موافقتك",
-                $"رُفع مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: راجعه ثم وافق عليه أو أعده إلى التخطيط بسبب",
-                StudyEntityType.Project, project.Id);
+            await _kit.NotifyNextSignersAsync(ApprovalOwner.OfSchedule(project));
             await _projects.NotifyPlanManagersAsync(project, "رُفع مخطط التنفيذ الزمني",
-                $"رُفع مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: الخطوة التالية موافقة إدارة التصميم، ثم الطباعة والأرشفة وتسليم المشروع");
+                $"رُفع مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: الخطوة التالية تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع");
             return await _projects.DetailAsync(project.Id, viewer);
         }
     }

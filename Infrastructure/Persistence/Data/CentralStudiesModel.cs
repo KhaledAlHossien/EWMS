@@ -408,6 +408,7 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.DesignApproval).WithMany().HasForeignKey(x => x.DesignApprovalId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.DiwanTransaction).WithMany().HasForeignKey(x => x.DiwanTransactionId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.ScheduleProject).WithMany().HasForeignKey(x => x.ScheduleProjectId).OnDelete(DeleteBehavior.NoAction);
                 e.HasOne(x => x.Signer).WithMany().HasForeignKey(x => x.SignerUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.Signature).WithMany().HasForeignKey(x => x.SignatureId).OnDelete(DeleteBehavior.Restrict);
 
@@ -418,10 +419,11 @@ namespace Infrastructure.Persistence.Data
                 e.HasIndex(x => new { x.DesignApprovalId, x.SignerRole }).IsUnique().HasFilter("[DesignApprovalId] IS NOT NULL");
                 e.HasIndex(x => new { x.ProjectId, x.SignerRole }).IsUnique().HasFilter("[ProjectId] IS NOT NULL");
                 e.HasIndex(x => new { x.DiwanTransactionId, x.SignerRole }).IsUnique().HasFilter("[DiwanTransactionId] IS NOT NULL");
+                e.HasIndex(x => new { x.ScheduleProjectId, x.SignerRole }).IsUnique().HasFilter("[ScheduleProjectId] IS NOT NULL");
                 e.HasIndex(x => new { x.SignerRole, x.Decision });
 
                 e.ToTable(t => t.HasCheckConstraint("CK_StudyApprovals_OneOwner",
-                    ExactlyOne("AssignmentId", "ResponseId", "StartOrderId", "DesignApprovalId", "ProjectId", "DiwanTransactionId")));
+                    ExactlyOne("AssignmentId", "ResponseId", "StartOrderId", "DesignApprovalId", "ProjectId", "DiwanTransactionId", "ScheduleProjectId")));
             });
 
             // ==================== المرفقات (مالك واحد) ====================

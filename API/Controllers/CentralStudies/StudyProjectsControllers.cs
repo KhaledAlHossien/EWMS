@@ -130,21 +130,24 @@ namespace API.Controllers
         public async Task<ActionResult<StudyProjectDto>> UploadSchedule(int id, [FromQuery] int kind, CancellationToken ct)
             => Ok(await _mediator.Send(new UploadStudyScheduleFileCommand(id, kind, new MultipartUploadReader(Request)), ct));
 
-        /// <summary>تأكيد رفع المخطط بعد رفع ملف PDF: ينتقل المشروع إلى الخطوة 4 بانتظار موافقة إدارة التصميم</summary>
+        /// <summary>تأكيد رفع المخطط بعد رفع ملف PDF: ينتقل المشروع إلى الخطوة 4 وتبدأ تواقيع اعتماده</summary>
         [HttpPut("Schedule/{id}/Submit")]
         [Authorize(Policy = "UploadStudyExecutionSchedule")]
         public async Task<ActionResult<StudyProjectDto>> SubmitSchedule(int id)
             => Ok(await _mediator.Send(new SubmitStudyScheduleCommand(id)));
 
-        /// <summary>إدارة التصميم توافق على المخطط المؤكَّد (بتوقيعها)، فتبدأ الطباعة والأرشفة</summary>
+        /// <summary>
+        /// الموقّع الذي حان دوره يوافق على المخطط المؤكَّد بسطره (المركزية: إدارة التصميم ← إدارة المشاريع ← رئيس الفرع؛ الجغرافي:
+        /// ضبط الجودة ← التنسيق والارتباط ← إدارة المشاريع ← رئيس الفرع). اكتمال التواقيع = الطباعة والأرشفة
+        /// </summary>
         [HttpPut("Schedule/{id}/Approve")]
-        [Authorize(Policy = "SignStudyAsDesignManagement")]
+        [Authorize(Policy = "AnyStudySign")]
         public async Task<ActionResult<StudyProjectDto>> ApproveSchedule(int id)
             => Ok(await _mediator.Send(new ApproveStudyScheduleCommand(id)));
 
-        /// <summary>إدارة التصميم تعيد المخطط إلى التخطيط بسبب: يعود المشروع إلى الخطوة 3</summary>
+        /// <summary>الموقّع الذي حان دوره يرفض المخطط بسبب: يعود المشروع إلى الخطوة 3 وتبدأ التواقيع من أولها بعد التأكيد التالي</summary>
         [HttpPut("Schedule/{id}/Return")]
-        [Authorize(Policy = "SignStudyAsDesignManagement")]
+        [Authorize(Policy = "AnyStudySign")]
         public async Task<ActionResult<StudyProjectDto>> ReturnSchedule(int id, [FromBody] StudyScheduleReturnDto dto)
             => Ok(await _mediator.Send(new ReturnStudyScheduleCommand(id, dto.Reason)));
 
