@@ -162,6 +162,7 @@
 |---|---|---|---|
 | القسم المتابع | `responseDate`، `proposedManagerUserId`، `recommendation`، `siteArea`، `siteNote`، `initialCost`، `buildings`، `costItems` | موظفو القسم المتابع للتكليف (`CreateStudyResponse`/`EditStudyResponse`) | `Create`، `Update/{id}` ثم `Submit/{id}` |
 | التخطيط وإدارة المشاريع | `requiredDays`، `staffEstimates`، `logisticItems` | من يملك `EditStudyResponsePlanning` في الفرع | `PUT UpdatePlanning/{id}` بالجسم `{ requiredDays, staffEstimates, logisticItems, rowVersion }` (الأجزاء تُرسل كاملة) |
+| مكتب التخطيط (2026-12-10) | `planningOfficeDays` «المدة اللازمة لإعداد الدراسة» بتقديره، حقل منفصل عن `requiredDays` | من يملك `SetStudyPlanningOfficeDuration` في الفرع | `PUT PlanningOfficeDays/{id}` بالجسم `{ planningOfficeDays, rowVersion }` (1–3650 أو `null` لمسحها)، في نافذة جزء التخطيط نفسها؛ العلم `canEditPlanningOfficeDays` (في التفاصيل فقط). اختيارية: لا تمنع التوقيع |
 
 - **التسلسل:**
   1. القسم المتابع يملأ جزءه ويعدّله (مسودة)، ثم يرسله ويوقّع.

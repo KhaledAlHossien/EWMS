@@ -32,6 +32,7 @@ using Application.Features.CentralStudies.Responses.Commands.Delete;
 using Application.Features.CentralStudies.Responses.Commands.Submit;
 using Application.Features.CentralStudies.Responses.Commands.Update;
 using Application.Features.CentralStudies.Responses.Commands.UpdatePlanning;
+using Application.Features.CentralStudies.Responses.Commands.UpdatePlanningOfficeDays;
 using Application.Features.CentralStudies.Responses.Queries.GetById;
 using Application.Features.CentralStudies.Responses.Queries.Search;
 using Application.Features.CentralStudies.StartOrders.Commands.Cancel;
@@ -196,6 +197,12 @@ namespace API.Controllers
         [Authorize(Policy = "EditStudyResponsePlanning")]
         public async Task<ActionResult<StudyResponseDto>> UpdatePlanning(int id, [FromBody] StudyResponsePlanningFormDto dto)
             => Ok(await _mediator.Send(new UpdateStudyResponsePlanningCommand(id, dto)));
+
+        /// <summary>مدة إعداد الدراسة بتقدير مكتب التخطيط — نافذة جزء التخطيط نفسها، بصلاحية منفصلة</summary>
+        [HttpPut("PlanningOfficeDays/{id}")]
+        [Authorize(Policy = "SetStudyPlanningOfficeDuration")]
+        public async Task<ActionResult<StudyResponseDto>> PlanningOfficeDays(int id, [FromBody] StudyResponsePlanningOfficeDaysFormDto dto)
+            => Ok(await _mediator.Send(new UpdateStudyResponsePlanningOfficeDaysCommand(id, dto)));
 
         [HttpDelete("Delete/{id}")]
         [Authorize(Policy = "DeleteStudyResponse")]

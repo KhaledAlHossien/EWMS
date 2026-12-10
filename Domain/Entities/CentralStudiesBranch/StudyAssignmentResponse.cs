@@ -37,6 +37,8 @@ namespace Domain.Entities.CentralStudiesBranch
         public decimal? UsdToSypRate { get; set; }
         /// <summary>المدة اللازمة بالأيام التقويمية (جزء التخطيط)</summary>
         public int? RequiredDays { get; set; }
+        /// <summary>المدة اللازمة لإعداد الدراسة بتقدير مكتب التخطيط (أيام، اختيارية) — حقل منفصل يضعه مكتب التخطيط وحده (2026-12-10)</summary>
+        public int? PlanningOfficeDays { get; set; }
 
         public StudyDocumentStatus Status { get; set; }
         public DateTime CreatedAt { get; set; }
