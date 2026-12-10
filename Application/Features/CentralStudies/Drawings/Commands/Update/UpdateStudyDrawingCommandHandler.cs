@@ -10,12 +10,15 @@ namespace Application.Features.CentralStudies.Drawings.Commands.Update
         private readonly IStudyDrawingService _service;
         private readonly StudyKit _kit;
         private readonly StudyDrawingSupport _support;
+        private readonly IStudyAttachmentService _attachments;
 
-        public UpdateStudyDrawingCommandHandler(IStudyDrawingService service, StudyKit kit, StudyDrawingSupport support)
+        public UpdateStudyDrawingCommandHandler(IStudyDrawingService service, StudyKit kit, StudyDrawingSupport support,
+            IStudyAttachmentService attachments)
         {
             _service = service;
             _kit = kit;
             _support = support;
+            _attachments = attachments;
         }
 
         public async Task<StudyDrawingDto> Handle(UpdateStudyDrawingCommand request, CancellationToken ct)
@@ -38,7 +41,13 @@ namespace Application.Features.CentralStudies.Drawings.Commands.Update
             drawing.BasedOnVersionId = request.Dto.BasedOnVersionId;
             // حالة المعماري تتبع نسخه واعتماداتها؛ غيره يرسله المعدّ للمراجعة، والجغرافي يبقى معتمداً كما ورد
             if (!regional && drawing.Kind != DrawingKind.Architectural && request.Dto.Status is int status)
-                drawing.Status = (DrawingStatus)status;
+            {
+                var next = (DrawingStatus)status;
+                if (StudyDrawingRules.SubmitsForReview(drawing.Kind, regional, drawing.Status, next)
+                    && await _attachments.CountForOwnerAsync(StudyEntityType.Drawing, drawing.Id) == 0)
+                    throw new InvalidOperationException(StudyDrawingRules.NoFilesForReview);
+                drawing.Status = next;
+            }
             drawing.UpdatedAt = DateTime.Now;
             await _service.UpdateDrawingAsync(drawing, request.Dto.RowVersion);
             await _support.LogAsync(drawing.ProjectId, StudyEntityType.Drawing, drawing.Id, StudyLogAction.Edited,

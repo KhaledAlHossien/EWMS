@@ -24,6 +24,8 @@ namespace Application.Features.CentralStudies.Attachments.Commands.Delete
             if (!StudyAttachmentSupport.CanEdit(viewer, owner)) throw new UnauthorizedAccessException("لا تملك صلاحية حذف هذا المرفق");
             if (!StudyAttachmentSupport.CanDelete(viewer, owner, attachment))
                 throw new InvalidOperationException("مرفق من جولة سابقة مع الديوان المركزي — يبقى للأرشيف ولا يُحذف");
+            if (owner.KeepLastFileReason != null && await _service.CountForOwnerAsync(owner.Type, owner.Id) <= 1)
+                throw new InvalidOperationException(owner.KeepLastFileReason);
             var name = attachment.FileName;
             await _service.DeleteAsync(attachment);   // الملف في المجلد يحذفه المنظّف الدوري
             await _kit.LogAsync(owner.RequestId, StudyEntityType.Attachment, request.Id, StudyLogAction.Deleted,
