@@ -1,4 +1,4 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.DTOs.Response;
 using Application.Features.CentralStudies;
 using Application.Interfaces;
@@ -108,7 +108,7 @@ namespace Infrastructure.Reports
         public override string Key => "study-delivered";
         public override string Title => "المشاريع المسلّمة ومدة الدراسة";
         public override string Group => "فرع الدراسات";
-        public override string Description => "المشاريع المكتملة بتواريخ كل خطوة من الطلب حتى التسليم، والمدة قبل المشروع ومدة التنفيذ والمدة الكلية، وموقّعو التسليم";
+        public override string Description => "المشاريع المكتملة بتواريخ كل خطوة من الطلب حتى التسليم، والمدة قبل المشروع ومدة التنفيذ والمدة الكلية، ومن أكّد التسليم";
         public override string Permission => "ExportStudyDeliveredReport";
         public override bool Landscape => true;
 
@@ -132,7 +132,8 @@ namespace Infrastructure.Reports
             var heads = await projects.OrderBy(p => p.ActualEndDate).Select(p => new
             {
                 p.Id, p.Code, p.Name, StudyBranch = p.Request.StudyBranch.Name, p.Request.MainBeneficiary, p.Request.RequestDate, p.CreatedAt,
-                p.QualityApprovedAt, p.ScheduleSubmittedAt, p.ArchivedAt, p.ActualEndDate, p.PlannedEndDate
+                p.QualityApprovedAt, p.ScheduleSubmittedAt, p.ArchivedAt, p.ActualEndDate, p.PlannedEndDate,
+                HandedOverBy = p.HandedOverBy != null ? p.HandedOverBy.FullName : null, p.HandedOverAt
             }).ToListAsync(ct);
             var ids = projects.Select(p => p.Id);
             var signers = (await Db.StudyApprovals.AsNoTracking().Where(a => a.ProjectId != null && ids.Contains(a.ProjectId.Value) && a.DecidedAt != null)
@@ -148,7 +149,9 @@ namespace Infrastructure.Reports
                 p.ScheduleSubmittedAt?.Date, p.ArchivedAt?.Date, p.ActualEndDate?.Date,
                 Days(p.RequestDate, p.CreatedAt), Days(p.CreatedAt, p.ActualEndDate), Days(p.RequestDate, p.ActualEndDate),
                 Days(p.PlannedEndDate, p.ActualEndDate),
-                string.Join("، ", signers[p.Id].Select(s => $"{StudyRules.Name(s.SignerRole)}: {s.Signer ?? "—"} ({s.DecidedAt:yyyy-MM-dd})"))
+                // منذ 2026-12-10 تأكيد واحد (الديوان أو التنسيق)؛ ما سُلّم قبله بتواقيعه
+                p.HandedOverAt != null ? $"أكّده: {p.HandedOverBy ?? "—"} ({p.HandedOverAt:yyyy-MM-dd})"
+                    : string.Join("، ", signers[p.Id].Select(s => $"{StudyRules.Name(s.SignerRole)}: {s.Signer ?? "—"} ({s.DecidedAt:yyyy-MM-dd})"))
             }).ToList();
 
             ReportColumnDto[] columns =
@@ -157,7 +160,7 @@ namespace Infrastructure.Reports
                 Col("تاريخ الطلب", Ct.Date), Col("إنشاء المشروع", Ct.Date), Col("اعتماد الجودة", Ct.Date, print: false),
                 Col("مخطط التنفيذ", Ct.Date, print: false), Col("الطباعة والأرشفة", Ct.Date, print: false), Col("التسليم", Ct.Date),
                 Col("قبل المشروع (يوم)", Ct.Number), Col("التنفيذ (يوم)", Ct.Number), Col("المدة الكلية (يوم)", Ct.Number),
-                Col("عن النهاية المخططة (يوم)", Ct.Number), Col("موقّعو التسليم", print: false)
+                Col("عن النهاية المخططة (يوم)", Ct.Number), Col("مؤكّد التسليم", print: false)
             ];
             return Slice(columns, rows, run);
         }

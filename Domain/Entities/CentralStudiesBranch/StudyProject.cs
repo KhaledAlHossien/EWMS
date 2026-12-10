@@ -77,6 +77,13 @@
         public int? ArchivedByUserId { get; set; }
         public User? ArchivedBy { get; set; }
         public DateTime? ArchivedAt { get; set; }
+        /// <summary>
+        /// تأكيد تسليم المشروع (2026-12-10): تأكيد واحد من الديوان أو التنسيق والارتباط (ConfirmStudyProjectHandover) بعد الطباعة والأرشفة،
+        /// فيكتمل المشروع. المشاريع التي سُلّمت بالتواقيع قبلها بلا قيمة (تواقيعها في StudyApprovals.ProjectId)
+        /// </summary>
+        public int? HandedOverByUserId { get; set; }
+        public User? HandedOverBy { get; set; }
+        public DateTime? HandedOverAt { get; set; }
 
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }

@@ -1848,6 +1848,12 @@ namespace Infrastructure.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("HandedOverAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("HandedOverByUserId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ManagerUserId")
                         .HasColumnType("int");
 
@@ -1935,6 +1941,8 @@ namespace Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("HandedOverByUserId");
 
                     b.HasIndex("ManagerUserId");
 
@@ -5042,6 +5050,11 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.User", "HandedOverBy")
+                        .WithMany()
+                        .HasForeignKey("HandedOverByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.User", "Manager")
                         .WithMany()
                         .HasForeignKey("ManagerUserId")
@@ -5094,6 +5107,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Branch");
 
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("HandedOverBy");
 
                     b.Navigation("Manager");
 
