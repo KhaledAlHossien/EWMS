@@ -6,6 +6,7 @@ using Application.Features.CentralStudies.Approvals.Commands.Decide;
 using Application.Features.CentralStudies.Responses;
 using Application.Features.CentralStudies.Responses.Commands.Submit;
 using Application.Features.CentralStudies.Responses.Commands.UpdatePlanning;
+using Application.Features.CentralStudies.Responses.Commands.UpdatePlanningOfficeDays;
 using Application.Helper.Profiles;
 using Application.Interfaces;
 using AutoMapper;
@@ -30,6 +31,7 @@ public sealed class StudyResponsePartsTests : IDisposable
     private const int Following = 21;
     private const int Planner = 22;
     private const int Head = 23;
+    private const int Office = 24;
     private readonly DataContext _db = new(new DbContextOptionsBuilder<DataContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private readonly IMapper _mapper = new MapperConfiguration(c => c.AddProfile<CentralStudiesProfile>(), NullLoggerFactory.Instance).CreateMapper();
 
@@ -144,6 +146,38 @@ public sealed class StudyResponsePartsTests : IDisposable
     }
 
     [Fact]
+    public async Task The_planning_office_sets_its_own_duration_in_the_planning_window()
+    {
+        await SeedAsync(StudyRecommendation.NotAvailable);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SetOfficeDays(Office, 30));   // مسودة: ليس دوره
+        await Submit();
+        Assert.False((await Detail(Office)).CanEditPlanningOfficeDays);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SetOfficeDays(Office, 30));   // قبل توقيع القسم المتابع
+        var rows = await Rows();
+        await Decide(Following, rows[0].Id, StudyDecision.Approved);
+
+        // صلاحيتان منفصلتان: مكتب التخطيط يضع مدته، ولا يعدّل جزء التخطيط؛ والتخطيط لا يضع مدة المكتب
+        var atOffice = await Detail(Office);
+        Assert.True(atOffice.CanEditPlanningOfficeDays);
+        Assert.False(atOffice.CanEditPlanningPart);
+        Assert.False((await Detail(Planner)).CanEditPlanningOfficeDays);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SetOfficeDays(Planner, 30));
+
+        await SetOfficeDays(Office, 30);
+        var saved = await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync();
+        Assert.Equal(30, saved.PlanningOfficeDays);
+        Assert.Null(saved.RequiredDays);   // حقل منفصل عن مدة جزء التخطيط
+        await UpdatePlanning(new StudyResponsePlanningFormDto { RequiredDays = 45 });
+        Assert.Equal(30, (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).PlanningOfficeDays);
+        Assert.Equal(30, (await Detail(Planner)).PlanningOfficeDays);
+
+        // بعد توقيع التخطيط تُقفل
+        await Decide(Planner, rows[1].Id, StudyDecision.Approved);
+        Assert.False((await Detail(Office)).CanEditPlanningOfficeDays);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SetOfficeDays(Office, 20));
+    }
+
+    [Fact]
     public async Task Rejecting_needs_no_part()
     {
         await SeedAsync(StudyRecommendation.Accept);
@@ -211,6 +245,21 @@ public sealed class StudyResponsePartsTests : IDisposable
         finally { _db.ChangeTracker.Clear(); }
     }
 
+    private async Task SetOfficeDays(int user, int? days)
+    {
+        var kit = KitOf(user);
+        try
+        {
+            var dto = new StudyResponsePlanningOfficeDaysFormDto
+            {
+                PlanningOfficeDays = days, RowVersion = (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).RowVersion
+            };
+            await new UpdateStudyResponsePlanningOfficeDaysCommandHandler(new StudyResponseService(_db), new StudyApprovalService(_db), kit, Support(user, kit))
+                .Handle(new(1, dto), default);
+        }
+        finally { _db.ChangeTracker.Clear(); }
+    }
+
     private async Task Decide(int user, int approvalId, StudyDecision decision)
     {
         var kit = KitOf(user);
@@ -253,11 +302,12 @@ public sealed class StudyResponsePartsTests : IDisposable
         _db.Departments.AddRange(new Department { Id = 1, BranchId = 1, Name = "القسم المتابع" }, new Department { Id = 2, BranchId = 1, Name = "التخطيط" });
         _db.EngineeringDisciplines.Add(new EngineeringDiscipline { Id = 1, Name = "مدني", IsActive = true });
         string[] names = [StudyPermissions.EditResponse, "SignStudyAsFollowingDepartment", StudyPermissions.EditResponsePlanning, StudyPermissions.SignAsPlanning,
-            StudyPermissions.SignAsBranchHead];
+            StudyPermissions.SignAsBranchHead, StudyPermissions.SetPlanningOfficeDays];
         _db.Permissions.AddRange(names.Select((name, i) => new Permission { Id = i + 1, Name = name }));
         AddUser(Following, 1, [1, 2]);
         AddUser(Planner, 2, [3, 4]);
         AddUser(Head, 2, [5]);
+        AddUser(Office, 2, [6]);
         _db.StudyBranches.Add(new StudyBranch { Id = 1, BranchId = 1, Code = 0, Name = "المركزية", Track = StudyTrack.Full, IsActive = true });
         _db.StudyRequests.Add(new StudyRequest { Id = 1, BranchId = 1, StudyBranchId = 1, CreatedByUserId = Following, Status = StudyDocumentStatus.Approved, MainBeneficiary = "جهة" });
         _db.StudyAssignments.Add(new StudyAssignment { Id = 1, RequestId = 1, FollowingDepartmentId = 1, CreatedByUserId = Planner, Status = StudyDocumentStatus.Approved, AssignmentNumber = "IPA-26-0001" });

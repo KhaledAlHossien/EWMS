@@ -28,6 +28,7 @@ namespace Application.Features.CentralStudies.Responses
             var inScope = StudyRules.InScope(viewer, e.Assignment.Request.BranchId);
             dto.CanEditFollowingPart = CanEditFollowing(viewer, e);
             dto.CanEditPlanningPart = false;   // يُحسب في التفاصيل (يحتاج سطور التواقيع)
+            dto.CanEditPlanningOfficeDays = false;
             dto.FollowingPartMissing = StudyResponseParts.FollowingMissing(e);
             dto.PlanningPartMissing = StudyResponseParts.PlanningMissing(e);
             dto.CanEdit = dto.CanEditFollowingPart;
@@ -62,10 +63,17 @@ namespace Application.Features.CentralStudies.Responses
             && StudyRules.IsEditable(e.Status) && StudyRules.InDepartment(viewer, e.Assignment.FollowingDepartmentId);
 
         /// <summary>جزء التخطيط: الرد بانتظار الاعتماد، وقع القسم المتابع ولم يوقّع التخطيط بعد</summary>
-        public static bool CanEditPlanning(Viewer viewer, StudyAssignmentResponse e, IReadOnlyCollection<StudyApproval> rows)
+        public static bool CanEditPlanning(Viewer viewer, StudyAssignmentResponse e, IReadOnlyCollection<StudyApproval> rows) =>
+            viewer.Has(StudyPermissions.EditResponsePlanning) && IsPlanningTurn(viewer, e, rows);
+
+        /// <summary>مدة مكتب التخطيط: النافذة نفسها، بصلاحيتها المنفصلة</summary>
+        public static bool CanEditPlanningOfficeDays(Viewer viewer, StudyAssignmentResponse e, IReadOnlyCollection<StudyApproval> rows) =>
+            viewer.Has(StudyPermissions.SetPlanningOfficeDays) && IsPlanningTurn(viewer, e, rows);
+
+        /// <summary>دور التخطيط: في الفرع، والرد بانتظار الاعتماد، وقّع القسم المتابع ولم يوقّع التخطيط بعد</summary>
+        private static bool IsPlanningTurn(Viewer viewer, StudyAssignmentResponse e, IReadOnlyCollection<StudyApproval> rows)
         {
-            if (!StudyRules.InScope(viewer, e.Assignment.Request.BranchId) || !viewer.Has(StudyPermissions.EditResponsePlanning)
-                || e.Status != StudyDocumentStatus.PendingApproval) return false;
+            if (!StudyRules.InScope(viewer, e.Assignment.Request.BranchId) || e.Status != StudyDocumentStatus.PendingApproval) return false;
             var planning = rows.FirstOrDefault(r => r.SignerRole == StudySignerRole.PlanningAndProjects);
             var following = rows.FirstOrDefault(r => r.SignerRole == StudySignerRole.FollowingDepartment);
             return planning is { Decision: StudyDecision.Pending } && following != null && StudyRules.IsPositive(following.Decision);
@@ -89,6 +97,7 @@ namespace Application.Features.CentralStudies.Responses
             await _kit.AddWhoIsNextAsync(dto, StudyEntityType.Response, entity.Id, ApprovalOwner.Of(entity));
             var rows = await _approvals.GetForOwnerAsync(StudyEntityType.Response, entity.Id);
             dto.CanEditPlanningPart = CanEditPlanning(viewer, entity, rows);
+            dto.CanEditPlanningOfficeDays = CanEditPlanningOfficeDays(viewer, entity, rows);
             dto.CanEdit = dto.CanEditFollowingPart || dto.CanEditPlanningPart;
             return dto;
         }

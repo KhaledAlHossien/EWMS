@@ -30,6 +30,8 @@ namespace Application.Features.CentralStudies
         public const string EditVersion = "EditArchitecturalVersion";
         public const string ViewActivityLog = "ViewStudyActivityLog";
         public const string EditResponsePlanning = "EditStudyResponsePlanning";
+        /// <summary>مدة إعداد الدراسة بتقدير مكتب التخطيط في إشعار الرد (حقل منفصل عن مدة جزء التخطيط)</summary>
+        public const string SetPlanningOfficeDays = "SetStudyPlanningOfficeDuration";
         public const string PrintDocuments = "PrintStudyDocuments";
         public const string ViewFullProject = "ViewFullStudyProject";
         public const string ViewDepartmentTasks = "ViewDepartmentStudyTasks";

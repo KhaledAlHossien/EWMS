@@ -1394,6 +1394,9 @@ namespace Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("PlanningOfficeDays")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ProposedManagerUserId")
                         .HasColumnType("int");
 

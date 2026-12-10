@@ -334,6 +334,8 @@
         public int Recommendation { get; set; }
         public string RecommendationName { get; set; } = string.Empty;
         public int? RequiredDays { get; set; }
+        /// <summary>المدة اللازمة لإعداد الدراسة بتقدير مكتب التخطيط (أيام)</summary>
+        public int? PlanningOfficeDays { get; set; }
         public string ResponseNumber { get; set; } = string.Empty;
         public decimal? SiteArea { get; set; }
         public string? SiteNote { get; set; }
@@ -347,6 +349,8 @@
         public bool CanEditFollowingPart { get; set; }
         /// <summary>يعدّل جزء التخطيط الآن (وقع القسم المتابع وجاء دور التخطيط)</summary>
         public bool CanEditPlanningPart { get; set; }
+        /// <summary>يضع مدة مكتب التخطيط الآن (نافذة جزء التخطيط نفسها، لحامل SetStudyPlanningOfficeDuration)</summary>
+        public bool CanEditPlanningOfficeDays { get; set; }
         /// <summary>الناقص من جزء القسم المتابع قبل إرساله للاعتماد وتوقيعه (فارغة = مكتمل، ودائماً فارغة مع «غير متاح»)</summary>
         public List<string> FollowingPartMissing { get; set; } = [];
         /// <summary>الناقص من جزء التخطيط قبل توقيعه (فارغة = مكتمل، ودائماً فارغة مع «غير متاح»)</summary>
