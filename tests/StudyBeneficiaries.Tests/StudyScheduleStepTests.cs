@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+﻿using Application.Features.CentralStudies.Projects.Commands.ConfirmHandover;
+using System.Security.Claims;
 using System.Text;
 using Application.Common;
 using Application.DTOs.Response;
@@ -49,6 +50,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
     private const int BranchHead = 24;
     private const int QualitySigner = 25;
     private const int CoordinationSigner = 26;
+    private const int DiwanClerk = 20;
     private const int Quality = 34;
     private const int Coordination = 35;
     private const int Management = 30;
@@ -79,7 +81,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
             new Department { Id = Coordination, BranchId = 5, Name = "التنسيق والارتباط" });
         var names = ManagerPermissions.Append(StudyPermissions.UploadSchedule).Append(StudyPermissions.ArchiveDrawings)
             .Append("SignStudyAsProjectManagement").Append(StudyPermissions.SignAsDesignManagement)
-            .Append("SignStudyAsBranchHead").Append(StudyPermissions.SignAsQualityControl).Append("SignStudyAsCoordination").ToArray();
+            .Append("SignStudyAsBranchHead").Append(StudyPermissions.SignAsQualityControl).Append("SignStudyAsCoordination").Append(StudyPermissions.ConfirmHandover).ToArray();
         for (var i = 0; i < names.Length; i++) _db.Permissions.Add(new Permission { Id = i + 1, Name = names[i] });
         AddUser(ProjectManager, Management, "مدير المشروع", ManagerPermissions);
         AddUser(Planner, Management, "التخطيط", ["ViewStudyProjects", StudyPermissions.UploadSchedule]);
@@ -90,6 +92,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         AddUser(QualitySigner, Quality, "ضبط الجودة", ["ViewStudyProjects", StudyPermissions.SignAsQualityControl]);
         AddUser(CoordinationSigner, Coordination, "التنسيق والارتباط", ["ViewStudyProjects", "SignStudyAsCoordination"]);
         AddUser(Designer, Design, "إدارة التصميم", ["ViewStudyProjects", StudyPermissions.SignAsDesignManagement]);
+        AddUser(DiwanClerk, Management, "الديوان", ["ViewStudyProjects", StudyPermissions.ConfirmHandover]);
 
         _db.StudyBranches.Add(new StudyBranch { Id = 1, BranchId = 5, Code = 0, Name = "المركزية", Track = StudyTrack.Full, IsActive = true });
         _db.StudyRequests.Add(new StudyRequest
@@ -290,7 +293,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
     }
 
     [Fact]
-    public async Task The_archive_office_prints_every_drawing_then_sends_the_handover_for_signing()
+    public async Task The_archive_office_prints_every_drawing_then_the_diwan_confirms_the_handover()
     {
         AddDrawings();
         SetPhase(StudyQualityPhase.ScheduleUploaded, scheduleApproved: true);
@@ -318,17 +321,44 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         Assert.False(archived.CanConfirm);
         await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmArchive(Archivist));   // مرة واحدة
 
-        // تسليم المشروع للتوقيع تلقائياً: المركزية إدارة المشاريع ثم رئيس الفرع، ويُدعى أولهما إلى صفحة التسليم
-        Assert.Equal([StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
-            _db.StudyApprovals.Where(a => a.ProjectId == Project).OrderBy(a => a.SortOrder).Select(a => a.SignerRole));
-        Assert.True(_db.Notifications.Any(n => n.UserId == ManagementSigner && n.RelatedEntityType == StudyKit.HandoverNotice));
+        // التسليم بتأكيد واحد (2026-12-10): لا سطور توقيع، ويُشعَر من يملك تأكيد التسليم (الديوان والتنسيق والارتباط)
+        Assert.False(_db.StudyApprovals.Any(a => a.ProjectId == Project));
+        Assert.True(_db.Notifications.Any(n => n.UserId == DiwanClerk && n.RelatedEntityType == StudyKit.HandoverNotice && n.RelatedEntityId == Project));
+        Assert.False(_db.Notifications.Any(n => n.RelatedEntityType == StudyKit.HandoverNotice && (n.UserId == ManagementSigner || n.UserId == BranchHead)));
 
-        // ما طُبع هو ما يُسلَّم: المخططات مقفلة حتى يُرفض التسليم
+        // ما طُبع هو ما يُسلَّم: المخططات مقفلة
         var project = _db.StudyProjects.Single(p => p.Id == Project);
         Assert.False(StudyDrawingSupport.IsOpen(project));
         Assert.Throws<InvalidOperationException>(() => StudyDrawingSupport.EnsureOpen(project));
-        project.QualityPhase = StudyQualityPhase.Execution;   // رفض التسليم يعيده إلى الأقسام
-        Assert.True(StudyDrawingSupport.IsOpen(project));
+
+        // التأكيد للديوان أو التنسيق والارتباط فقط، لا لرئيس الفرع ولا لإدارة المشاريع
+        Assert.True((await Detail(DiwanClerk)).CanConfirmHandover);
+        Assert.False((await Detail(BranchHead)).CanConfirmHandover);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ConfirmHandover(BranchHead));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ConfirmHandover(ManagementSigner));
+        var done = await ConfirmHandover(DiwanClerk);
+        Assert.Equal((int)StudyProjectStatus.Completed, done.Status);
+        Assert.Equal("الديوان", done.HandedOverByName);
+        Assert.NotNull(done.HandedOverAt);
+        Assert.NotNull(done.ActualEndDate);
+        Assert.False(done.CanConfirmHandover);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmHandover(DiwanClerk));   // مرة واحدة
+        Assert.True(_db.Notifications.Any(n => n.UserId == ProjectManager && n.Title == "سُلِّم مشروع دراسات"));
+    }
+
+    [Fact]
+    public async Task The_handover_is_confirmed_only_after_printing_and_archiving()
+    {
+        SetPhase(StudyQualityPhase.ScheduleUploaded, scheduleApproved: true);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmHandover(DiwanClerk));
+        Assert.False((await Detail(DiwanClerk)).CanConfirmHandover);
+
+        // التنسيق والارتباط يؤكد أيضاً، ولأي مسار (المشروع هنا مركزي)
+        var coordinator = ViewerWith(Coordination, StudyPermissions.ConfirmHandover);
+        Assert.True(StudyArchiveRules.CanConfirmHandover(coordinator, 5, StudyProjectStatus.Running, StudyQualityPhase.Archived));
+        Assert.False(StudyArchiveRules.CanConfirmHandover(coordinator, 6, StudyProjectStatus.Running, StudyQualityPhase.Archived));  // فرع آخر
+        Assert.False(StudyArchiveRules.CanConfirmHandover(coordinator, 5, StudyProjectStatus.Suspended, StudyQualityPhase.Archived));
+        Assert.False(StudyArchiveRules.CanConfirmHandover(coordinator, 5, StudyProjectStatus.Running, StudyQualityPhase.ScheduleUploaded));
     }
 
     [Fact]
@@ -463,6 +493,13 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         return await new ConfirmStudyProjectArchiveCommandHandler(new StudyProjectService(_db), new StudyApprovalService(_db), kit, ProjectSupport(kit),
                 ArchiveSupport(kit))
             .Handle(new ConfirmStudyProjectArchiveCommand(Project), default);
+    }
+
+    private async Task<StudyProjectDto> ConfirmHandover(int user)
+    {
+        var kit = Kit(user);
+        return await new ConfirmStudyProjectHandoverCommandHandler(new StudyProjectService(_db), kit, ProjectSupport(kit), Schedule(kit))
+            .Handle(new ConfirmStudyProjectHandoverCommand(Project), default);
     }
 
     private async Task<StudyProjectArchiveDto> Archive(int user)

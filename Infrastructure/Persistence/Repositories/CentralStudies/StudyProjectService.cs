@@ -26,6 +26,7 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(p => p.ScheduleSubmittedBy)
                 .Include(p => p.ScheduleApprovedBy)
                 .Include(p => p.ArchivedBy)
+                .Include(p => p.HandedOverBy)
                 .Include(p => p.CreatedBy)
                 .Include(p => p.Stages).ThenInclude(s => s.ResponsibleDepartment)
                 .Include(p => p.Stages).ThenInclude(s => s.ClosedBy)
@@ -147,6 +148,8 @@ namespace Infrastructure.Persistence.Repositories
                     ScheduleReturnReason = p.ScheduleReturnReason,
                     ArchivedAt = p.ArchivedAt,
                     ArchivedByName = p.ArchivedBy == null ? null : p.ArchivedBy.FullName,
+                    HandedOverAt = p.HandedOverAt,
+                    HandedOverByName = p.HandedOverBy == null ? null : p.HandedOverBy.FullName,
                     StartOrderStatus = p.StartOrder == null ? 0 : (int)p.StartOrder.Status,
                     CreatedByName = p.CreatedBy.FullName,
                     CreatedAt = p.CreatedAt,

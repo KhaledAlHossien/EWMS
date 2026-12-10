@@ -2,6 +2,7 @@
 using Application.DTOs.Response;
 using Application.Features.CentralStudies.ActivityLogs.Queries.GetByProject;
 using Application.Features.CentralStudies.ActivityLogs.Queries.GetByRequest;
+using Application.Features.CentralStudies.Projects.Commands.ConfirmHandover;
 using Application.Features.CentralStudies.Projects.Commands.AddDepartment;
 using Application.Features.CentralStudies.Projects.Commands.AddMember;
 using Application.Features.CentralStudies.Projects.Commands.Cancel;
@@ -180,15 +181,17 @@ namespace API.Controllers
         public async Task<ActionResult<StudyProjectArchiveDto>> Archive(int id)
             => Ok(await _mediator.Send(new GetStudyProjectArchiveQuery(id)));
 
-        /// <summary>
-        /// «تمّت الطباعة والأرشفة» بعد تأكيد مخطط التنفيذ الزمني: تُقفل المخططات ويُرسل تسليم المشروع للتوقيع —
-        /// المركزية: إدارة المشاريع ثم رئيس الفرع؛ الفرع الجغرافي: التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع (StudyApprovals/Decide).
-        /// التوقيع الأخير يكمل المشروع، والرفض يعيده إلى الأقسام.
-        /// </summary>
+        /// <summary>«تمّت الطباعة والأرشفة» بعد اعتماد مخطط التنفيذ الزمني: تُقفل المخططات، ويُشعَر من يؤكد تسليم المشروع</summary>
         [HttpPut("Archive/{id}/Confirm")]
         [Authorize(Policy = "ArchiveStudyProjectDrawings")]
         public async Task<ActionResult<StudyProjectArchiveDto>> ConfirmArchive(int id)
             => Ok(await _mediator.Send(new ConfirmStudyProjectArchiveCommand(id)));
+
+        /// <summary>تأكيد تسليم المشروع بعد الطباعة والأرشفة (الديوان أو التنسيق والارتباط، أي مسار): يكتمل المشروع. لا رفض</summary>
+        [HttpPut("Handover/{id}/Confirm")]
+        [Authorize(Policy = "ConfirmStudyProjectHandover")]
+        public async Task<ActionResult<StudyProjectDto>> ConfirmHandover(int id)
+            => Ok(await _mediator.Send(new ConfirmStudyProjectHandoverCommand(id)));
 
         // ════════ الأقسام المشاركة والفريق ════════
 

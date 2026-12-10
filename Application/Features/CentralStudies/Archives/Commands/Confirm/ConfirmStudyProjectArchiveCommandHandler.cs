@@ -8,8 +8,8 @@ using MediatR;
 namespace Application.Features.CentralStudies.Archives.Commands.Confirm
 {
     /// <summary>
-    /// يؤكده مكتب الطباعة والأرشفة بعد تأكيد مخطط التنفيذ الزمني: يُحفظ من أكّده ومتى (الخطوة 5)، وتُنشأ سطور توقيع «تسليم المشروع»
-    /// بحسب مساره ويُشعَر أول موقّع — حلّ محلّ «طلب اعتماد الإنجاز» (قرار المستخدم 2026-12-05). رفض التسليم يعيد المشروع إلى الأقسام.
+    /// يؤكده مكتب الطباعة والأرشفة بعد اعتماد مخطط التنفيذ الزمني: يُحفظ من أكّده ومتى (الخطوة 5)، ويُشعَر من يؤكد تسليم المشروع
+    /// (ConfirmStudyProjectHandover في فرع المشروع: الديوان والتنسيق والارتباط — 2026-12-10، بدل سطور التوقيع).
     /// </summary>
     public class ConfirmStudyProjectArchiveCommandHandler : IRequestHandler<ConfirmStudyProjectArchiveCommand, StudyProjectArchiveDto>
     {
@@ -44,13 +44,13 @@ namespace Application.Features.CentralStudies.Archives.Commands.Confirm
             project.ArchivedByUserId = viewer.Id;
             project.ArchivedAt = now;
             project.UpdatedAt = now;
-            // تسليم المشروع: المركزية إدارة المشاريع ثم رئيس الفرع؛ الجغرافي التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع
-            await _kit.ResetApprovalsAsync(StudyEntityType.Project, project.Id, StudyRules.TrackOf(project.Request));
             await _service.UpdateAsync(project);
 
             await _kit.LogAsync(project.RequestId, StudyEntityType.Project, project.Id, StudyLogAction.Submitted,
-                $"أكّد طباعة مخططات المشروع {project.Code} وأرشفتها، وأُرسل تسليم المشروع للتوقيع");
-            await _kit.NotifyNextSignersAsync(ApprovalOwner.Of(project, project.RequestId));
+                $"أكّد طباعة مخططات المشروع {project.Code} وأرشفتها — المشروع بانتظار تأكيد تسليمه");
+            await _kit.NotifyHoldersAsync(StudyPermissions.ConfirmHandover, project.BranchId, null, "مشروع بانتظار تأكيد تسليمه",
+                $"طُبعت مخططات المشروع {project.Code} — {project.Name} وأُرشفت: أكّد تسليم المشروع",
+                StudyEntityType.Project, project.Id, relatedEntityType: StudyKit.HandoverNotice);
             return await _support.DetailAsync(project, viewer);
         }
     }
