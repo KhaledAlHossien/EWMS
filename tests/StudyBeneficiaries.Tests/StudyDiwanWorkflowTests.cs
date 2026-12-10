@@ -138,12 +138,13 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         Assert.Equal((int)StudyDiwanRevision.Planning, revising.Rounds.Single().RevisionKind);
         Assert.False(revising.CanEdit);
 
-        // الرد عاد إلى توقيع التخطيط وحده: يبقى توقيع القسم المتابع
+        // الرد عاد إلى توقيع التخطيط ثم رئيس الفرع: يبقى توقيع القسم المتابع، ويُضاف سطر رئيس الفرع لرد اعتُمد قبله
         var response = await _db.StudyAssignmentResponses.Include(r => r.DiwanTransaction).ThenInclude(t => t!.Rounds).AsNoTracking().SingleAsync();
         Assert.Equal(StudyDocumentStatus.PendingApproval, response.Status);
         var rows = await _db.StudyApprovals.Where(a => a.ResponseId == 1).OrderBy(a => a.SortOrder).AsNoTracking().ToListAsync();
         Assert.Equal((StudyDecision.Approved, FollowingEditor), (rows[0].Decision, rows[0].SignerUserId!.Value));
         Assert.Equal((StudyDecision.Pending, (int?)null), (rows[1].Decision, rows[1].SignerUserId));
+        Assert.Equal((StudySignerRole.BranchHead, 3, StudyDecision.Pending), (rows[2].SignerRole, rows[2].SortOrder, rows[2].Decision));
         var responseDto = await ResponseSupport(ProjectManager).DetailAsync(1, await KitOf(ProjectManager).ViewerAsync());
         Assert.True(responseDto.CanEditPlanningPart);
         Assert.Equal("أعد حساب المدة", responseDto.DiwanRevisionReason);
@@ -151,9 +152,12 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         Assert.Contains(_db.Notifications, n => n.UserId == ProjectManager && n.Type == NotificationType.StudyApprovalRequested);
         await Assert.ThrowsAsync<InvalidOperationException>(() => Update(Clerk, id, "0010", "0011"));   // الرد قيد التعديل
 
-        // مدير المشاريع يوقّع التخطيط وحده ← المعاملة جاهزة لصادر جديد ويُشعَر الديوان
+        // مدير المشاريع يوقّع التخطيط ثم رئيس الفرع ← المعاملة جاهزة لصادر جديد ويُشعَر الديوان
         var before = _db.Notifications.Count(n => n.UserId == Clerk);
         await Decide(ProjectManager, rows[1].Id, StudyDecision.Approved);
+        Assert.Equal((int)StudyDiwanStage.PlanningRevision, (await Get(Clerk, id)).Stage);
+        Assert.Contains(_db.Notifications, n => n.UserId == Head && n.Type == NotificationType.StudyApprovalRequested);
+        await Decide(Head, rows[2].Id, StudyDecision.Approved);
         var ready = await Get(Clerk, id);
         Assert.Equal((int)StudyDiwanStage.ReadyToResend, ready.Stage);
         Assert.True(ready.CanEdit);
@@ -174,7 +178,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         Assert.Contains(_db.Notifications, n => n.UserId == FollowingEditor && n.Message.Contains("عدّل كميات البنود"));
         Assert.Equal(StudyDocumentStatus.Rejected, (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).Status);
 
-        // القسم المتابع يعدّل ويرسل ← يوقّع هو ثم التخطيط ← جاهزة لصادر جديد
+        // القسم المتابع يعدّل ويرسل ← يوقّع هو ثم التخطيط ثم رئيس الفرع ← جاهزة لصادر جديد
         var submitted = await SubmitResponse(FollowingEditor);
         Assert.Equal((int)StudyDocumentStatus.PendingApproval, submitted.Status);
         Assert.Equal("عدّل كميات البنود", submitted.DiwanRevisionReason);
@@ -183,6 +187,8 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         await Decide(FollowingEditor, rows[0].Id, StudyDecision.Approved);
         Assert.Equal((int)StudyDiwanStage.TechnicalRevision, (await Get(Clerk, id)).Stage);
         await Decide(ProjectManager, rows[1].Id, StudyDecision.Approved);
+        Assert.Equal((int)StudyDiwanStage.TechnicalRevision, (await Get(Clerk, id)).Stage);
+        await Decide(Head, rows[2].Id, StudyDecision.Approved);
         Assert.Equal((int)StudyDiwanStage.ReadyToResend, (await Get(Clerk, id)).Stage);
 
         await NewRoundAsync(id);
@@ -238,8 +244,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         Assert.False(StudyAttachmentSupport.CanEdit(viewer, owner));
 
         await Revise(ProjectManager, id, StudyDiwanRevision.Planning);
-        var planning = await _db.StudyApprovals.AsNoTracking().SingleAsync(a => a.ResponseId == 1 && a.SignerRole == StudySignerRole.PlanningAndProjects);
-        await Decide(ProjectManager, planning.Id, StudyDecision.Approved);
+        await SignPlanningThenHeadAsync();
         _db.ChangeTracker.Clear();
         owner = await KitOf(Clerk).ResolveOwnerAsync(StudyEntityType.DiwanTransaction, id);
         Assert.False(owner.Closed);
@@ -255,8 +260,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
     {
         var id = await CentralRejectionAsync();
         await Revise(ProjectManager, id, StudyDiwanRevision.Planning);
-        var planning = await _db.StudyApprovals.AsNoTracking().SingleAsync(a => a.ResponseId == 1 && a.SignerRole == StudySignerRole.PlanningAndProjects);
-        await Decide(ProjectManager, planning.Id, StudyDecision.Approved);
+        await SignPlanningThenHeadAsync();
         var draft = await Update(Clerk, id, "0010", "0011");
         Assert.Equal(((int)StudyDocumentStatus.Draft, 2), (draft.Status, draft.RoundNumber));
         Assert.False(draft.CanDelete);
@@ -527,6 +531,14 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
                 SignerUserId = ProjectManager, DecidedAt = Date });
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
+    }
+
+    /// <summary>بعد تعديل تخطيطي: يوقّع التخطيط ثم رئيس الفرع فيُعتمد الرد</summary>
+    private async Task SignPlanningThenHeadAsync()
+    {
+        var rows = await _db.StudyApprovals.AsNoTracking().Where(a => a.ResponseId == 1).ToListAsync();
+        await Decide(ProjectManager, rows.Single(a => a.SignerRole == StudySignerRole.PlanningAndProjects).Id, StudyDecision.Approved);
+        await Decide(Head, rows.Single(a => a.SignerRole == StudySignerRole.BranchHead).Id, StudyDecision.Approved);
     }
 
     private void AddUser(int id, int? branchId, int? departmentId, int[] permissions, string? role = null)

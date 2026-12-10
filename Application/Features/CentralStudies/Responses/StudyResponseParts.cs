@@ -32,15 +32,21 @@ namespace Application.Features.CentralStudies.Responses
         }
 
         /// <summary>
-        /// ما يمنع الاعتماد على سطر توقيع الرد (null = لا مانع). القسم المتابع يُكمل جزءه؛ التخطيط يُكمل جزءه،
-        /// وتوقيعه الأخير يعتمد الرد فيُفحص جزء القسم المتابع أيضاً (رد أُرسل قبل هذه القاعدة).
-        /// الرفض متاح دائماً.
+        /// ما يمنع الاعتماد على سطر توقيع الرد (null = لا مانع). القسم المتابع يُكمل جزءه؛ التخطيط يُكمل جزءه؛
+        /// رئيس الفرع (التوقيع الأخير منذ 2026-12-10، يعتمد الرد قبل الديوان) يُفحص عنده الجزآن معاً.
+        /// التخطيط يُفحص عنده جزء القسم المتابع أيضاً (رد أُرسل قبل قاعدة 2026-12-03). الرفض متاح دائماً.
         /// </summary>
         public static string? BlockedApproval(StudyAssignmentResponse e, StudySignerRole role)
         {
             var following = FollowingMissing(e);
             if (role == StudySignerRole.FollowingDepartment)
                 return following.Count == 0 ? null : $"أكمل جزء القسم المتابع قبل التوقيع: {Join(following)}";
+            if (role == StudySignerRole.BranchHead)
+            {
+                var parts = following.Concat(PlanningMissing(e)).ToList();
+                return parts.Count == 0 ? null
+                    : $"إشعار الرد ناقص ({Join(parts)}) — ارفضه ليُكمله القسم المتابع والتخطيط";
+            }
             if (role != StudySignerRole.PlanningAndProjects) return null;
             var planning = PlanningMissing(e);
             if (planning.Count > 0)

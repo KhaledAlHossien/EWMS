@@ -384,7 +384,8 @@ namespace Application.Features.CentralStudies
         public static IReadOnlyList<StudySignerRole> RequiredSigners(StudyEntityType owner, StudyTrack track = StudyTrack.Full) => owner switch
         {
             StudyEntityType.Assignment => [StudySignerRole.BranchHead],
-            StudyEntityType.Response => [StudySignerRole.FollowingDepartment, StudySignerRole.PlanningAndProjects],
+            // الرد: القسم المتابع ثم التخطيط وإدارة المشاريع ثم رئيس الفرع قبل إرساله للديوان (قرار المستخدم 2026-12-10)
+            StudyEntityType.Response => [StudySignerRole.FollowingDepartment, StudySignerRole.PlanningAndProjects, StudySignerRole.BranchHead],
             // أمر البدء: رئيس الفرع وحده (قرار المستخدم 2026-11-29 — أُلغي توقيع رئيس القسم المختص، ويبقى القسم المختص حقلاً في بياناته)
             StudyEntityType.StartOrder => [StudySignerRole.BranchHead],
             StudyEntityType.DesignApproval => [StudySignerRole.SendingDepartment, StudySignerRole.DesignManagement, StudySignerRole.QualityControl],

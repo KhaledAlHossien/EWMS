@@ -20,6 +20,9 @@ namespace Application.Interfaces
         /// <summary>يستبدل سطور المستند بسطور جديدة (لا يحفظ)</summary>
         Task ReplaceForOwnerAsync(StudyEntityType ownerType, int ownerId, List<StudyApproval> rows);
 
+        /// <summary>يضيف سطراً جديداً لمستند (لا يحفظ؛ يحفظه حفظ المستند في السياق نفسه)</summary>
+        void Add(StudyApproval row);
+
         /// <summary>يحفظ كل التغييرات المتتبَّعة (السطر ومستنده معاً) — التعديل المتزامن رسالة واضحة</summary>
         Task SaveAsync();
     }
