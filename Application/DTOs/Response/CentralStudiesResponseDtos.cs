@@ -11,6 +11,19 @@
         public bool IsActive { get; set; }
     }
 
+    /// <summary>جهة فرعية مع جهتها الرئيسية</summary>
+    public class StudySubBeneficiaryDto
+    {
+        public int Id { get; set; }
+        public int MainBeneficiaryId { get; set; }
+        public string MainBeneficiaryName { get; set; } = string.Empty;
+        public string? MainBeneficiaryCode { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+        /// <summary>مختارة في طلبات: لا تُحذف ولا تنتقل إلى جهة رئيسية أخرى (تُعطَّل)</summary>
+        public bool InUse { get; set; }
+    }
+
     /// <summary>فرع دراسة: المركزية أو فرع جغرافي، تحت فرع الدراسات في النظام</summary>
     public class StudyBranchDto
     {
@@ -192,6 +205,8 @@
         public string? EntityCode { get; set; }
         public int? MainBeneficiaryId { get; set; }
         public string MainBeneficiary { get; set; } = string.Empty;
+        /// <summary>null مع اسم = نص قديم أُدخل قبل جدول الجهات الفرعية</summary>
+        public int? SubBeneficiaryId { get; set; }
         public string? SubBeneficiary { get; set; }
         public string GovernorateCode { get; set; } = string.Empty;
         public string GovernorateName { get; set; } = string.Empty;
@@ -225,6 +240,7 @@
         public int RequestId { get; set; }
         public string RequestNumber { get; set; } = string.Empty;
         public string MainBeneficiary { get; set; } = string.Empty;
+        public string? SubBeneficiary { get; set; }
         public int BranchId { get; set; }
         public string BranchName { get; set; } = string.Empty;
         public int FollowingDepartmentId { get; set; }
@@ -339,6 +355,7 @@
         public List<StudyItemDto> LogisticItems { get; set; } = [];
         /// <summary>الجهة المستفيدة من الطلب</summary>
         public string MainBeneficiary { get; set; } = string.Empty;
+        public string? SubBeneficiary { get; set; }
         /// <summary>يُنشئ معاملة الديوان (رد معتمد بلا معاملة ولا أمر بدء)</summary>
         public bool CanCreateDiwanTransaction { get; set; }
         /// <summary>مرحلة معاملة الديوان إن وُجدت (لصفحة الرد: قيد تعديل تخطيطي أو فني بعد رفض مركزي)</summary>
@@ -919,6 +936,7 @@
         public int BranchId { get; set; }
         public string BranchName { get; set; } = string.Empty;
         public string MainBeneficiary { get; set; } = string.Empty;
+        public string? SubBeneficiary { get; set; }
         /// <summary>التوصية الفنية للرد: «غير متاح» يغلق السلسلة بلا أمر بدء</summary>
         public int Recommendation { get; set; }
         public string RecommendationName { get; set; } = string.Empty;

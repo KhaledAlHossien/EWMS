@@ -28,6 +28,8 @@ namespace Application.Features.CentralStudies.Requests.Commands.Update
                 throw new InvalidOperationException(string.Format(StudyRequestSupport.DuplicateNumber, request.Dto.RequestNumber.Trim()));
 
             var beneficiary = await _support.BeneficiaryAsync(request.Dto.MainBeneficiaryId, entity);
+            var sub = await _support.SubBeneficiaryAsync(request.Dto.SubBeneficiaryId, request.Dto.MainBeneficiaryId!.Value,
+                request.Dto.SubBeneficiary, entity);
             // فرع الدراسة يتغير في المسودة (لا مستند بعدها بعد)، ومعه فرع الطلب في النظام
             var studyBranch = await _support.StudyBranchAsync(request.Dto.StudyBranchId, viewer, entity);
             _kit.Mapper.Map(request.Dto, entity);
@@ -36,6 +38,7 @@ namespace Application.Features.CentralStudies.Requests.Commands.Update
             entity.BranchId = studyBranch.BranchId;
             entity.MainBeneficiary = beneficiary.Name;
             entity.EntityCode = beneficiary.Code;
+            (entity.SubBeneficiaryId, entity.SubBeneficiary) = sub;
             StudyRequestSupport.Normalize(entity);
             entity.Status = StudyDocumentStatus.Draft;
             entity.UpdatedAt = DateTime.Now;

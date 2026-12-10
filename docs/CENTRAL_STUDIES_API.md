@@ -93,7 +93,9 @@
 | GET | `Enums` | ViewStudyLookups | كل التعدادات |
 | GET/POST/PUT/DELETE | `AttachmentTypes/…` بالنمط نفسه | العرض: أي صلاحية عرض للدراسات | |
 | GET/POST/PUT/DELETE | `Disciplines/…` بالنمط نفسه | ViewStudyLookups… | |
-| GET/POST/PUT/DELETE | `Beneficiaries/…` بالنمط نفسه | القراءة: أي صلاحية للقوائم View/Create/Edit/DeleteStudyLookup أو Create/EditStudyRequest؛ الإدارة: Create/Edit/DeleteStudyLookup | اسم حتى 200 حرف + رمز `code` مطلوب وفريد حتى 30 حرفاً + `isActive`؛ و`activeOnly=true` يعيد الجهات الفعالة ذات الرمز المكتمل |
+| GET/POST/PUT/DELETE | `Beneficiaries/…` بالنمط نفسه | القراءة: أي صلاحية للقوائم View/Create/Edit/DeleteStudyLookup أو Create/EditStudyRequest؛ الإدارة: Create/Edit/DeleteStudyLookup | اسم حتى 200 حرف + رمز `code` مطلوب وفريد حتى 30 حرفاً + `isActive`؛ و`activeOnly=true` يعيد الجهات الفعالة ذات الرمز المكتمل. **جهة لها جهات فرعية لا تُحذف** |
+| GET | `SubBeneficiaries/GetAll?mainBeneficiaryId&activeOnly` | `AnyStudyBeneficiaryPick` (كالجهات الرئيسية) | الجهات الفرعية: `{ id, mainBeneficiaryId, mainBeneficiaryName, mainBeneficiaryCode, name, isActive, inUse }`؛ `mainBeneficiaryId` لجهات جهة رئيسية واحدة (قائمة الطلب)، و`activeOnly=true` = الفعّالة التي جهتها الرئيسية فعّالة |
+| POST/PUT/DELETE | `SubBeneficiaries/Create`، `SubBeneficiaries/Update/{id}`، `SubBeneficiaries/Delete/{id}` | Create/Edit/DeleteStudyLookup | الجسم `{ mainBeneficiaryId, name, isActive }` — الاسم حتى 200 حرف وفريد داخل جهته الرئيسية. **`inUse` (مختارة في طلبات): لا تُحذف ولا تُنقل إلى جهة رئيسية أخرى** (عطّلها) |
 | GET | `Employees?branchId&departmentId` | `AnyStudyEmployeePick` (أيٌّ من: Create/EditStudyResponse، Create/EditStudyStartOrder، EditStudyProject، AddStudyProjectMember) | موظفو فرع الدراسة لقوائم الاختيار — انظر تحت الجدول |
 | GET | `CoordinationHeads?branchId` | `AnyStudyCoordinationPick` (أيٌّ من: Create/EditStudyAssignment + صلاحيات `AnyStudyEmployeePick`) | رؤساء قسم التنسيق والارتباط (مدير مشروع الفرع الجغرافي): `[{ id, fullName, departmentId, departmentName, jobTitle }]` — `departmentId` = قسم التنسيق والارتباط، صفِّ به قائمة «القسم المتابع» في تكليف الفرع الجغرافي |
 | GET | `StudyBranches/GetAll?branchId&activeOnly` | `AnyStudyBranchPick` (قوائم الدراسات، Create/EditStudyRequest، ViewStudyRequests، ViewStudyProjects) | أفرع الدراسات: `{ id, branchId, branchName, code, name, track, trackName, isActive, inUse, rowVersion }` |
@@ -117,6 +119,9 @@
 يأخذ الخادم اسمها ورمزها من القائمة ويحفظهما في `mainBeneficiary` و`entityCode`؛ لا يعتمد الاسم أو الرمز الذي يرسله العميل.
 حقل الرمز في الطلب يُملأ تلقائياً ويُعرض للقراءة فقط؛ الأصفار في بداية الرمز تبقى محفوظة لأن الرمز نص.
 يمكن إبقاء الجهة نفسها عند تعديل طلب قديم حتى بعد تعطيلها أو تغيير اسمها، ويبقى الاسم الأصلي في المستند.
+**الجهة الفرعية (اختيارية):** يرسل الإنشاء والتعديل `subBeneficiaryId` من `SubBeneficiaries/GetAll?mainBeneficiaryId=…&activeOnly=true`، ويجب أن تتبع `mainBeneficiaryId` (وإلا 400). يحفظ الخادم اسمها في `subBeneficiary` ويتجاهل النص المرسل.
+إبقاء الجهة الفرعية نفسها في التعديل يُبقي اسمها المحفوظ ولو عُطّلت أو تغيّر اسمها؛ `subBeneficiaryId: null` يفرّغها، إلا نصاً قديماً بلا جهة (`subBeneficiaryId` null مع اسم) يُعاد كما هو فيبقى.
+يعرض التكليف والرد ومعاملة الديوان `subBeneficiary` بجانب `mainBeneficiary`. الترحيل `Study_Sub_Beneficiaries` حوّل النصوص الحالية إلى جهات فرعية تحت جهتها الرئيسية وربط الطلبات بها.
 الجهة المستخدمة في طلبات لا تُحذف، بل تُعطّل. الترحيل `Study_Beneficiaries` يستورد أسماء الجهات الحالية ويربط الطلبات بها.
 الترحيل `Study_Beneficiary_Codes` يستعيد الرمز من الطلبات القديمة إذا كان رمزاً واحداً للجهة وغير مشترك مع جهة أخرى؛
 الرموز الناقصة أو المتعارضة تستكمل من الإعدادات قبل اختيار الجهة أو حفظ تعديل طلبها. لا يغيّر الترحيل رموز المستندات السابقة.

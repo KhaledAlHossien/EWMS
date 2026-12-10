@@ -56,6 +56,10 @@ namespace Domain.Entities.CentralStudiesBranch
         public StudyBeneficiary? MainBeneficiaryEntity { get; set; }
         /// <summary>نسخة اسم الجهة وقت الاختيار، تبقى في المستند إذا أُعيدت تسمية الجهة</summary>
         public string MainBeneficiary { get; set; } = string.Empty;
+        /// <summary>الجهة الفرعية المختارة (تتبع الجهة الرئيسية)؛ null = بلا جهة فرعية أو نص قديم أُدخل قبل جدول الجهات الفرعية</summary>
+        public int? SubBeneficiaryId { get; set; }
+        public StudySubBeneficiary? SubBeneficiaryEntity { get; set; }
+        /// <summary>نسخة اسم الجهة الفرعية وقت الاختيار، تبقى في المستند إذا أُعيدت تسمية الجهة</summary>
         public string? SubBeneficiary { get; set; }
 
         /// <summary>رمز المحافظة من القائمة الثابتة (SY01…SY14) كما في سجل المواقع</summary>

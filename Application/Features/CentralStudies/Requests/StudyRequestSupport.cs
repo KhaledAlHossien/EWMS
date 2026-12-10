@@ -80,6 +80,27 @@ namespace Application.Features.CentralStudies.Requests
             return (current?.MainBeneficiaryId == selected ? current.MainBeneficiary : beneficiary.Name, code);
         }
 
+        /// <summary>
+        /// الجهة الفرعية (اختيارية): تتبع الجهة الرئيسية المختارة، وفعّالة ما لم تكن هي المحفوظة في الطلب (ويبقى اسمها المحفوظ).
+        /// بلا جهة: يبقى نص قديم أُدخل قبل جدول الجهات الفرعية إن أُعيد كما هو، وإلا تُفرَّغ.
+        /// </summary>
+        public async Task<(int? Id, string? Name)> SubBeneficiaryAsync(int? id, int mainBeneficiaryId, string? sentText, StudyRequest? current = null)
+        {
+            if (id is not int selected || selected <= 0)
+            {
+                var legacy = current is { SubBeneficiaryId: null } ? current.SubBeneficiary : null;
+                return legacy != null && StudyRules.Clean(sentText) == legacy ? (null, legacy) : (null, null);
+            }
+            var sub = await _lookups.GetSubBeneficiaryAsync(selected)
+                ?? throw new KeyNotFoundException("الجهة الفرعية غير موجودة");
+            if (sub.MainBeneficiaryId != mainBeneficiaryId)
+                throw new InvalidOperationException("الجهة الفرعية المختارة لا تتبع الجهة المستفيدة الرئيسية — اختر من جهاتها الفرعية");
+            var unchanged = current?.SubBeneficiaryId == selected;
+            if (!unchanged && !sub.IsActive)
+                throw new InvalidOperationException("الجهة الفرعية معطلة — اختر جهة فعالة");
+            return (sub.Id, unchanged ? current!.SubBeneficiary : sub.Name);
+        }
+
         public static void Normalize(StudyRequest e)
         {
             // الطلب الشفهي رقمه XXX دائماً (يُتجاهل ما أُرسل) إلى أن يُسجَّل رقمه الرسمي

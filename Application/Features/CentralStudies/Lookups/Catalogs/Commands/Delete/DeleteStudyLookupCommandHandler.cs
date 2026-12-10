@@ -19,6 +19,8 @@ namespace Application.Features.CentralStudies.Lookups.Catalogs.Commands.Delete
                 var entity = await _service.GetBeneficiaryAsync(request.Id) ?? throw new KeyNotFoundException("الجهة المستفيدة غير موجودة");
                 if (await _service.BeneficiaryInUseAsync(entity.Id))
                     throw new InvalidOperationException("لا تُحذف جهة مستفيدة مستخدمة في طلبات دراسة — عطّلها بدلاً من ذلك");
+                if (await _service.BeneficiaryHasSubsAsync(entity.Id))
+                    throw new InvalidOperationException("لا تُحذف جهة مستفيدة لها جهات فرعية — احذف جهاتها الفرعية أولاً أو عطّلها");
                 await _service.RemoveAsync(entity);
                 return Unit.Value;
             }

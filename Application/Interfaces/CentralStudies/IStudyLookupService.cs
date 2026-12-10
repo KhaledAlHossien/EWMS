@@ -31,6 +31,15 @@ namespace Application.Interfaces
         Task<bool> BeneficiaryNameExistsAsync(string name, int? excludeId = null);
         Task<bool> BeneficiaryCodeExistsAsync(string code, int? excludeId = null);
         Task<bool> BeneficiaryInUseAsync(int id);
+        /// <summary>للجهة الرئيسية جهات فرعية (لا تُحذف قبلها)</summary>
+        Task<bool> BeneficiaryHasSubsAsync(int id);
+
+        /// <summary>الجهات الفرعية مع جهتها الرئيسية — mainBeneficiaryId يصفّي، وactiveOnly = الفعّالة التي جهتها الرئيسية فعّالة</summary>
+        Task<List<StudySubBeneficiary>> GetSubBeneficiariesAsync(int? mainBeneficiaryId, bool activeOnly);
+        Task<StudySubBeneficiary?> GetSubBeneficiaryAsync(int id);
+        Task<bool> SubBeneficiaryNameExistsAsync(int mainBeneficiaryId, string name, int? excludeId = null);
+        /// <summary>الجهات الفرعية المختارة في طلبات</summary>
+        Task<HashSet<int>> SubBeneficiariesInUseAsync(IEnumerable<int> ids);
 
         /// <summary>موظفو الفرع النشطون (اختيارياً قسم واحد منه) بالاسم والقسم والمكتب فقط</summary>
         Task<List<StudyEmployeeDto>> GetEmployeesAsync(int branchId, int? departmentId);

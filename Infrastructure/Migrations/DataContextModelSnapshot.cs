@@ -2144,6 +2144,9 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int?>("SubBeneficiaryId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -2168,6 +2171,8 @@ namespace Infrastructure.Migrations
                     b.HasIndex("SiteId");
 
                     b.HasIndex("StudyBranchId");
+
+                    b.HasIndex("SubBeneficiaryId");
 
                     b.HasIndex("BranchId", "Status", "CreatedAt");
 
@@ -2296,6 +2301,33 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Status", "CreatedAt");
 
                     b.ToTable("StudyStartOrders");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudySubBeneficiary", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MainBeneficiaryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MainBeneficiaryId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("StudySubBeneficiaries");
                 });
 
             modelBuilder.Entity("Domain.Entities.Department", b =>
@@ -5235,6 +5267,11 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudySubBeneficiary", "SubBeneficiaryEntity")
+                        .WithMany()
+                        .HasForeignKey("SubBeneficiaryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("CreatedBy");
@@ -5244,6 +5281,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Site");
 
                     b.Navigation("StudyBranch");
+
+                    b.Navigation("SubBeneficiaryEntity");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyScheduleFile", b =>
@@ -5305,6 +5344,17 @@ namespace Infrastructure.Migrations
                     b.Navigation("ProjectManager");
 
                     b.Navigation("Response");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudySubBeneficiary", b =>
+                {
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyBeneficiary", "MainBeneficiary")
+                        .WithMany()
+                        .HasForeignKey("MainBeneficiaryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("MainBeneficiary");
                 });
 
             modelBuilder.Entity("Domain.Entities.Department", b =>
