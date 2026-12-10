@@ -68,7 +68,8 @@ namespace Application.Features.CentralStudies
     public sealed record AttachmentOwner(
         StudyEntityType Type, int Id, int RequestId, int BranchId,
         string ViewPermission, string EditPermission, bool Closed, int? EditDepartmentId, int? ProjectManagerUserId = null,
-        int? ProjectId = null, string? ClosedReason = null, DateTime? LockedBefore = null, string? AltViewPermission = null);
+        int? ProjectId = null, string? ClosedReason = null, DateTime? LockedBefore = null, string? AltViewPermission = null,
+        string? KeepLastFileReason = null);   // غير فارغ = لا يُحذف آخر مرفق (مخطط بانتظار المراجعة)
 
     /// <summary>
     /// أدوات مشتركة لمعالجات فرع الدراسات (خدمة لكل طلب HTTP): المستخدم الحالي وصلاحياته، سجل الدراسة،
@@ -736,10 +737,14 @@ namespace Application.Features.CentralStudies
                 {
                     var d = await _drawings.GetDrawingAsync(id) ?? throw new KeyNotFoundException(missing);
                     var archived = StudyArchiveRules.DrawingsLocked(d.Project);
+                    // المسار يُقرأ فقط لمخطط بانتظار المراجعة (حالة نادرة) — الجغرافي لا يُراجع
+                    var keepLast = d.Status == DrawingStatus.PendingReview
+                        && Drawings.StudyDrawingRules.KeepsLastFile(d.Kind, await _projects.GetTrackAsync(d.ProjectId) == StudyTrack.Coordination, d.Status);
                     return new(type, id, await _projects.GetRequestIdAsync(d.ProjectId), d.Project.BranchId,
                         StudyPermissions.ViewDrawings, StudyPermissions.EditDrawing, d.Project.Status == StudyProjectStatus.Cancelled || archived,
                         d.DepartmentId, null, d.ProjectId, archived ? StudyArchiveRules.DrawingsArchived : null,
-                        AltViewPermission: StudyPermissions.ArchiveDrawings);
+                        AltViewPermission: StudyPermissions.ArchiveDrawings,
+                        KeepLastFileReason: keepLast ? Drawings.StudyDrawingRules.LastFileInReview : null);
                 }
                 case StudyEntityType.Version:
                 {
