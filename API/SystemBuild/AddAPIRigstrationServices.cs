@@ -1,4 +1,4 @@
-using API.Authorization;
+﻿using API.Authorization;
 using API.Hubs;
 using API.Middlewares;
 using Microsoft.AspNetCore.Mvc;
@@ -93,6 +93,10 @@ namespace API.SystemBuild
             services.AddInfrastructureServices(configuration);
             services.AddHttpContextAccessor();
             services.AddHostedService<API.Background.TaskReminderWorker>();   // تذكيرات مواعيد المهام
+
+            // روابط التنزيل قصيرة العمر (?token=): مخطط مصادقة إضافي لا يُستعمل إلا حيث تطلبه نقطة النهاية صراحةً
+            services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, API.Downloads.DownloadTokenAuthentication>(
+                API.Downloads.DownloadTokenAuthentication.SchemeName, null);
 
             services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
             services.AddAuthorization(options =>

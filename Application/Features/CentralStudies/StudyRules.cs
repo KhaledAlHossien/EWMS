@@ -683,6 +683,7 @@ namespace Application.Features.CentralStudies
             StudyLogAction.Deleted => "حذف",
             StudyLogAction.Reopened => "إعادة فتح",
             StudyLogAction.Reactivated => "إعادة تفعيل",
+            StudyLogAction.Downloaded => "تنزيل",
             _ => s.ToString()
         };
     }

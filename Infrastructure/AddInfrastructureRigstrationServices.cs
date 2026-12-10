@@ -61,6 +61,7 @@ namespace Infrastructure
             services.AddScoped<IDeviceSiteService, DeviceSiteService>();
             services.AddScoped<IDeviceInventoryLogService, DeviceInventoryLogService>();
             services.AddSingleton<IDevicePasswordProtector, Infrastructure.Security.DevicePasswordProtector>();
+            services.AddSingleton<IDownloadTokenService, Infrastructure.Security.DownloadTokenService>();   // روابط تنزيل قصيرة العمر (ZIP المخططات)
             services.AddSingleton<IDeviceSpreadsheet, Infrastructure.Files.DeviceSpreadsheet>();
 
             // مركز التقارير: تقرير جديد = صنف واحد هنا (الترتيب = ترتيب العرض) + صلاحية سحب في AppPermissions
