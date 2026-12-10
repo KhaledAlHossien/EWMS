@@ -1205,6 +1205,9 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<int?>("ScheduleProjectId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("SignatureId")
                         .HasColumnType("int");
 
@@ -1246,6 +1249,10 @@ namespace Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[ResponseId] IS NOT NULL");
 
+                    b.HasIndex("ScheduleProjectId", "SignerRole")
+                        .IsUnique()
+                        .HasFilter("[ScheduleProjectId] IS NOT NULL");
+
                     b.HasIndex("SignerRole", "Decision");
 
                     b.HasIndex("StartOrderId", "SignerRole")
@@ -1254,7 +1261,7 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("StudyApprovals", t =>
                         {
-                            t.HasCheckConstraint("CK_StudyApprovals_OneOwner", "(CASE WHEN [AssignmentId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ResponseId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [StartOrderId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DesignApprovalId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ProjectId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DiwanTransactionId] IS NULL THEN 0 ELSE 1 END) = 1");
+                            t.HasCheckConstraint("CK_StudyApprovals_OneOwner", "(CASE WHEN [AssignmentId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ResponseId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [StartOrderId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DesignApprovalId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ProjectId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DiwanTransactionId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ScheduleProjectId] IS NULL THEN 0 ELSE 1 END) = 1");
                         });
                 });
 
@@ -4793,6 +4800,11 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("ResponseId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyProject", "ScheduleProject")
+                        .WithMany()
+                        .HasForeignKey("ScheduleProjectId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Domain.Entities.UserSignature", "Signature")
                         .WithMany()
                         .HasForeignKey("SignatureId")
@@ -4817,6 +4829,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("Response");
+
+                    b.Navigation("ScheduleProject");
 
                     b.Navigation("Signature");
 

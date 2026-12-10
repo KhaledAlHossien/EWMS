@@ -41,6 +41,14 @@ namespace Application.Features.CentralStudies
             new(StudyEntityType.Project, p.Id, requestId, p.BranchId, null,
                 p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended, p.Code, p.CreatedByUserId);
 
+        /// <summary>
+        /// مخطط التنفيذ الزمني للمشروع (2026-12-10): «ينتظر» بعد تأكيد رفعه (الخطوة 4) حتى يكتمل اعتماده؛ والمنشئ = من أكّده
+        /// </summary>
+        public static ApprovalOwner OfSchedule(StudyProject p) =>
+            new(StudyEntityType.ExecutionSchedule, p.Id, p.RequestId, p.BranchId, null,
+                p.Status == StudyProjectStatus.Running && p.QualityPhase == StudyQualityPhase.ScheduleUploaded && p.ScheduleApprovedAt == null,
+                p.Code, p.ScheduleSubmittedByUserId ?? p.CreatedByUserId);
+
         /// <summary>من سطر محمَّل مع مستنده (IStudyApprovalService.GetWithOwnerAsync / GetPendingAsync)</summary>
         public static ApprovalOwner Of(StudyApproval row) =>
             row.Assignment != null ? Of(row.Assignment)
@@ -49,6 +57,7 @@ namespace Application.Features.CentralStudies
             : row.DesignApproval != null ? Of(row.DesignApproval, row.DesignApproval.Version.Drawing.Project.RequestId)
             : row.Project != null ? Of(row.Project, row.Project.RequestId)
             : row.DiwanTransaction != null ? Of(row.DiwanTransaction)
+            : row.ScheduleProject != null ? OfSchedule(row.ScheduleProject)
             : throw new InvalidOperationException("سطر توقيع بلا مستند");
     }
 
@@ -200,14 +209,18 @@ namespace Application.Features.CentralStudies
 
             var now = DateTime.Now;
             var handover = owner.Type == StudyEntityType.Project;
+            var schedule = owner.Type == StudyEntityType.ExecutionSchedule;
             var notes = recipients.Select(u => new Notification
             {
                 UserId = u.Id,
-                Title = handover ? "تسليم مشروع بانتظار توقيعك" : "مستند دراسات بانتظار توقيعك",
-                Message = (handover ? $"تسليم المشروع {owner.Number}" : $"{StudyRules.Name(owner.Type)} {owner.Number}")
+                Title = handover ? "تسليم مشروع بانتظار توقيعك" : schedule ? "مخطط تنفيذ زمني بانتظار توقيعك" : "مستند دراسات بانتظار توقيعك",
+                Message = (handover ? $"تسليم المشروع {owner.Number}"
+                              : schedule ? $"مخطط التنفيذ الزمني للمشروع {owner.Number}"
+                              : $"{StudyRules.Name(owner.Type)} {owner.Number}")
                           + $" — بصفة {StudyRules.Name(next.SignerRole)}",
                 Type = NotificationType.StudyApprovalRequested,
-                RelatedEntityType = handover ? HandoverNotice : RelatedType(owner.Type),
+                // المخطط يُراجَع في صفحة المشروع (تبويب مخطط التنفيذ)
+                RelatedEntityType = handover ? HandoverNotice : schedule ? RelatedType(StudyEntityType.Project) : RelatedType(owner.Type),
                 RelatedEntityId = owner.Id,
                 CreatedAt = now
             }).ToList();

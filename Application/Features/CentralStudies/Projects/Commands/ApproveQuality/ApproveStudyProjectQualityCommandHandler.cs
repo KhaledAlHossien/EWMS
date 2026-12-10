@@ -52,11 +52,11 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
             await _schedule.NotifyUploadersAsync(project, "مشروع بانتظار مخطط التنفيذ الزمني",
                 $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: ارفع مخطط التنفيذ الزمني (ملف PDF، وXML اختياري) ثم أكّده");
             await _support.NotifyPlanManagersAsync(project, "اعتمد ضبط الجودة المشروع",
-                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم موافقة إدارة التصميم عليه، ثم الطباعة والأرشفة وتسليم المشروع");
+                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع");
             // إدارة التصميم تُعلَم كإدارة المشاريع (2026-12-10، طلب المستخدم): حاملو SignStudyAsDesignManagement في فرع المشروع
             await _kit.NotifyHoldersAsync(StudyPermissions.SignAsDesignManagement, project.BranchId, null,
                 "اعتمد ضبط الجودة المشروع",
-                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم موافقة إدارة التصميم عليه، ثم الطباعة والأرشفة وتسليم المشروع",
+                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع",
                 StudyEntityType.Project, project.Id);
             return await _support.DetailAsync(project.Id, viewer);
         }

@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text;
 using Application.Common;
 using Application.DTOs.Response;
@@ -20,6 +20,7 @@ using Application.Interfaces;
 using AutoMapper;
 using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums;
 using Infrastructure.Files;
 using Infrastructure.Persistence.Data;
 using Infrastructure.Persistence.Repositories;
@@ -33,7 +34,8 @@ namespace StudyBeneficiaries.Tests;
 
 /// <summary>
 /// ما بعد اعتماد ضبط الجودة: مخطط التنفيذ الزمني (2026-12-03) — التخطيط وإدارة المشاريع يرفع PDF (وXML اختيارياً) ثم يؤكد،
-/// وإدارة التصميم توافق عليه أو تعيده (2026-12-10) —،
+/// ثم تواقيع اعتماده بحسب المسار (2026-12-10: المركزية إدارة التصميم ← إدارة المشاريع ← رئيس الفرع، والجغرافي ضبط الجودة ←
+/// التنسيق والارتباط ← إدارة المشاريع ← رئيس الفرع) وأي رفض يعيده إلى التخطيط —،
 /// ثم الطباعة والأرشفة (2026-12-05) — مكتبها يطبع المخططات ويؤكد فيُرسَل تسليم المشروع للتوقيع.
 /// الملفات في مجلد مؤقت حقيقي (FileStore)، ويُقرأ XML كما سيُعرض.
 /// </summary>
@@ -44,6 +46,11 @@ public sealed partial class StudyScheduleStepTests : IDisposable
     private const int Architect = 28;
     private const int Archivist = 29;
     private const int ManagementSigner = 23;
+    private const int BranchHead = 24;
+    private const int QualitySigner = 25;
+    private const int CoordinationSigner = 26;
+    private const int Quality = 34;
+    private const int Coordination = 35;
     private const int Management = 30;
     private const int Architecture = 31;
     private const int Designer = 32;
@@ -67,15 +74,21 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         _db.Departments.AddRange(
             new Department { Id = Management, BranchId = 5, Name = "إدارة المشاريع" },
             new Department { Id = Architecture, BranchId = 5, Name = "المعماري" },
-            new Department { Id = Design, BranchId = 5, Name = "إدارة التصميم" });
+            new Department { Id = Design, BranchId = 5, Name = "إدارة التصميم" },
+            new Department { Id = Quality, BranchId = 5, Name = "ضبط الجودة" },
+            new Department { Id = Coordination, BranchId = 5, Name = "التنسيق والارتباط" });
         var names = ManagerPermissions.Append(StudyPermissions.UploadSchedule).Append(StudyPermissions.ArchiveDrawings)
-            .Append("SignStudyAsProjectManagement").Append(StudyPermissions.SignAsDesignManagement).ToArray();
+            .Append("SignStudyAsProjectManagement").Append(StudyPermissions.SignAsDesignManagement)
+            .Append("SignStudyAsBranchHead").Append(StudyPermissions.SignAsQualityControl).Append("SignStudyAsCoordination").ToArray();
         for (var i = 0; i < names.Length; i++) _db.Permissions.Add(new Permission { Id = i + 1, Name = names[i] });
         AddUser(ProjectManager, Management, "مدير المشروع", ManagerPermissions);
         AddUser(Planner, Management, "التخطيط", ["ViewStudyProjects", StudyPermissions.UploadSchedule]);
         AddUser(Architect, Architecture, "مهندس معماري", ["ViewStudyProjects"]);
         AddUser(Archivist, Management, "مكتب الطباعة والأرشفة", [StudyPermissions.ArchiveDrawings]);
-        AddUser(ManagementSigner, Management, "إدارة المشاريع", ["SignStudyAsProjectManagement"]);
+        AddUser(ManagementSigner, Management, "إدارة المشاريع", ["ViewStudyProjects", "SignStudyAsProjectManagement"]);
+        AddUser(BranchHead, Management, "رئيس الفرع", ["ViewStudyProjects", "SignStudyAsBranchHead"]);
+        AddUser(QualitySigner, Quality, "ضبط الجودة", ["ViewStudyProjects", StudyPermissions.SignAsQualityControl]);
+        AddUser(CoordinationSigner, Coordination, "التنسيق والارتباط", ["ViewStudyProjects", "SignStudyAsCoordination"]);
         AddUser(Designer, Design, "إدارة التصميم", ["ViewStudyProjects", StudyPermissions.SignAsDesignManagement]);
 
         _db.StudyBranches.Add(new StudyBranch { Id = 1, BranchId = 5, Code = 0, Name = "المركزية", Track = StudyTrack.Full, IsActive = true });
@@ -139,21 +152,26 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         Assert.Equal((int)StudyQualityPhase.ScheduleUploaded, submitted.QualityPhase);
         Assert.Equal("التخطيط", submitted.ScheduleSubmittedByName);
         Assert.False(submitted.CanSubmitSchedule);
-        Assert.Equal("بانتظار موافقة إدارة التصميم على المخطط الزمني", submitted.QualityPhaseName);
+        Assert.Equal("بانتظار اعتماد مخطط التنفيذ الزمني", submitted.QualityPhaseName);
         Assert.True(_db.Notifications.Any(n => n.UserId == ProjectManager));
-        // إدارة التصميم تُدعى إلى المشروع، ومكتب الطباعة والأرشفة ينتظر موافقتها
-        Assert.True(_db.Notifications.Any(n => n.UserId == Designer && n.RelatedEntityId == Project));
+        // سطور المركزية بالترتيب، ويُدعى أولها (إدارة التصميم) وحده؛ مكتب الطباعة والأرشفة ينتظر اكتمالها
+        Assert.Equal([StudySignerRole.DesignManagement, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead], ScheduleRoles());
+        Assert.True(_db.Notifications.Any(n => n.UserId == Designer && n.Type == NotificationType.StudyApprovalRequested && n.RelatedEntityId == Project));
+        Assert.False(_db.Notifications.Any(n => n.UserId == ManagementSigner || n.UserId == BranchHead));
         Assert.False(_db.Notifications.Any(n => n.UserId == Archivist));
         await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(Planner));   // مرة واحدة
-        await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmArchive(Archivist));   // قبل موافقة إدارة التصميم
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmArchive(Archivist));   // قبل اكتمال التواقيع
 
-        // إدارة التصميم ترى المخطط وتقرّر؛ غيرها لا
+        // إدارة التصميم ترى المخطط وتقرّر أولاً؛ إدارة المشاريع تنتظر دورها، ومن لا صفة له لا يوقّع
         Assert.Equal(PrimaveraSample.TaskCount, (await Timeline(Designer)).TaskCount);
         var forDesigner = await Detail(Designer);
         Assert.True(forDesigner.CanViewSchedule && forDesigner.CanApproveSchedule && forDesigner.CanReturnSchedule);
+        Assert.Equal(3, forDesigner.ScheduleApprovals.Count);
+        Assert.False((await Detail(ManagementSigner)).CanApproveSchedule);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ApproveSchedule(ManagementSigner));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ApproveSchedule(Planner));
 
-        // الـ PDF بين يدي إدارة التصميم: لا يُستبدل حتى تعيده
+        // الـ PDF قيد التوقيع: لا يُستبدل حتى يُعاد
         await Assert.ThrowsAsync<InvalidOperationException>(() => Upload(Planner, StudyScheduleFileKind.Pdf, "المخطط-2.pdf", Pdf));
 
         // تعيده بسبب: الخطوة 3، فيُستبدل الملف (سطر واحد لكل نوع) ويُؤكَّد من جديد
@@ -168,14 +186,25 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         Assert.Equal("المخطط-2.pdf", pdf.FileName);
         Assert.NotEqual(oldKey, pdf.StorageKey);
         await Submit(Planner);
+        // التأكيد الجديد يبدأ التواقيع من أولها
+        Assert.All(ScheduleRows(), r => Assert.Equal(StudyDecision.Pending, r.Decision));
 
-        var approved = await ApproveSchedule(Designer);
+        var first = await ApproveSchedule(Designer);
+        Assert.Null(first.ScheduleApprovedAt);   // ما زال بانتظار إدارة المشاريع ثم رئيس الفرع
+        Assert.False(first.CanApproveSchedule);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ApproveSchedule(Designer));   // لا يوقّع مرتين
+        Assert.True(_db.Notifications.Any(n => n.UserId == ManagementSigner && n.Type == NotificationType.StudyApprovalRequested));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ApproveSchedule(BranchHead));   // قبل إدارة المشاريع
+        await ApproveSchedule(ManagementSigner);
+        Assert.False(_db.Notifications.Any(n => n.UserId == Archivist));
+        var approved = await ApproveSchedule(BranchHead);
         Assert.Equal((int)StudyQualityPhase.ScheduleUploaded, approved.QualityPhase);
-        Assert.Equal("إدارة التصميم", approved.ScheduleApprovedByName);
+        Assert.Equal("رئيس الفرع", approved.ScheduleApprovedByName);
         Assert.Equal("بانتظار الطباعة والأرشفة", approved.QualityPhaseName);
         Assert.False(approved.CanApproveSchedule);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => ApproveSchedule(Designer));   // مرة واحدة
-        // مكتب الطباعة والأرشفة يُدعى إلى صفحته بعد الموافقة
+        Assert.All(ScheduleRows(), r => Assert.Equal(StudyDecision.Approved, r.Decision));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ApproveSchedule(BranchHead));   // اكتمل الاعتماد
+        // مكتب الطباعة والأرشفة يُدعى إلى صفحته بعد الاعتماد
         Assert.True(_db.Notifications.Any(n => n.UserId == Archivist && n.RelatedEntityType == StudyKit.ArchiveNotice && n.RelatedEntityId == Project));
         // ما وافقت عليه هو ما يُطبع: لا رفع بعدها
         Assert.False((await Detail(Planner)).CanUploadSchedule);
@@ -197,14 +226,67 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         var submitted = await Submit(Planner);
         Assert.Equal((int)StudyQualityPhase.ScheduleUploaded, submitted.QualityPhase);
         Assert.Single(submitted.ScheduleFiles);
-        // ويُضاف XML بعد التأكيد للعرض التفاعلي ما لم توافق إدارة التصميم
+        // ويُضاف XML بعد التأكيد للعرض التفاعلي ما لم يكتمل الاعتماد
         var withXml = await Upload(Planner, StudyScheduleFileKind.Xml, "المخطط.xml", Encoding.UTF8.GetBytes(MsProjectSample.Xml));
         Assert.Equal(2, withXml.ScheduleFiles.Count);
         Assert.Equal("MS Project", (await Timeline(ProjectManager)).Format);
 
-        await ApproveSchedule(Designer);
+        await ApproveCentralChain();
         var archived = await ConfirmArchive(Archivist);
         Assert.Equal((int)StudyQualityPhase.Archived, archived.QualityPhase);
+    }
+
+    [Fact]
+    public async Task A_regional_schedule_is_signed_by_quality_coordination_management_then_the_branch_head()
+    {
+        _db.StudyBranches.Single().Track = StudyTrack.Coordination;
+        _db.SaveChanges();
+        SetPhase(StudyQualityPhase.QualityApproved);
+        await Upload(Planner, StudyScheduleFileKind.Pdf, "المخطط.pdf", Pdf);
+        await Submit(Planner);
+
+        Assert.Equal([StudySignerRole.QualityControl, StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
+            ScheduleRoles());
+        // إدارة التصميم لا توقّع الجغرافي، ولا ترى المخطط إلا بصلاحية أخرى
+        Assert.False((await Detail(Designer)).CanApproveSchedule);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ApproveSchedule(Designer));
+        Assert.True(_db.Notifications.Any(n => n.UserId == QualitySigner && n.Type == NotificationType.StudyApprovalRequested));
+        Assert.True((await Detail(QualitySigner)).CanViewSchedule);
+
+        // رفض في منتصف السلسلة (من التوقيع العام StudyApprovals/Decide): يعود إلى التخطيط بسببه
+        await ApproveSchedule(QualitySigner);
+        await ApproveSchedule(CoordinationSigner);
+        var managementRow = ScheduleRows().Single(r => r.SignerRole == StudySignerRole.ProjectManagement);
+        await TestDecider.Of(_db, Kit(ManagementSigner)).DecideAsync(managementRow.Id, StudyDecision.Rejected, "تواريخ المرحلة الثانية متداخلة");
+        _db.ChangeTracker.Clear();
+        var returned = await Detail(Planner);
+        Assert.Equal((int)StudyQualityPhase.QualityApproved, returned.QualityPhase);
+        Assert.Equal("تواريخ المرحلة الثانية متداخلة", returned.ScheduleReturnReason);
+        Assert.True(_db.Notifications.Any(n => n.UserId == Planner && n.Message.Contains("تواريخ المرحلة الثانية متداخلة")));
+        Assert.False(_db.Notifications.Any(n => n.UserId == BranchHead));
+
+        // تأكيد جديد: السلسلة من أولها حتى رئيس الفرع
+        await Upload(Planner, StudyScheduleFileKind.Pdf, "المخطط-2.pdf", Pdf);
+        await Submit(Planner);
+        foreach (var signer in new[] { QualitySigner, CoordinationSigner, ManagementSigner }) await ApproveSchedule(signer);
+        var approved = await ApproveSchedule(BranchHead);
+        Assert.NotNull(approved.ScheduleApprovedAt);
+        Assert.True(_db.Notifications.Any(n => n.UserId == Archivist && n.RelatedEntityType == StudyKit.ArchiveNotice));
+        Assert.Equal((int)StudyQualityPhase.Archived, (await ConfirmArchive(Archivist)).QualityPhase);
+    }
+
+    [Fact]
+    public void The_schedule_signers_depend_on_the_track()
+    {
+        Assert.Equal([StudySignerRole.DesignManagement, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
+            StudyRules.RequiredSigners(StudyEntityType.ExecutionSchedule, StudyTrack.Full));
+        Assert.Equal([StudySignerRole.QualityControl, StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
+            StudyRules.RequiredSigners(StudyEntityType.ExecutionSchedule, StudyTrack.Coordination));
+        Assert.All(StudyRules.BuildApprovalRows(StudyEntityType.ExecutionSchedule, 7, StudyTrack.Coordination),
+            r => Assert.True(r.ScheduleProjectId == 7 && r.ProjectId == null));
+        // كل موقّع يرى المخطط ليقرّر
+        foreach (var role in StudyScheduleRules.Signers)
+            Assert.True(StudyScheduleRules.CanView(ViewerWith(Management, "ViewStudyProjects", StudyRules.SignPermission(role)), 5, viewsFullProject: false));
     }
 
     [Fact]
@@ -296,15 +378,10 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         Assert.False(StudyScheduleRules.CanUpload(architect, 5, StudyProjectStatus.Running, StudyQualityPhase.QualityApproved, false));
         Assert.False(StudyScheduleRules.CanUpload(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.ScheduleUploaded, false, scheduleApproved: true));
 
-        // إدارة التصميم ترى المخطط وتقرّر في الخطوة 4 قبل موافقتها، في فرعها
+        // إدارة التصميم ترى المخطط لتوقّعه، في فرعها
         var designer = ViewerWith(Design, "ViewStudyProjects", StudyPermissions.SignAsDesignManagement);
         Assert.True(StudyScheduleRules.CanView(designer, 5, viewsFullProject: false));
-        Assert.True(StudyScheduleRules.CanDecide(designer, 5, StudyProjectStatus.Running, StudyQualityPhase.ScheduleUploaded, false, false));
-        Assert.False(StudyScheduleRules.CanDecide(designer, 5, StudyProjectStatus.Running, StudyQualityPhase.ScheduleUploaded, true, false));
-        Assert.False(StudyScheduleRules.CanDecide(designer, 5, StudyProjectStatus.Running, StudyQualityPhase.QualityApproved, false, false));
-        Assert.False(StudyScheduleRules.CanDecide(designer, 5, StudyProjectStatus.Running, StudyQualityPhase.ScheduleUploaded, false, true));
-        Assert.False(StudyScheduleRules.CanDecide(designer, 6, StudyProjectStatus.Running, StudyQualityPhase.ScheduleUploaded, false, false));
-        Assert.False(StudyScheduleRules.CanDecide(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.ScheduleUploaded, false, false));
+        Assert.False(StudyScheduleRules.CanView(designer, 6, viewsFullProject: false));
 
         Assert.True(StudyScheduleRules.CanSubmit(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.QualityApproved, hasPdf: true));
         Assert.False(StudyScheduleRules.CanSubmit(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.QualityApproved, hasPdf: false));
@@ -329,16 +406,35 @@ public sealed partial class StudyScheduleStepTests : IDisposable
     private async Task<StudyProjectDto> ApproveSchedule(int user)
     {
         var kit = Kit(user);
-        return await new ApproveStudyScheduleCommandHandler(new StudyProjectService(_db), new UserSignatureService(_db), kit, ProjectSupport(kit), Schedule(kit))
-            .Handle(new ApproveStudyScheduleCommand(Project), default);
+        try
+        {
+            return await new ApproveStudyScheduleCommandHandler(TestDecider.Of(_db, kit), kit, ProjectSupport(kit), Schedule(kit))
+                .Handle(new ApproveStudyScheduleCommand(Project), default);
+        }
+        finally { _db.ChangeTracker.Clear(); }
     }
 
     private async Task<StudyProjectDto> ReturnSchedule(int user, string reason)
     {
         var kit = Kit(user);
-        return await new ReturnStudyScheduleCommandHandler(new StudyProjectService(_db), kit, ProjectSupport(kit), Schedule(kit))
-            .Handle(new ReturnStudyScheduleCommand(Project, reason), default);
+        try
+        {
+            return await new ReturnStudyScheduleCommandHandler(TestDecider.Of(_db, kit), kit, ProjectSupport(kit), Schedule(kit))
+                .Handle(new ReturnStudyScheduleCommand(Project, reason), default);
+        }
+        finally { _db.ChangeTracker.Clear(); }
     }
+
+    /// <summary>تواقيع المركزية كاملة: إدارة التصميم ثم إدارة المشاريع ثم رئيس الفرع</summary>
+    private async Task ApproveCentralChain()
+    {
+        foreach (var signer in new[] { Designer, ManagementSigner, BranchHead }) await ApproveSchedule(signer);
+    }
+
+    private List<StudyApproval> ScheduleRows() =>
+        _db.StudyApprovals.AsNoTracking().Where(a => a.ScheduleProjectId == Project).OrderBy(a => a.SortOrder).ToList();
+
+    private List<StudySignerRole> ScheduleRoles() => ScheduleRows().Select(r => r.SignerRole).ToList();
 
     private async Task<StudyProjectDto> Upload(int user, StudyScheduleFileKind kind, string name, byte[] data)
     {
@@ -350,7 +446,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
     private async Task<StudyProjectDto> Submit(int user)
     {
         var kit = Kit(user);
-        return await new SubmitStudyScheduleCommandHandler(new StudyProjectService(_db), kit, ProjectSupport(kit))
+        return await new SubmitStudyScheduleCommandHandler(new StudyProjectService(_db), kit, ProjectSupport(kit), Schedule(kit))
             .Handle(new SubmitStudyScheduleCommand(Project), default);
     }
 
@@ -418,7 +514,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
 
     private StudyProjectSupport ProjectSupport(StudyKit kit) => new(new StudyProjectService(_db), new StudyStageService(_db), kit);
 
-    private StudyScheduleSupport Schedule(StudyKit kit) => new(new StudyApprovalService(_db), kit, ProjectSupport(kit));
+    private StudyScheduleSupport Schedule(StudyKit kit) => TestDecider.Schedule(_db, kit);
 
     private static Viewer ViewerWith(int departmentId, params string[] permissions) =>
         new(new User { RoleId = 1, BranchId = 5, DepartmentId = departmentId, FullName = "u", Email = "u@x.invalid", PasswordHash = "x" },
