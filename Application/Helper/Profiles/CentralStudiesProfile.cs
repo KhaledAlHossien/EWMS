@@ -120,6 +120,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.RecommendationName, o => o.MapFrom(s => StudyRules.Name(s.Recommendation)))
                 .ForMember(d => d.CanEditFollowingPart, o => o.Ignore())
                 .ForMember(d => d.CanEditPlanningPart, o => o.Ignore())
+                .ForMember(d => d.CanEditPlanningOfficeDays, o => o.Ignore())
                 .ForMember(d => d.FollowingPartMissing, o => o.Ignore())
                 .ForMember(d => d.PlanningPartMissing, o => o.Ignore())
                 .ForMember(d => d.MainBeneficiary, o => o.MapFrom(s => s.Assignment.Request.MainBeneficiary))

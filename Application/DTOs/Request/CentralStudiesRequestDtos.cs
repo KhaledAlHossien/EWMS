@@ -179,6 +179,13 @@
         public byte[]? RowVersion { get; set; }
     }
 
+    /// <summary>مدة مكتب التخطيط (PUT PlanningOfficeDays): null يمسحها</summary>
+    public class StudyResponsePlanningOfficeDaysFormDto
+    {
+        public int? PlanningOfficeDays { get; set; }
+        public byte[]? RowVersion { get; set; }
+    }
+
     public class ResponseBuildingFormDto
     {
         /// <summary>1 إعادة تأهيل، 2 إنشاء جديد، 3 إعادة تأهيل جزئي (سطر واحد لكل نوع)</summary>

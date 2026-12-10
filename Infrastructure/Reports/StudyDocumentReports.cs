@@ -163,7 +163,7 @@ namespace Infrastructure.Reports
                     Partial = r.Buildings.Where(b => b.BuildingType == StudyBuildingType.PartialRehabilitation).Sum(b => (decimal?)b.BuildingsArea),
                     r.CostsInUsd, r.UsdToSypRate, r.InitialCost,
                     TableTotal = r.CostItems.Sum(c => (decimal?)(c.Quantity * c.UnitPrice * c.Repetitions)),
-                    r.RequiredDays
+                    r.RequiredDays, r.PlanningOfficeDays
                 });
 
             ReportColumnDto[] columns =
@@ -173,7 +173,8 @@ namespace Infrastructure.Reports
                 Col("مساحة الموقع م²", Ct.Decimal, sum: true), Col("إعادة تأهيل م²", Ct.Decimal, sum: true),
                 Col("إنشاء جديد م²", Ct.Decimal, sum: true), Col("تأهيل جزئي م²", Ct.Decimal, sum: true),
                 Col("العملة"), Col("سعر الصرف", Ct.Decimal, print: false), Col("التكلفة المبدئية (بعملة الرد)", Ct.Decimal),
-                Col("مجموع جدول التكلفة (بعملة الرد)", Ct.Decimal), Col("مجموع الجدول بالليرة", Ct.Money, sum: true), Col("المدة (يوم)", Ct.Number)
+                Col("مجموع جدول التكلفة (بعملة الرد)", Ct.Decimal), Col("مجموع الجدول بالليرة", Ct.Money, sum: true), Col("المدة (يوم)", Ct.Number),
+                Col("مدة مكتب التخطيط (يوم)", Ct.Number, print: false)
             ];
             return QueryAsync(rows, run, columns, x =>
             {
@@ -184,7 +185,7 @@ namespace Infrastructure.Reports
                     x.ResponseNumber, x.ResponseDate.Date, x.ProjectCode, x.MainBeneficiary, Governorates.NameOf(x.GovernorateCode),
                     StudyRules.Name(x.WorkType), x.Following, StudyRules.Name(x.Recommendation), StudyRules.Name(x.Status),
                     x.SiteArea, x.Rehabilitation, x.NewConstruction, x.Partial,
-                    x.CostsInUsd ? "دولار" : "ليرة", x.CostsInUsd ? x.UsdToSypRate : null, x.InitialCost, total, syp, x.RequiredDays
+                    x.CostsInUsd ? "دولار" : "ليرة", x.CostsInUsd ? x.UsdToSypRate : null, x.InitialCost, total, syp, x.RequiredDays, x.PlanningOfficeDays
                 ];
             }, ct);
         }
