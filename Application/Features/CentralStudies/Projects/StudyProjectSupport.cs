@@ -86,7 +86,11 @@ namespace Application.Features.CentralStudies.Projects
             var running = inScope && status == StudyProjectStatus.Running;
             // مخطط التنفيذ الزمني: الرفع هنا (التسليم المعلّق يُطفئه في التفاصيل)، والرؤية والتأكيد في DetailAsync.
             // بعده الطباعة والأرشفة (صفحتها: StudyArchiveRules) ثم تسليم المشروع بالتواقيع (Approvals)
-            dto.CanUploadSchedule = StudyScheduleRules.CanUpload(viewer, dto.BranchId, status, phase, false);
+            var scheduleApproved = dto.ScheduleApprovedAt != null;
+            dto.CanUploadSchedule = StudyScheduleRules.CanUpload(viewer, dto.BranchId, status, phase, false, scheduleApproved);
+            // إدارة التصميم توافق على المخطط المؤكَّد أو تعيده (2026-12-10)
+            dto.CanApproveSchedule = dto.CanReturnSchedule =
+                StudyScheduleRules.CanDecide(viewer, dto.BranchId, status, phase, scheduleApproved, false);
 
             // خطوة ضبط الجودة الإلزامية: إحالة من يدير مراحل العمل، واعتماد قسم الجودة أو إعادته
             var workStages = dto.Stages.Where(s => !s.IsQualityControl && s.LinkedDocument == (int)StudyLinkedDocument.None).ToList();
@@ -188,7 +192,7 @@ namespace Application.Features.CentralStudies.Projects
             dto.Approvals = await _kit.ApprovalsAsync(ApprovalOwner.Of(entity, requestId));
             // تسليم معلّق (سطر لم يُقرَّر بعد ولم يُرفض التسليم)
             if (StudyScheduleRules.IsHandoverPending(dto.Approvals.Select(a => (StudyDecision)a.Decision)))
-                dto.CanReferToQuality = dto.CanUploadSchedule = false;
+                dto.CanReferToQuality = dto.CanUploadSchedule = dto.CanApproveSchedule = dto.CanReturnSchedule = false;
             // مخطط التنفيذ الزمني: ملفاه لمن يراه، والتأكيد في الخطوة 3 بعد رفع الـ PDF (الـ XML اختياري)
             dto.CanViewSchedule = StudyScheduleRules.CanView(viewer, entity.BranchId, scope.IsFull);
             if (dto.CanViewSchedule || dto.CanUploadSchedule)

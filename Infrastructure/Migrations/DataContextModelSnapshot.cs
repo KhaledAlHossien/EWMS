@@ -1886,6 +1886,22 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<DateTime?>("ScheduleApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ScheduleApprovedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ScheduleReturnReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ScheduleReturnedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ScheduleSignatureId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("ScheduleSubmittedAt")
                         .HasColumnType("datetime2");
 
@@ -1921,6 +1937,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("RequestId")
                         .IsUnique();
+
+                    b.HasIndex("ScheduleApprovedByUserId");
+
+                    b.HasIndex("ScheduleSignatureId");
 
                     b.HasIndex("ScheduleSubmittedByUserId");
 
@@ -5030,6 +5050,16 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.User", "ScheduleApprovedBy")
+                        .WithMany()
+                        .HasForeignKey("ScheduleApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.UserSignature", "ScheduleSignature")
+                        .WithMany()
+                        .HasForeignKey("ScheduleSignatureId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.User", "ScheduleSubmittedBy")
                         .WithMany()
                         .HasForeignKey("ScheduleSubmittedByUserId")
@@ -5058,6 +5088,10 @@ namespace Infrastructure.Migrations
                     b.Navigation("QualitySignature");
 
                     b.Navigation("Request");
+
+                    b.Navigation("ScheduleApprovedBy");
+
+                    b.Navigation("ScheduleSignature");
 
                     b.Navigation("ScheduleSubmittedBy");
 

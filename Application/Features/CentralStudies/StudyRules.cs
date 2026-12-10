@@ -38,6 +38,8 @@ namespace Application.Features.CentralStudies
         public const string SignAsBranchHead = "SignStudyAsBranchHead";
         /// <summary>ضبط الجودة: توقيع CDA، واعتماد خطوة الجودة في المشروع أو إعادته إلى الأقسام</summary>
         public const string SignAsQualityControl = "SignStudyAsQualityControl";
+        /// <summary>إدارة التصميم: توقيعها في اعتماد المخططات الأولي، وموافقتها على مخطط التنفيذ الزمني (2026-12-10)</summary>
+        public const string SignAsDesignManagement = "SignStudyAsDesignManagement";
         public const string SignAsPlanning = "SignStudyAsPlanning";
         /// <summary>مخطط التنفيذ الزمني: رفع ملفيه (PDF وXML) وتأكيد الخطوة بعد اعتماد ضبط الجودة — للتخطيط وإدارة المشاريع</summary>
         public const string UploadSchedule = "UploadStudyExecutionSchedule";
@@ -628,6 +630,10 @@ namespace Application.Features.CentralStudies
             StudyQualityPhase.Archived => "طُبعت المخططات وأُرشفت",
             _ => s.ToString()
         };
+
+        /// <summary>اسم الخطوة مع موافقة إدارة التصميم: الخطوة 4 قبلها بانتظار إدارة التصميم (2026-12-10)</summary>
+        public static string Name(StudyQualityPhase s, bool scheduleApproved) =>
+            s == StudyQualityPhase.ScheduleUploaded && !scheduleApproved ? "بانتظار موافقة إدارة التصميم على المخطط الزمني" : Name(s);
 
         public static string Name(StudyScheduleFileKind s) => s switch
         {

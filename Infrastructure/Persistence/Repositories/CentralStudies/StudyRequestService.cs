@@ -167,6 +167,7 @@ namespace Infrastructure.Persistence.Repositories
                     // وجوده: رفض تسليم المشروع بعد جولة أعادتها الجودة ثم اعتمدتها يعيد الخطوة 1 وليس إعادةً من الجودة
                     ProjectQualityReturned = r.Project != null && r.Project.QualityPhase == StudyQualityPhase.Execution
                                              && r.Project.QualityReturnedAt > r.Project.QualityReferredAt,
+                    ProjectScheduleApproved = r.Project != null && r.Project.ScheduleApprovedAt != null,
                 })
                 .AsNoTracking()
                 .FirstOrDefaultAsync() ?? throw new KeyNotFoundException("الطلب غير موجود");

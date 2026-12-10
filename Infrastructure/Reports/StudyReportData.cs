@@ -109,6 +109,8 @@ namespace Infrastructure.Reports
             public StudyDocumentStatus? StartOrderStatus { get; init; }
             public StudyProjectStatus? ProjectStatus { get; init; }
             public StudyQualityPhase? ProjectPhase { get; init; }
+            /// <summary>وافقت إدارة التصميم على مخطط التنفيذ الزمني (الخطوة 4)</summary>
+            public bool ScheduleApproved { get; init; }
 
             public ChainStep Step =>
                 RequestStatus == StudyDocumentStatus.Cancelled || ProjectStatus == StudyProjectStatus.Cancelled ? ChainStep.Cancelled
@@ -130,7 +132,7 @@ namespace Infrastructure.Reports
                 ChainStep.Cancelled => RequestStatus == StudyDocumentStatus.Cancelled ? "الطلب ملغى" : "المشروع ملغى",
                 ChainStep.Completed => "مشروع مكتمل (سُلِّم)",
                 ChainStep.Project => ProjectStatus == StudyProjectStatus.Suspended ? "المشروع — متوقف"
-                    : "المشروع — " + StudyRules.Name(ProjectPhase ?? StudyQualityPhase.Execution),
+                    : "المشروع — " + StudyRules.Name(ProjectPhase ?? StudyQualityPhase.Execution, ScheduleApproved),
                 ChainStep.StartOrder => "أمر البدء — " + StudyRules.Name(StartOrderStatus!.Value),
                 ChainStep.Diwan => "الديوان — " + StudyRules.Name(DiwanStage!.Value),
                 ChainStep.Response => Recommendation == StudyRecommendation.NotAvailable && ResponseStatus == StudyDocumentStatus.Approved
@@ -178,7 +180,7 @@ namespace Infrastructure.Reports
                 {
                     StudyQualityPhase.QualityControl => "ضبط الجودة",
                     StudyQualityPhase.QualityApproved => "التخطيط: رفع مخطط التنفيذ الزمني",
-                    StudyQualityPhase.ScheduleUploaded => "مكتب الطباعة والأرشفة",
+                    StudyQualityPhase.ScheduleUploaded => ScheduleApproved ? "مكتب الطباعة والأرشفة" : "إدارة التصميم: الموافقة على مخطط التنفيذ الزمني",
                     StudyQualityPhase.Archived => null,
                     _ => "الأقسام: مراحل العمل ثم الإحالة إلى الجودة"
                 },
@@ -199,7 +201,8 @@ namespace Infrastructure.Reports
             StartOrderStatus = r.Assignment != null && r.Assignment.Response != null && r.Assignment.Response.StartOrder != null
                 ? r.Assignment.Response.StartOrder.Status : null,
             ProjectStatus = r.Project != null ? r.Project.Status : null,
-            ProjectPhase = r.Project != null ? r.Project.QualityPhase : null
+            ProjectPhase = r.Project != null ? r.Project.QualityPhase : null,
+            ScheduleApproved = r.Project != null && r.Project.ScheduleApprovedAt != null
         });
 
         // ════════════════════ سطور التواقيع ════════════════════

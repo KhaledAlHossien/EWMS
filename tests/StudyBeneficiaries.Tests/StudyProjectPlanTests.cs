@@ -285,7 +285,9 @@ public sealed class StudyProjectPlanTests : IDisposable
 
         // مخطط التنفيذ الزمني خطوة إلزامية بعد الجودة (تُختبر خطوتها كاملة في StudyScheduleStepTests)
         await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmArchive(Archivist, CentralProject));
-        _db.StudyProjects.Single(p => p.Id == CentralProject).QualityPhase = StudyQualityPhase.ScheduleUploaded;
+        var central = _db.StudyProjects.Single(p => p.Id == CentralProject);
+        central.QualityPhase = StudyQualityPhase.ScheduleUploaded;   // أُكّد المخطط ووافقت عليه إدارة التصميم
+        central.ScheduleApprovedAt = DateTime.Now;
         await _db.SaveChangesAsync();
         var archived = await ConfirmArchive(Archivist, CentralProject);
         Assert.Equal((int)StudyQualityPhase.Archived, archived.QualityPhase);
