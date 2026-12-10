@@ -193,6 +193,29 @@ public sealed partial class StudyScheduleStepTests
         File.WriteAllText(path, text);
     }
 
+    [Fact]
+    public async Task The_full_zip_holds_the_approved_quality_report()
+    {
+        AddDrawings();
+        var referredAt = new DateTime(2026, 12, 1, 9, 0, 0);
+        var project = _db.StudyProjects.Single(p => p.Id == Project);
+        project.QualityReferredAt = referredAt;
+        _db.StudyQualityReports.AddRange(
+            new StudyQualityReport { ProjectId = Project, ReferredAt = referredAt.AddDays(-5), FileName = "قديم.pdf", ContentType = "application/pdf",
+                Size = 10, StorageKey = "studies/projects/1/" + new string('a', 32), UploadedByUserId = Archivist, UploadedAt = referredAt.AddDays(-4) },
+            new StudyQualityReport { ProjectId = Project, ReferredAt = referredAt, FileName = "تقرير الجودة.pdf", ContentType = "application/pdf",
+                Size = 10, StorageKey = "studies/projects/1/" + new string('b', 32), UploadedByUserId = Archivist, UploadedAt = referredAt.AddDays(1) });
+        _db.SaveChanges();
+
+        // الأرشيف الكامل: تقرير الجولة المعتمدة وحده (لا تقرير الجولة السابقة)، وآخر الملفات
+        var zip = await Zip(Archivist);
+        Assert.Equal($"{StudyDrawingsZipSupport.QualityReportFolder}/تقرير الجودة.pdf", zip.Entries.Last().Path);
+        Assert.Single(zip.Entries, e => e.Path.StartsWith(StudyDrawingsZipSupport.QualityReportFolder));
+        Assert.Contains(zip.ReadmeLines, l => l.Contains("تقرير الجودة.pdf"));
+        // تصفية نوع مخطط: بلا تقرير
+        Assert.DoesNotContain((await Zip(Archivist, (int)DrawingKind.Structural)).Entries, e => e.Path.StartsWith(StudyDrawingsZipSupport.QualityReportFolder));
+    }
+
     private static string Read(ZipArchiveEntry entry)
     {
         using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
@@ -200,7 +223,8 @@ public sealed partial class StudyScheduleStepTests
     }
 
     private StudyDrawingsZipSupport ZipSupport(StudyKit kit) =>
-        new(new StudyDrawingService(_db), new StudyAttachmentService(_db), ArchiveSupport(kit));
+        new(new StudyDrawingService(_db), new StudyAttachmentService(_db), ArchiveSupport(kit),
+            new Application.Features.CentralStudies.QualityReports.StudyQualityReportSupport(new StudyProjectService(_db), kit));
 
     private Task<ZipDownload> Zip(int user, int? kind = null) =>
         Download(user, new DownloadTicket(user, "s", DownloadPurposes.StudyDrawingsZip, Project, kind?.ToString()));

@@ -1,4 +1,11 @@
-﻿using System.Security.Claims;
+﻿using Application.Features.CentralStudies.QualityReports;
+using Application.Features.CentralStudies.QualityReports.Commands.Upload;
+using Application.Features.CentralStudies.Tasks.Commands.Delete;
+using Application.Features.CentralStudies.Tasks.Commands.UpdateProgress;
+using System.Text;
+using Infrastructure.Files;
+using Microsoft.Extensions.Configuration;
+using System.Security.Claims;
 using Application.Common;
 using Application.DTOs.Request;
 using Application.DTOs.Response;
@@ -53,11 +60,16 @@ public sealed class StudyProjectPlanTests : IDisposable
     private static readonly string[] StagePermissions =
         ["CreateStudyStage", "EditStudyStage", "DeleteStudyStage", "CloseStudyStage", "ViewStudyProjects", "EditStudyProject", "CreateStudyTask"];
 
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "ewms-plan-tests", Guid.NewGuid().ToString("N"));
+    private readonly FileStore _files;
+    private static readonly byte[] Pdf = Encoding.ASCII.GetBytes("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
     private readonly DataContext _db = new(new DbContextOptionsBuilder<DataContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private readonly IMapper _mapper = new MapperConfiguration(c => c.AddProfile<CentralStudiesProfile>(), NullLoggerFactory.Instance).CreateMapper();
 
     public StudyProjectPlanTests()
     {
+        _files = new FileStore(new FileStorageSettings(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["FileStorage:Root"] = _root }).Build()));
         _db.Branches.Add(new Branch { Id = 5, Name = "الدراسات" });
         _db.Departments.AddRange(
             new Department { Id = Coordination, BranchId = 5, Name = "التنسيق والارتباط" },
@@ -65,13 +77,15 @@ public sealed class StudyProjectPlanTests : IDisposable
             new Department { Id = Architecture, BranchId = 5, Name = "المعماري" },
             new Department { Id = QualityDepartment, BranchId = 5, Name = "ضبط الجودة" });
         var names = StagePermissions.Prepend("SignStudyAsCoordination").Append("SignStudyAsQualityControl").Append(StudyPermissions.UploadSchedule)
-            .Append(StudyPermissions.ArchiveDrawings).ToArray();
+            .Append(StudyPermissions.ArchiveDrawings).Append(StudyPermissions.UpdateTaskProgress).Append("DeleteStudyTask").ToArray();
         for (var i = 0; i < names.Length; i++) _db.Permissions.Add(new Permission { Id = i + 1, Name = names[i] });
         AddUser(CoordinationHead, Coordination, "رئيس التنسيق",
-            names.Where(n => n is not "SignStudyAsQualityControl" and not StudyPermissions.UploadSchedule and not StudyPermissions.ArchiveDrawings));
+            names.Where(n => n is not "SignStudyAsQualityControl" and not StudyPermissions.UploadSchedule and not StudyPermissions.ArchiveDrawings
+                and not StudyPermissions.UpdateTaskProgress and not "DeleteStudyTask"));
         AddUser(Archivist, Management, "مكتب الطباعة والأرشفة", [StudyPermissions.ArchiveDrawings]);
         AddUser(Planner, Management, "التخطيط", ["ViewStudyProjects", StudyPermissions.UploadSchedule]);
-        AddUser(QualityHead, QualityDepartment, "رئيس ضبط الجودة", StagePermissions.Append("SignStudyAsQualityControl"));
+        AddUser(QualityHead, QualityDepartment, "رئيس ضبط الجودة", StagePermissions.Append("SignStudyAsQualityControl")
+            .Append(StudyPermissions.UpdateTaskProgress).Append("DeleteStudyTask"));
         AddUser(ProjectManagement, Management, "مدير التخطيط", StagePermissions);
         AddUser(Admin, null, "المدير", [], "SuperAdmin");
 
@@ -273,9 +287,12 @@ public sealed class StudyProjectPlanTests : IDisposable
         Assert.True(fix.SortOrder < _db.ProjectStages.Single(s => s.Id == check.Id).SortOrder);
         await Close(ProjectManagement, fix.Id);
 
-        // إحالة ثانية ← إغلاق مرحلة الجودة ← اعتماد ← مخطط التنفيذ الزمني ← الطباعة والأرشفة
+        // إحالة ثانية ← إغلاق مرحلة الجودة ورفع التقرير وإغلاق مرحلته ← اعتماد ← مخطط التنفيذ الزمني ← الطباعة والأرشفة
         await Refer(ProjectManagement, CentralProject);
         await Close(QualityHead, check.Id);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Approve(QualityHead, CentralProject));   // التقرير إلزامي
+        await UploadReport(QualityHead, ReportTask(CentralProject).Id);
+        await Close(QualityHead, ReportStage(CentralProject).Id);
         var approved = await Approve(QualityHead, CentralProject);
         Assert.Equal((int)StudyQualityPhase.QualityApproved, approved.QualityPhase);
         Assert.Equal("رئيس ضبط الجودة", approved.QualityApprovedByName);
@@ -291,8 +308,179 @@ public sealed class StudyProjectPlanTests : IDisposable
         await _db.SaveChangesAsync();
         var archived = await ConfirmArchive(Archivist, CentralProject);
         Assert.Equal((int)StudyQualityPhase.Archived, archived.QualityPhase);
+        // تقرير ضبط الجودة المعتمد يظهر في الطباعة والأرشفة، ومكتبها يفتح ملفه
+        Assert.NotNull(archived.QualityReport);
+        Assert.Equal("رئيس ضبط الجودة", archived.QualityApprovedByName);
+        var reportFile = await ReportFile(Archivist, archived.QualityReport!.Id);
+        await using (reportFile.Content) Assert.Equal("application/pdf", reportFile.ContentType);
         // التسليم بتأكيد واحد (2026-12-10): لا سطور توقيع له
         Assert.False(_db.StudyApprovals.Any(a => a.ProjectId == CentralProject));
+    }
+
+    [Fact]
+    public async Task Referral_creates_the_mandatory_report_stage_completed_only_by_a_pdf()
+    {
+        var work = await Create(ProjectManagement, CentralProject, "المخططات المعمارية", Architecture);
+        await Close(ProjectManagement, work.Id);
+        var referred = await Refer(ProjectManagement, CentralProject);
+
+        // المرحلة الإلزامية آخر المراحل، لقسم الجودة، ومعها مهمة رفع التقرير مسندة إلى القسم
+        var stage = ReportStage(CentralProject);
+        var task = ReportTask(CentralProject);
+        Assert.Equal(StudyQualityReportRules.StageName, stage.Name);
+        Assert.True(stage.IsQualityControl);
+        Assert.Equal(QualityDepartment, stage.ResponsibleDepartmentId);
+        Assert.Equal(_db.ProjectStages.Where(s => s.ProjectId == CentralProject).Max(s => s.SortOrder), stage.SortOrder);
+        Assert.Equal(StudyTaskTarget.Department, task.TargetType);
+        Assert.Equal(QualityDepartment, task.DepartmentId);
+        Assert.Contains(referred.Stages, s => s.IsQualityReport);
+        Assert.False(referred.CanApproveQuality);
+
+        // قسم الجودة يضيف مراحل غيرها
+        var extra = await Create(QualityHead, CentralProject, "تدقيق الكميات");
+        Assert.True(extra.SortOrder > stage.SortOrder);
+
+        // لا حذف ولا تغيير اسم للمرحلة، ولا حذف للمهمة، ولا إنجاز يدوي ولا إغلاق دون تقرير
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DeleteStage(QualityHead, stage.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Update(QualityHead, stage.Id, new StudyStageFormDto { Name = "اسم آخر", Weight = 0, ResponsibleDepartmentId = QualityDepartment }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DeleteTask(QualityHead, task.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Progress(QualityHead, task.Id, StudyTaskStatus.Done, 100));
+        await Progress(QualityHead, task.Id, StudyTaskStatus.InProgress, 50);   // دون الإنجاز مسموح
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Close(QualityHead, stage.Id));
+
+        // الرفع: PDF فقط، للمكلَّف، ويكمل المهمة
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => UploadReport(ProjectManagement, task.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UploadReport(QualityHead, task.Id, Encoding.UTF8.GetBytes("ليس PDF")));
+        var done = await UploadReport(QualityHead, task.Id);
+        Assert.Equal((int)StudyTaskStatus.Done, done.Status);
+        Assert.Equal(100, done.Progress);
+        Assert.NotNull(done.QualityReport);
+        Assert.True(done.CanUploadReport);
+        Assert.False(done.CanDelete);
+        var key = _db.StudyQualityReports.Single().StorageKey;
+        await UploadReport(QualityHead, task.Id, name: "تقرير-معدل.pdf");   // استبدال في الجولة نفسها: سطر واحد
+        Assert.Single(_db.StudyQualityReports);
+        Assert.NotEqual(key, _db.StudyQualityReports.Single().StorageKey);
+
+        await Close(QualityHead, stage.Id);
+        await Close(QualityHead, extra.Id);
+        Assert.True((await Detail(QualityHead, CentralProject)).CanApproveQuality);
+
+        // إعادة ثم إحالة جديدة: تُفتح المرحلة نفسها آخر المراحل وتُصفَّر مهمتها، ويُطلب تقرير جديد
+        await Return(QualityHead, CentralProject, "ملاحظات");
+        var fix = await Create(ProjectManagement, CentralProject, "تصحيح");
+        await Close(ProjectManagement, fix.Id);
+        await Refer(ProjectManagement, CentralProject);
+        stage = ReportStage(CentralProject);
+        task = ReportTask(CentralProject);
+        Assert.Single(_db.ProjectStages.Where(s => s.ProjectId == CentralProject && s.IsQualityReport));
+        Assert.Equal(StudyStageStatus.NotStarted, stage.Status);
+        Assert.Equal(_db.ProjectStages.Where(s => s.ProjectId == CentralProject).Max(s => s.SortOrder), stage.SortOrder);
+        Assert.Equal(StudyTaskStatus.NotStarted, task.Status);
+        Assert.Equal(0, task.Progress);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Close(QualityHead, stage.Id));
+        await UploadReport(QualityHead, task.Id);
+        Assert.Equal(2, _db.StudyQualityReports.Count());   // تقرير الجولة السابقة يبقى سجلاً
+        await Close(QualityHead, stage.Id);
+        var detail = await Detail(QualityHead, CentralProject);
+        Assert.Equal(2, detail.QualityReports.Count);
+        Assert.Single(detail.QualityReports, r => r.IsCurrent);
+        Assert.Equal((int)StudyQualityPhase.QualityApproved, (await Approve(QualityHead, CentralProject)).QualityPhase);
+    }
+
+    [Fact]
+    public async Task Quality_may_return_the_project_before_uploading_the_report()
+    {
+        var work = await Create(ProjectManagement, CentralProject, "المخططات المعمارية", Architecture);
+        await Close(ProjectManagement, work.Id);
+        await Refer(ProjectManagement, CentralProject);
+        var task = ReportTask(CentralProject);
+        await Progress(QualityHead, task.Id, StudyTaskStatus.InProgress, 30);   // بدأ ولم يرفع
+
+        // الإعادة لا تحتاج التقرير؛ والمرحلة الإلزامية تبقى مفتوحة ولا يُرفع فيها شيء خارج خطوة الجودة
+        var returned = await Return(QualityHead, CentralProject, "تنقص المقاطع");
+        Assert.Equal((int)StudyQualityPhase.Execution, returned.QualityPhase);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UploadReport(QualityHead, task.Id));
+
+        // عمل الأقسام يُدرج قبل مراحل الجودة ويُغلق رغم أن المرحلة الإلزامية مفتوحة، ثم تُحال من جديد
+        var fix = await Create(ProjectManagement, CentralProject, "المقاطع");
+        Assert.True(fix.SortOrder < ReportStage(CentralProject).SortOrder);
+        await Close(ProjectManagement, fix.Id);
+        Assert.True((await Detail(ProjectManagement, CentralProject)).CanReferToQuality);
+        await Refer(ProjectManagement, CentralProject);
+
+        // المرحلة نفسها (لا ثانية) آخر المراحل، ومهمتها من الصفر، والتقرير يُرفع في الجولة الجديدة فتُعتمد الجودة
+        Assert.Single(_db.ProjectStages.Where(s => s.ProjectId == CentralProject && s.IsQualityReport));
+        Assert.Equal(_db.ProjectStages.Where(s => s.ProjectId == CentralProject).Max(s => s.SortOrder), ReportStage(CentralProject).SortOrder);
+        Assert.Equal(0, ReportTask(CentralProject).Progress);
+        Assert.Empty(_db.StudyQualityReports);
+        await UploadReport(QualityHead, task.Id);
+        await Close(QualityHead, ReportStage(CentralProject).Id);
+        Assert.Equal((int)StudyQualityPhase.QualityApproved, (await Approve(QualityHead, CentralProject)).QualityPhase);
+    }
+
+    [Fact]
+    public void The_report_stage_name_avoids_an_existing_stage()
+    {
+        Assert.Equal(StudyQualityReportRules.StageName, StudyQualityReportRules.UniqueName([new ProjectStage { Name = "أخرى" }]));
+        Assert.Equal($"{StudyQualityReportRules.StageName} (إلزامية)",
+            StudyQualityReportRules.UniqueName([new ProjectStage { Name = StudyQualityReportRules.StageName }]));
+    }
+
+    private ProjectStage ReportStage(int projectId) =>
+        _db.ProjectStages.AsNoTracking().Single(s => s.ProjectId == projectId && s.IsQualityReport);
+
+    private StageTask ReportTask(int projectId) =>
+        _db.StageTasks.AsNoTracking().Single(t => t.Stage.ProjectId == projectId && t.IsQualityReport);
+
+    private async Task<StageTaskDto> UploadReport(int user, int taskId, byte[]? data = null, string name = "تقرير.pdf")
+    {
+        var kit = Kit(user);
+        return await new UploadStudyQualityReportCommandHandler(new StudyStageService(_db), new StudyProjectService(_db), _files, kit, Support(kit), Reports(kit))
+            .Handle(new UploadStudyQualityReportCommand(taskId, new BytesUpload(name, data ?? Pdf)), default);
+    }
+
+    private async Task<StudyAttachmentContentDto> ReportFile(int user, int reportId)
+    {
+        var kit = Kit(user);
+        return await new Application.Features.CentralStudies.QualityReports.Queries.GetFile.GetStudyQualityReportFileQueryHandler(
+                new StudyProjectService(_db), _files, kit, Reports(kit))
+            .Handle(new Application.Features.CentralStudies.QualityReports.Queries.GetFile.GetStudyQualityReportFileQuery(reportId), default);
+    }
+
+    private async Task<StageTaskDto> Progress(int user, int taskId, StudyTaskStatus status, decimal progress)
+    {
+        var kit = Kit(user);
+        return await new UpdateStudyTaskProgressCommandHandler(new StudyStageService(_db), kit, Support(kit), Reports(kit))
+            .Handle(new UpdateStudyTaskProgressCommand(taskId, new StudyTaskProgressDto { Status = (int)status, Progress = progress }), default);
+    }
+
+    private async Task DeleteTask(int user, int taskId)
+    {
+        var kit = Kit(user);
+        await new DeleteStudyTaskCommandHandler(new StudyStageService(_db), kit, Support(kit)).Handle(new DeleteStudyTaskCommand(taskId), default);
+    }
+
+    private async Task DeleteStage(int user, int stageId)
+    {
+        var kit = Kit(user);
+        await new DeleteStudyStageCommandHandler(new StudyStageService(_db), kit, Support(kit)).Handle(new DeleteStudyStageCommand(stageId), default);
+    }
+
+    private async Task<StudyProjectDto> Detail(int user, int projectId)
+    {
+        var kit = Kit(user);
+        return await ProjectSupport(kit).DetailAsync(projectId, await kit.ViewerAsync());
+    }
+
+    private sealed class BytesUpload(string name, byte[] data) : IUploadReader
+    {
+        public async Task<string?> CopyFileToAsync(Stream destination, CancellationToken ct)
+        {
+            await destination.WriteAsync(data, ct);
+            return name;
+        }
     }
 
     private async Task<StudyProjectDto> Refer(int user, int projectId)
@@ -306,7 +494,7 @@ public sealed class StudyProjectPlanTests : IDisposable
     {
         var kit = Kit(user);
         return await new ApproveStudyProjectQualityCommandHandler(new StudyProjectService(_db), new UserSignatureService(_db), kit, ProjectSupport(kit),
-                new StudyScheduleSupport(new StudyApprovalService(_db), new StudyProjectService(_db), kit, ProjectSupport(kit)))
+                new StudyScheduleSupport(new StudyApprovalService(_db), new StudyProjectService(_db), kit, ProjectSupport(kit)), Reports(kit))
             .Handle(new ApproveStudyProjectQualityCommand(projectId), default);
     }
 
@@ -320,7 +508,7 @@ public sealed class StudyProjectPlanTests : IDisposable
     private async Task<StudyProjectArchiveDto> ConfirmArchive(int user, int projectId)
     {
         var kit = Kit(user);
-        var archive = new StudyArchiveSupport(new StudyDrawingService(_db), new StudyAttachmentService(_db), kit, ProjectSupport(kit));
+        var archive = new StudyArchiveSupport(new StudyDrawingService(_db), new StudyAttachmentService(_db), kit, ProjectSupport(kit), Reports(kit));
         return await new ConfirmStudyProjectArchiveCommandHandler(new StudyProjectService(_db), new StudyApprovalService(_db), kit, ProjectSupport(kit), archive)
             .Handle(new ConfirmStudyProjectArchiveCommand(projectId), default);
     }
@@ -328,10 +516,12 @@ public sealed class StudyProjectPlanTests : IDisposable
     private async Task Close(int user, int stageId)
     {
         var kit = Kit(user);
-        await new CloseStudyStageCommandHandler(new StudyStageService(_db), kit, Support(kit)).Handle(new CloseStudyStageCommand(stageId), default);
+        await new CloseStudyStageCommandHandler(new StudyStageService(_db), kit, Support(kit), Reports(kit)).Handle(new CloseStudyStageCommand(stageId), default);
     }
 
-    private StudyProjectSupport ProjectSupport(StudyKit kit) => new(new StudyProjectService(_db), new StudyStageService(_db), kit);
+    private StudyProjectSupport ProjectSupport(StudyKit kit) => new(new StudyProjectService(_db), new StudyStageService(_db), kit, Reports(kit));
+
+    private StudyQualityReportSupport Reports(StudyKit kit) => new(new StudyProjectService(_db), kit);
 
     private async Task<ProjectStageDto> Create(int user, int projectId, string name, int? responsible = null)
     {
@@ -351,7 +541,7 @@ public sealed class StudyProjectPlanTests : IDisposable
     }
 
     private StudyStageSupport Support(StudyKit kit) =>
-        new(new StudyStageService(_db), new StudyProjectService(_db), new DepartmentService(_db), new OfficeService(_db), kit);
+        new(new StudyStageService(_db), new StudyProjectService(_db), new DepartmentService(_db), new OfficeService(_db), kit, Reports(kit));
 
     private static Viewer ViewerIn(int? departmentId) =>
         new(new User { RoleId = 1, BranchId = 5, DepartmentId = departmentId, FullName = "u", Email = "u@x.invalid", PasswordHash = "x" }, new HashSet<string>());
@@ -393,7 +583,11 @@ public sealed class StudyProjectPlanTests : IDisposable
             _db.RolePermissions.Add(new RolePermission { RoleId = id, PermissionId = _db.Permissions.Local.Single(p => p.Name == permission).Id });
     }
 
-    public void Dispose() => _db.Dispose();
+    public void Dispose()
+    {
+        _db.Dispose();
+        try { Directory.Delete(_root, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
 
     private sealed class NoLiveSessions : ILiveSessions
     {

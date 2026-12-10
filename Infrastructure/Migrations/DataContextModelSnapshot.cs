@@ -753,6 +753,9 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("IsQualityControl")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsQualityReport")
+                        .HasColumnType("bit");
+
                     b.Property<int>("LinkedDocument")
                         .HasColumnType("int");
 
@@ -1007,6 +1010,9 @@ namespace Infrastructure.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IsQualityReport")
+                        .HasColumnType("bit");
 
                     b.Property<int?>("OfficeId")
                         .HasColumnType("int");
@@ -1972,6 +1978,57 @@ namespace Infrastructure.Migrations
                     b.HasIndex("BranchId", "Status", "CreatedAt");
 
                     b.ToTable("StudyProjects");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyQualityReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReferredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UploadedByUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique();
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("ProjectId", "ReferredAt")
+                        .IsUnique();
+
+                    b.ToTable("StudyQualityReports");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyRequest", b =>
@@ -5129,6 +5186,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("StartOrder");
                 });
 
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyQualityReport", b =>
+                {
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyProject", "Project")
+                        .WithMany("QualityReports")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+
+                    b.Navigation("UploadedBy");
+                });
+
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyRequest", b =>
                 {
                     b.HasOne("Domain.Entities.Branch", "Branch")
@@ -5977,6 +6053,8 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyProject", b =>
                 {
                     b.Navigation("Departments");
+
+                    b.Navigation("QualityReports");
 
                     b.Navigation("ScheduleFiles");
 

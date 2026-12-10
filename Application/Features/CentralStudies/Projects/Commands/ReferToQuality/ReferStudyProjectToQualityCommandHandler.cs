@@ -8,6 +8,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
     /// <summary>
     /// يحيله من يدير مراحل العمل (EditStudyProject + قاعدة المسار: إدارة المشاريع في المركزية، والتنسيق والارتباط في الجغرافي)
     /// بعد إغلاق كل مراحل العمل. يصبح قسم ضبط الجودة مشاركاً في المشروع (لإسناد مهامه)، وتُقفل مراحل العمل حتى يعتمده أو يعيده.
+    /// وتُنشأ المرحلة الإلزامية «تقرير ضبط الجودة» بمهمة رفعه (أو يُعاد فتحها في الإحالة التالية) — StudyQualityReportRules.PrepareRound.
     /// </summary>
     public class ReferStudyProjectToQualityCommandHandler : IRequestHandler<ReferStudyProjectToQualityCommand, StudyProjectDto>
     {
@@ -64,13 +65,19 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
             project.QualityApprovedAt = null;
             project.QualitySignatureId = null;
             project.UpdatedAt = now;
+            // المرحلة الإلزامية «تقرير ضبط الجودة» ومهمة رفعه (2026-12-10): تُنشأ أول مرة، ويُعاد فتحها في كل إحالة فيُطلب تقرير جديد
+            var (reportStage, reportTask, created) = QualityReports.StudyQualityReportRules.PrepareRound(project, quality, viewer.Id, now);
             await _service.UpdateAsync(project);
 
             await _kit.LogAsync(project.RequestId, StudyEntityType.Project, project.Id, StudyLogAction.Submitted,
                 $"أحال المشروع {project.Code} إلى ضبط الجودة");
+            await _kit.LogAsync(project.RequestId, StudyEntityType.Stage, reportStage.Id, created ? StudyLogAction.Created : StudyLogAction.Reopened,
+                created ? $"أُنشئت المرحلة الإلزامية «{reportStage.Name}» ومهمة «{reportTask.Title}»"
+                        : $"أُعيد فتح المرحلة الإلزامية «{reportStage.Name}» لجولة جودة جديدة — يُطلب تقرير جديد");
+            await _kit.NotifyTaskAssignedAsync(reportTask, project.Code);
             await _kit.NotifyHoldersAsync(StudyPermissions.SignAsQualityControl, project.BranchId, null,
                 "مشروع بانتظار ضبط الجودة",
-                $"أُحيل المشروع {project.Code} — {project.Name} إلى ضبط الجودة: أضف مراحل الجودة ومهامها، ثم اعتمد الخطوة أو أعده إلى الأقسام",
+                $"أُحيل المشروع {project.Code} — {project.Name} إلى ضبط الجودة: ارفع تقرير ضبط الجودة (PDF) في مرحلته الإلزامية وأضف ما يلزم من مراحل ومهام، ثم اعتمد الخطوة أو أعده إلى الأقسام",
                 StudyEntityType.Project, project.Id);
             return await _support.DetailAsync(project.Id, viewer);
         }

@@ -420,6 +420,8 @@
         public string LinkedDocumentName { get; set; } = string.Empty;
         /// <summary>مرحلة من خطوة ضبط الجودة: يديرها قسم ضبط الجودة وحده، وتبقى آخر المراحل</summary>
         public bool IsQualityControl { get; set; }
+        /// <summary>مرحلة «تقرير ضبط الجودة» الإلزامية: تُنشأ عند الإحالة إلى الجودة، لا تُحذف ولا يتغير اسمها</summary>
+        public bool IsQualityReport { get; set; }
         public int SortOrder { get; set; }
         public decimal Weight { get; set; }
         public DateTime? PlannedStartDate { get; set; }
@@ -530,6 +532,11 @@
         /// التنسيق والارتباط، إدارة المشاريع، رئيس الفرع. آخر جولة فقط (التأكيد يستبدلها) — في التفاصيل فقط ولمن يرى المخطط
         /// </summary>
         public List<StudyApprovalDto> ScheduleApprovals { get; set; } = [];
+        /// <summary>
+        /// تقارير ضبط الجودة، جولة لكل تقرير والأحدث أولاً (IsCurrent = الجولة الحالية) — في التفاصيل فقط، لصاحب الرؤية الكاملة
+        /// ولقسم ضبط الجودة. الملف من StudyProjects/QualityReport/{reportId}
+        /// </summary>
+        public List<StudyQualityReportDto> QualityReports { get; set; } = [];
 
         /// <summary>
         /// إحالة المشروع إلى ضبط الجودة: لمن يدير مراحل العمل (EditStudyProject + قاعدة المسار)، والمشروع جارٍ في عمل الأقسام،
@@ -594,6 +601,18 @@
         public byte[] RowVersion { get; set; } = [];
         public bool CanEdit { get; set; }
         public bool CanUpdateProgress { get; set; }
+        /// <summary>الحذف: CanEdit وليست مهمة رفع تقرير ضبط الجودة (الإلزامية لا تُحذف)</summary>
+        public bool CanDelete { get; set; }
+
+        /// <summary>
+        /// مهمة «رفع تقرير ضبط الجودة» الإلزامية (2026-12-10): تكتمل برفع التقرير PDF (StudyTasks/QualityReport/{id})، ولا تُنجَز يدوياً
+        /// دونه، ولا تُحذف ولا يتغير عنوانها
+        /// </summary>
+        public bool IsQualityReport { get; set; }
+        /// <summary>تقرير الجولة الحالية (null = لم يُرفع بعد) — لمهمة التقرير فقط</summary>
+        public StudyQualityReportDto? QualityReport { get; set; }
+        /// <summary>رفع التقرير أو استبداله: المكلَّف بالمهمة (UpdateStudyTaskProgress)، والمشروع جارٍ عند ضبط الجودة، والمرحلة مفتوحة</summary>
+        public bool CanUploadReport { get; set; }
     }
 
     public class DesignApprovalDto
@@ -719,6 +738,13 @@
         /// <summary>خط الخطوات (عقدتا الطباعة والأرشفة وتسليم المشروع بعد المخطط الزمني)</summary>
         public StudyChainDto? Chain { get; set; }
         public List<StudyArchiveDrawingDto> Drawings { get; set; } = [];
+        /// <summary>
+        /// تقرير ضبط الجودة الذي اعتُمدت به الجودة (PDF، يُطبع ويُؤرشف مع المخططات) — null للمشاريع التي سبقت التقرير الإلزامي.
+        /// الملف من StudyProjects/QualityReport/{id}
+        /// </summary>
+        public StudyQualityReportDto? QualityReport { get; set; }
+        public DateTime? QualityApprovedAt { get; set; }
+        public string? QualityApprovedByName { get; set; }
     }
 
     /// <summary>
@@ -744,6 +770,19 @@
     }
 
     /// <summary>ملف من مخطط التنفيذ الزمني للمشروع: 1 PDF (إلزامي)، 2 XML اختياري (Primavera P6 أو MS Project)</summary>
+    /// <summary>تقرير ضبط الجودة (PDF) لجولة إحالة: IsCurrent = تقرير الجولة الحالية (QualityReferredAt)</summary>
+    public class StudyQualityReportDto
+    {
+        public int Id { get; set; }
+        public DateTime ReferredAt { get; set; }
+        public bool IsCurrent { get; set; }
+        public string FileName { get; set; } = string.Empty;
+        public string ContentType { get; set; } = string.Empty;
+        public long Size { get; set; }
+        public string UploadedByName { get; set; } = string.Empty;
+        public DateTime UploadedAt { get; set; }
+    }
+
     public class StudyScheduleFileDto
     {
         public int Id { get; set; }

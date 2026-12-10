@@ -35,6 +35,14 @@ namespace Application.Interfaces
         Task<StudyScheduleFile?> GetScheduleFileAsync(int projectId, StudyScheduleFileKind kind);
         /// <summary>يضيف السطر إن كان جديداً ثم يحفظ (ملفان من النوع نفسه في اللحظة نفسها = 400 من الفهرس الفريد)</summary>
         Task SaveScheduleFileAsync(StudyScheduleFile file);
+
+        /// <summary>تقارير ضبط الجودة كلها (جولة لكل سطر) باسم من رفعها، الأحدث أولاً</summary>
+        Task<List<Application.DTOs.Response.StudyQualityReportDto>> GetQualityReportsAsync(int projectId);
+        /// <summary>تقرير جولة الجودة (متتبَّع: الاستبدال في الجولة نفسها يحدّث سطرها)</summary>
+        Task<StudyQualityReport?> GetQualityReportAsync(int projectId, DateTime referredAt);
+        Task<StudyQualityReport?> GetQualityReportByIdAsync(int id);
+        /// <summary>يضيف السطر إن كان جديداً ثم يحفظ مع ما تغيّر في السياق (المهمة ومرحلتها)</summary>
+        Task SaveQualityReportAsync(StudyQualityReport report);
         /// <summary>رقم الطلب جذر الدراسة (لسجل الدراسة)</summary>
         Task<int> GetRequestIdAsync(int projectId);
         /// <summary>مسار المشروع (من فرع دراسة طلبه) — لقاعدة إدارة الخطة دون تحميل الطلب</summary>

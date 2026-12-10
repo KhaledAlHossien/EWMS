@@ -1,3 +1,4 @@
+﻿using Application.Features.CentralStudies.QualityReports;
 using System.Security.Claims;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Assignments;
@@ -115,7 +116,7 @@ public sealed class StudyRegionalManagerTests : IDisposable
 
     private StudyAssignmentSupport Assignments(int user) => new(new StudyAssignmentService(_db), new DepartmentService(_db), Kit(user));
 
-    private StudyProjectSupport Support(int user) => new(new StudyProjectService(_db), new StudyStageService(_db), Kit(user));
+    private StudyProjectSupport Support(int user) => new(new StudyProjectService(_db), new StudyStageService(_db), Kit(user), new StudyQualityReportSupport(new StudyProjectService(_db), Kit(user)));
 
     private Task<Application.Common.Viewer> Viewer(int user) => Kit(user).ViewerAsync();
 

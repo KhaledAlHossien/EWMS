@@ -464,6 +464,18 @@ namespace Infrastructure.Persistence.Data
                 e.HasIndex(x => x.StorageKey).IsUnique();
             });
 
+            // تقرير ضبط الجودة: سطر لكل جولة إحالة (الاستبدال في الجولة يحدّث سطرها)
+            builder.Entity<StudyQualityReport>(e =>
+            {
+                e.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+                e.Property(x => x.ContentType).HasMaxLength(150).IsRequired();
+                e.Property(x => x.StorageKey).HasMaxLength(80).IsRequired();
+                e.HasOne(x => x.Project).WithMany(p => p.QualityReports).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.UploadedBy).WithMany().HasForeignKey(x => x.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => new { x.ProjectId, x.ReferredAt }).IsUnique();
+                e.HasIndex(x => x.StorageKey).IsUnique();
+            });
+
             // ==================== سجل الدراسة والترقيم ====================
             builder.Entity<StudyActivityLog>(e =>
             {
