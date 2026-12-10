@@ -497,6 +497,11 @@
         /// <summary>آخر تأكيد لطباعة المخططات وأرشفتها (الخطوة 5)؛ المشاريع التي سبقت الخطوة بلا قيمة</summary>
         public DateTime? ArchivedAt { get; set; }
         public string? ArchivedByName { get; set; }
+        /// <summary>تأكيد تسليم المشروع (الديوان أو التنسيق والارتباط، 2026-12-10)؛ المسلَّمة بالتواقيع قبله بلا قيمة</summary>
+        public DateTime? HandedOverAt { get; set; }
+        public string? HandedOverByName { get; set; }
+        /// <summary>تأكيد التسليم: ConfirmStudyProjectHandover (مشاريع فرعه، أي مسار)، والمشروع جارٍ بعد الطباعة والأرشفة (الخطوة 5)</summary>
+        public bool CanConfirmHandover { get; set; }
         public decimal Progress { get; set; }
         public string CreatedByName { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }

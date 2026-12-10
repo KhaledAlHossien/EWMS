@@ -181,7 +181,7 @@ namespace Infrastructure.Reports
                     StudyQualityPhase.QualityControl => "ضبط الجودة",
                     StudyQualityPhase.QualityApproved => "التخطيط: رفع مخطط التنفيذ الزمني",
                     StudyQualityPhase.ScheduleUploaded => ScheduleApproved ? "مكتب الطباعة والأرشفة" : "تواقيع مخطط التنفيذ الزمني",
-                    StudyQualityPhase.Archived => null,
+                    StudyQualityPhase.Archived => "تأكيد التسليم (الديوان أو التنسيق والارتباط)",
                     _ => "الأقسام: مراحل العمل ثم الإحالة إلى الجودة"
                 },
                 _ => null

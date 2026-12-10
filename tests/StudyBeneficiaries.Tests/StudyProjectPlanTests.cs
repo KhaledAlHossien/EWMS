@@ -291,8 +291,8 @@ public sealed class StudyProjectPlanTests : IDisposable
         await _db.SaveChangesAsync();
         var archived = await ConfirmArchive(Archivist, CentralProject);
         Assert.Equal((int)StudyQualityPhase.Archived, archived.QualityPhase);
-        Assert.Equal([StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
-            _db.StudyApprovals.Where(a => a.ProjectId == CentralProject).OrderBy(a => a.SortOrder).Select(a => a.SignerRole));
+        // التسليم بتأكيد واحد (2026-12-10): لا سطور توقيع له
+        Assert.False(_db.StudyApprovals.Any(a => a.ProjectId == CentralProject));
     }
 
     private async Task<StudyProjectDto> Refer(int user, int projectId)

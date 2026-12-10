@@ -45,6 +45,8 @@ namespace Application.Features.CentralStudies
         public const string UploadSchedule = "UploadStudyExecutionSchedule";
         /// <summary>الطباعة والأرشفة: عرض مخططات المشروع وملفاتها وطباعتها وتأكيد الخطوة بعد مخطط التنفيذ الزمني — لمكتب الطباعة والأرشفة</summary>
         public const string ArchiveDrawings = "ArchiveStudyProjectDrawings";
+        /// <summary>تأكيد تسليم المشروع بعد الطباعة والأرشفة — للديوان والتنسيق والارتباط (2026-12-10)</summary>
+        public const string ConfirmHandover = "ConfirmStudyProjectHandover";
     }
 
     /// <summary>
@@ -178,7 +180,7 @@ namespace Application.Features.CentralStudies
         public static void EnsurePhaseAllows(StudyQualityPhase phase, bool qualityStage)
         {
             if (phase >= StudyQualityPhase.QualityApproved)
-                throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُعدَّل مراحله ومهامه (رفض تسليم المشروع يعيده إلى الأقسام)");
+                throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُعدَّل مراحله ومهامه");
             if (qualityStage && phase != StudyQualityPhase.QualityControl)
                 throw new InvalidOperationException("مراحل ضبط الجودة تُدار والمشروع عنده — أحِله إلى ضبط الجودة أولاً");
             if (!qualityStage && phase != StudyQualityPhase.Execution)
@@ -376,8 +378,8 @@ namespace Application.Features.CentralStudies
 
         /// <summary>
         /// الصفات المطلوبة بالترتيب لكل مستند يُعتمد (الطلب يُسجَّل مباشرة بلا تواقيع).
-        /// تسليم المشروع بحسب مساره (بعد الطباعة والأرشفة): المركزية = إدارة المشاريع ثم رئيس الفرع،
-        /// والفرع الجغرافي = التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع (قرار المستخدم 2026-12-05).
+        /// تسليم المشروع (Project): سطور قديمة فقط — منذ 2026-12-10 يُسلَّم بتأكيد واحد (ConfirmStudyProjectHandover) ولا تُنشأ له سطور؛
+        /// تبقى الصفات ليُقرأ ما وُقّع قبلها (المركزية إدارة المشاريع ثم رئيس الفرع، والجغرافي التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع).
         /// </summary>
         public static IReadOnlyList<StudySignerRole> RequiredSigners(StudyEntityType owner, StudyTrack track = StudyTrack.Full) => owner switch
         {
@@ -633,7 +635,7 @@ namespace Application.Features.CentralStudies
             StudyQualityPhase.QualityControl => "عند ضبط الجودة",
             StudyQualityPhase.QualityApproved => "اعتمده ضبط الجودة",
             StudyQualityPhase.ScheduleUploaded => "بانتظار الطباعة والأرشفة",
-            StudyQualityPhase.Archived => "طُبعت المخططات وأُرشفت",
+            StudyQualityPhase.Archived => "طُبعت المخططات وأُرشفت — بانتظار تأكيد التسليم",
             _ => s.ToString()
         };
 
