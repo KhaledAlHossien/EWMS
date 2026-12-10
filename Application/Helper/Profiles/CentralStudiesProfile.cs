@@ -25,6 +25,10 @@ namespace Application.Helper.Profiles
             CreateMap<StudyAttachmentType, StudyLookupDto>().ForMember(d => d.Code, o => o.Ignore());
             CreateMap<EngineeringDiscipline, StudyLookupDto>().ForMember(d => d.Code, o => o.Ignore());
             CreateMap<StudyBeneficiary, StudyLookupDto>();
+            CreateMap<StudySubBeneficiary, StudySubBeneficiaryDto>()
+                .ForMember(d => d.MainBeneficiaryName, o => o.MapFrom(s => s.MainBeneficiary != null ? s.MainBeneficiary.Name : string.Empty))
+                .ForMember(d => d.MainBeneficiaryCode, o => o.MapFrom(s => s.MainBeneficiary != null ? s.MainBeneficiary.Code : null))
+                .ForMember(d => d.InUse, o => o.Ignore());
             CreateMap<StudyLookupFormDto, StudyAttachmentType>().ForMember(d => d.Id, o => o.Ignore());
             CreateMap<StudyLookupFormDto, EngineeringDiscipline>().ForMember(d => d.Id, o => o.Ignore());
 
@@ -61,6 +65,8 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.MainBeneficiary, o => o.Ignore())
                 .ForMember(d => d.EntityCode, o => o.Ignore())
                 .ForMember(d => d.MainBeneficiaryEntity, o => o.Ignore())
+                .ForMember(d => d.SubBeneficiary, o => o.Ignore())
+                .ForMember(d => d.SubBeneficiaryEntity, o => o.Ignore())
                 .ForMember(d => d.Urgency, o => o.MapFrom(s => (StudyUrgency)s.Urgency))
                 .ForMember(d => d.WorkType, o => o.MapFrom(s => (StudyWorkType)s.WorkType))
                 .ForMember(d => d.RequestDate, o => o.MapFrom(s => s.RequestDate.Date))
@@ -76,6 +82,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.CreatedByName, o => o.MapFrom(s => s.CreatedBy != null ? s.CreatedBy.FullName : string.Empty))
                 .ForMember(d => d.RequestNumber, o => o.MapFrom(s => s.Request.RequestNumber))
                 .ForMember(d => d.MainBeneficiary, o => o.MapFrom(s => s.Request.MainBeneficiary))
+                .ForMember(d => d.SubBeneficiary, o => o.MapFrom(s => s.Request.SubBeneficiary))
                 .ForMember(d => d.BranchId, o => o.MapFrom(s => s.Request.BranchId))
                 .ForMember(d => d.BranchName, o => o.MapFrom(s => s.Request.Branch != null ? s.Request.Branch.Name : string.Empty))
                 .ForMember(d => d.FollowingDepartmentName, o => o.MapFrom(s => s.FollowingDepartment != null ? s.FollowingDepartment.Name : string.Empty))
@@ -116,6 +123,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.FollowingPartMissing, o => o.Ignore())
                 .ForMember(d => d.PlanningPartMissing, o => o.Ignore())
                 .ForMember(d => d.MainBeneficiary, o => o.MapFrom(s => s.Assignment.Request.MainBeneficiary))
+                .ForMember(d => d.SubBeneficiary, o => o.MapFrom(s => s.Assignment.Request.SubBeneficiary))
                 .ForMember(d => d.CanCreateDiwanTransaction, o => o.Ignore())
                 .ForMember(d => d.DiwanStage, o => o.MapFrom(s => s.DiwanTransaction != null ? (int?)s.DiwanTransaction.Stage : null))
                 .ForMember(d => d.DiwanStageName, o => o.MapFrom(s => s.DiwanTransaction != null ? StudyRules.Name(s.DiwanTransaction.Stage) : null))
@@ -167,6 +175,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.BranchId, o => o.MapFrom(s => s.Response.Assignment.Request.BranchId))
                 .ForMember(d => d.BranchName, o => o.MapFrom(s => s.Response.Assignment.Request.Branch != null ? s.Response.Assignment.Request.Branch.Name : string.Empty))
                 .ForMember(d => d.MainBeneficiary, o => o.MapFrom(s => s.Response.Assignment.Request.MainBeneficiary))
+                .ForMember(d => d.SubBeneficiary, o => o.MapFrom(s => s.Response.Assignment.Request.SubBeneficiary))
                 .ForMember(d => d.Recommendation, o => o.MapFrom(s => (int)s.Response.Recommendation))
                 .ForMember(d => d.RecommendationName, o => o.MapFrom(s => StudyRules.Name(s.Response.Recommendation)))
                 .ForMember(d => d.CentralDecision, o => o.MapFrom(s => (int?)s.CentralDecision))

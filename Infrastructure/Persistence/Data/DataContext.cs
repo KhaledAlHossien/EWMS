@@ -167,6 +167,7 @@ namespace Infrastructure.Persistence.Data
         public DbSet<StudyBranch> StudyBranches { get; set; }
         public DbSet<StudyAttachmentType> StudyAttachmentTypes { get; set; }
         public DbSet<StudyBeneficiary> StudyBeneficiaries { get; set; }
+        public DbSet<StudySubBeneficiary> StudySubBeneficiaries { get; set; }
         public DbSet<EngineeringDiscipline> EngineeringDisciplines { get; set; }
         public DbSet<StudyRequest> StudyRequests { get; set; }
         public DbSet<StudyAssignment> StudyAssignments { get; set; }

@@ -26,6 +26,14 @@
         public bool IsActive { get; set; } = true;
     }
 
+    /// <summary>جهة فرعية: تتبع جهة مستفيدة رئيسية واحدة</summary>
+    public class StudySubBeneficiaryFormDto
+    {
+        public int MainBeneficiaryId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public bool IsActive { get; set; } = true;
+    }
+
     /// <summary>بحث المستندات: الحالة، نص (الرقم أو الجهة أو الكود)، الفرع (لنظرة المؤسسة)، الفترة</summary>
     public class StudyDocumentFilterDto
     {
@@ -92,6 +100,9 @@
         public int? MainBeneficiaryId { get; set; }
         /// <summary>للتوافق مع عرض المستند؛ الخادم يأخذ الاسم من الجهة المختارة</summary>
         public string MainBeneficiary { get; set; } = string.Empty;
+        /// <summary>الجهة الفرعية من StudyLookups/SubBeneficiaries، تتبع MainBeneficiaryId (اختيارية)</summary>
+        public int? SubBeneficiaryId { get; set; }
+        /// <summary>للتوافق فقط: الخادم يأخذ الاسم من الجهة الفرعية المختارة (نص قديم بلا جهة يبقى إن أُعيد كما هو)</summary>
         public string? SubBeneficiary { get; set; }
         /// <summary>رمز المحافظة SY01…SY14</summary>
         public string GovernorateCode { get; set; } = string.Empty;
