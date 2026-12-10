@@ -117,6 +117,7 @@
         Closed = 7,      // إغلاق مرحلة
         Deleted = 8,
         Reopened = 9,    // إعادة فتح مرحلة
-        Reactivated = 10
+        Reactivated = 10,
+        Downloaded = 11  // تنزيل مضغوط لمخططات المشروع (2026-12-10)
     }
 }

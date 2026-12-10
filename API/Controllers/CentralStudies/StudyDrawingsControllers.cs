@@ -1,3 +1,4 @@
+﻿using API.Downloads;
 using API.Uploads;
 using Application.DTOs.Request;
 using Application.DTOs.Response;
@@ -20,7 +21,9 @@ using Application.Features.CentralStudies.Drawings.Commands.Delete;
 using Application.Features.CentralStudies.Drawings.Commands.Review;
 using Application.Features.CentralStudies.Drawings.Commands.Update;
 using Application.Features.CentralStudies.Drawings.Queries.GetById;
+using Application.Features.CentralStudies.Drawings.Queries.DownloadZip;
 using Application.Features.CentralStudies.Drawings.Queries.GetByProject;
+using Application.Features.CentralStudies.Drawings.Queries.ZipLink;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,6 +48,15 @@ namespace API.Controllers
             => Ok(await _mediator.Send(new GetStudyDrawingsQuery(projectId, kind)));
 
         /// <summary>المخطط مع نسخه (للمعماري) واعتماداتها</summary>
+        /// <summary>
+        /// رابط تنزيل كل مخططات المشروع بملف ZIP (?kind= لنوع واحد) — لمن يرى المخططات ولمكتب الطباعة والأرشفة.
+        /// تفتح الواجهة Url المعاد بالتنقل المباشر خلال دقيقتين (StudyDownloads/DrawingsZip).
+        /// </summary>
+        [HttpPost("ZipLink/{projectId}")]
+        [Authorize(Policy = "AnyStudyArchiveView")]
+        public async Task<ActionResult<DownloadLinkDto>> ZipLink(int projectId, [FromQuery] int? kind)
+            => Ok(await _mediator.Send(new GetStudyDrawingsZipLinkQuery(projectId, kind)));
+
         [HttpGet("Get/{id}")]
         [Authorize(Policy = "ViewStudyDrawings")]
         public async Task<ActionResult<StudyDrawingDto>> Get(int id) => Ok(await _mediator.Send(new GetStudyDrawingQuery(id)));
@@ -203,6 +215,27 @@ namespace API.Controllers
         {
             await _mediator.Send(new DeleteStudyAttachmentCommand(id));
             return Ok(new { message = "تم حذف المرفق" });
+        }
+    }
+
+    /// <summary>
+    /// تنزيلات كبيرة برابط قصير العمر (?token= من ZipLink…) بدل ترويسة JWT: المتصفح ينزّلها مباشرة إلى القرص.
+    /// الرمز يحدد المستخدم والسجل، والصلاحية والحدّ يُفحصان من جديد عند التنزيل.
+    /// </summary>
+    [ApiController]
+    [Route("api/StudyDownloads")]
+    public class StudyDownloadsController : ControllerBase
+    {
+        private readonly IMediator _mediator;
+        public StudyDownloadsController(IMediator mediator) => _mediator = mediator;
+
+        [HttpGet("DrawingsZip")]
+        [Authorize(AuthenticationSchemes = DownloadTokenAuthentication.SchemeName, Policy = "AnyStudyArchiveView")]
+        public async Task<IActionResult> DrawingsZip()
+        {
+            var ticket = DownloadTokenAuthentication.TicketOf(HttpContext)
+                         ?? throw new UnauthorizedAccessException("رابط التنزيل غير صالح");
+            return new ZipDownloadResult(await _mediator.Send(new GetStudyDrawingsZipQuery(ticket), HttpContext.RequestAborted));
         }
     }
 }
