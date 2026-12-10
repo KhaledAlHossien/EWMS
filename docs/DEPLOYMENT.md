@@ -1,4 +1,4 @@
-# نشر EWMS على خادم Linux
+﻿# نشر EWMS على خادم Linux
 
 > الخادم بلا إنترنت. الحزم تُبنى على جهاز التطوير وتُنقل يدوياً، **ولا تحتوي أي أسرار**:
 > `powershell -ExecutionPolicy Bypass -File F:\EWMSSS\deploy\build-release.ps1` ← حزمتان (الطريقة المعتمدة، القسم A):
@@ -208,6 +208,10 @@ sudo -u ewms touch /mnt/ewms-files/.t && sudo -u ewms rm /mnt/ewms-files/.t && e
   sudo nano /etc/nginx/sites-enabled/ewms      # الصق كتلة StudyAttachments من deploy/linux/split/nginx-ewms.conf
   sudo nginx -t && sudo systemctl reload nginx
   ```
+- **تنزيل كل مخططات المشروع بملف ZIP (2026-12-10):** كتلة ثانية `location ^~ /api/StudyDownloads/` بجانبها في الملفين (`proxy_buffering off`،
+  ومهلة 3600s): يُبنى الأرشيف أثناء الإرسال فلا يُعرف حجمه مسبقاً. أضفها على الخادم الحالي بالطريقة نفسها (قبل `location /api/`).
+  الرابط يحمل رمزاً صالحاً دقيقتين (`?token=`) فيظهر في سجل وصول Nginx — لا خطر منه بعد انتهائه، وهو مقيّد بالمستخدم وجلسته.
+  الرموز في ذاكرة العملية: يعمل على خادم API واحد (مثل إشعارات SignalR)، وإعادة التشغيل تبطل الروابط القائمة فقط.
 - الحد الفعلي هو **مساحة المجلد**: راقبها (`df -h /mnt/ewms-files`)، وراعِ حجم نسخته الاحتياطية.
 
 **كيف يعمل:**

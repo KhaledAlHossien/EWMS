@@ -37,7 +37,7 @@ namespace StudyBeneficiaries.Tests;
 /// ثم الطباعة والأرشفة (2026-12-05) — مكتبها يطبع المخططات ويؤكد فيُرسَل تسليم المشروع للتوقيع.
 /// الملفات في مجلد مؤقت حقيقي (FileStore)، ويُقرأ XML كما سيُعرض.
 /// </summary>
-public sealed class StudyScheduleStepTests : IDisposable
+public sealed partial class StudyScheduleStepTests : IDisposable
 {
     private const int ProjectManager = 22;
     private const int Planner = 27;

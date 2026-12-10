@@ -83,6 +83,16 @@ namespace Infrastructure.Persistence.Repositories
                 .Include(a => a.AttachmentType).Include(a => a.UploadedBy)
                 .OrderByDescending(a => a.UploadedAt).AsNoTracking().ToListAsync();
 
+        public async Task<List<StudyDrawingFileRow>> GetFilesForDrawingsAsync(IReadOnlyCollection<int> drawingIds, IReadOnlyCollection<int> versionIds)
+        {
+            if (drawingIds.Count == 0 && versionIds.Count == 0) return [];
+            var rows = await _context.StudyAttachments
+                .Where(a => (a.DrawingId != null && drawingIds.Contains(a.DrawingId.Value)) || (a.VersionId != null && versionIds.Contains(a.VersionId.Value)))
+                .Select(a => new StudyDrawingFileRow(a.Id, a.DrawingId, a.VersionId, a.FileName, a.StorageKey, a.Size, a.UploadedAt))
+                .ToListAsync();
+            return rows.OrderBy(r => r.UploadedAt).ThenBy(r => r.Id).ToList();
+        }
+
         public async Task<List<Application.DTOs.Response.StudyAttachmentDto>> GetForDrawingsAsync(IReadOnlyCollection<int> drawingIds, IReadOnlyCollection<int> versionIds)
         {
             if (drawingIds.Count == 0 && versionIds.Count == 0) return [];
