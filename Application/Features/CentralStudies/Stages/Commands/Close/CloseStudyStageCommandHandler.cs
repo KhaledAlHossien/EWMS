@@ -10,9 +10,12 @@ namespace Application.Features.CentralStudies.Stages.Commands.Close
         private readonly IStudyStageService _service;
         private readonly StudyKit _kit;
         private readonly StudyStageSupport _support;
+        private readonly QualityReports.StudyQualityReportSupport _reports;
 
-        public CloseStudyStageCommandHandler(IStudyStageService service, StudyKit kit, StudyStageSupport support)
+        public CloseStudyStageCommandHandler(IStudyStageService service, StudyKit kit, StudyStageSupport support,
+            QualityReports.StudyQualityReportSupport reports)
         {
+            _reports = reports;
             _service = service;
             _kit = kit;
             _support = support;
@@ -30,6 +33,8 @@ namespace Application.Features.CentralStudies.Stages.Commands.Close
                 throw new InvalidOperationException("المراحل متتالية — أغلق المراحل السابقة أولاً");
             if (stage.Tasks.Any(t => t.Status != StudyTaskStatus.Done))
                 throw new InvalidOperationException("في المرحلة مهام غير منجزة");
+            if (stage.IsQualityReport && !await _reports.HasCurrentAsync(stage.Project))
+                throw new InvalidOperationException(QualityReports.StudyQualityReportRules.NeedsReport);
 
             stage.Status = StudyStageStatus.Closed;
             stage.ClosedByUserId = viewer.Id;

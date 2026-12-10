@@ -29,6 +29,8 @@ namespace Application.Features.CentralStudies.Tasks.Commands.Update
             StudyStageSupport.EnsureOpen(task.Stage.Project);
             StudyStageSupport.EnsureStageOpen(task.Stage);
             await _support.ValidateTargetAsync(request.Dto, task.Stage, viewer);
+            if (task.IsQualityReport && request.Dto.Title.Trim() != task.Title)
+                throw new InvalidOperationException(QualityReports.StudyQualityReportRules.TaskTitleFixed);
 
             var oldTarget = (task.TargetType, task.DepartmentId, task.OfficeId, task.AssigneeUserId);
             task.Title = request.Dto.Title.Trim();

@@ -232,6 +232,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.HandedOverByName, o => o.MapFrom(s => s.HandedOverBy != null ? s.HandedOverBy.FullName : null))
                 .ForMember(d => d.CanConfirmHandover, o => o.Ignore())
                 .ForMember(d => d.ScheduleFiles, o => o.Ignore())
+                .ForMember(d => d.QualityReports, o => o.Ignore())
                 .ForMember(d => d.Progress, o => o.MapFrom(s => StudyRules.ProjectProgress(s.Stages)))
                 .ForMember(d => d.CreatedByName, o => o.MapFrom(s => s.CreatedBy != null ? s.CreatedBy.FullName : string.Empty))
                 .ForMember(d => d.Departments, o => o.MapFrom(s => s.Departments.OrderBy(x => x.AddedAt)))
@@ -254,7 +255,10 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.Status, o => o.MapFrom(s => (int)s.Status))
                 .ForMember(d => d.StatusName, o => o.MapFrom(s => StudyRules.Name(s.Status)))
                 .ForMember(d => d.CanEdit, o => o.Ignore())
-                .ForMember(d => d.CanUpdateProgress, o => o.Ignore());
+                .ForMember(d => d.CanUpdateProgress, o => o.Ignore())
+                .ForMember(d => d.CanDelete, o => o.Ignore())
+                .ForMember(d => d.QualityReport, o => o.Ignore())
+                .ForMember(d => d.CanUploadReport, o => o.Ignore());
 
             // ----- المخططات -----
             CreateMap<ArchitecturalVersion, ArchitecturalVersionDto>()

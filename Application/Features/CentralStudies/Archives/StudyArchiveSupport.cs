@@ -6,16 +6,19 @@ using Domain.Entities.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Archives
 {
-    /// <summary>ما تتشاركه عمليات الطباعة والأرشفة: تحميل المشروع بحدّ الرؤية وبناء الصفحة (المخططات وملفاتها)</summary>
+    /// <summary>ما تتشاركه عمليات الطباعة والأرشفة: تحميل المشروع بحدّ الرؤية وبناء الصفحة (المخططات وملفاتها وتقرير ضبط الجودة)</summary>
     public class StudyArchiveSupport
     {
         private readonly IStudyDrawingService _drawings;
         private readonly IStudyAttachmentService _attachments;
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _projects;
+        private readonly QualityReports.StudyQualityReportSupport _reports;
 
-        public StudyArchiveSupport(IStudyDrawingService drawings, IStudyAttachmentService attachments, StudyKit kit, StudyProjectSupport projects)
+        public StudyArchiveSupport(IStudyDrawingService drawings, IStudyAttachmentService attachments, StudyKit kit, StudyProjectSupport projects,
+            QualityReports.StudyQualityReportSupport reports)
         {
+            _reports = reports;
             _drawings = drawings;
             _attachments = attachments;
             _kit = kit;
@@ -54,7 +57,11 @@ namespace Application.Features.CentralStudies.Archives
                 ArchivedAt = project.ArchivedAt,
                 ArchivedByName = project.ArchivedBy?.FullName,
                 CanConfirm = StudyArchiveRules.CanConfirm(viewer, project.BranchId, project.Status, project.QualityPhase, project.ScheduleApprovedAt != null),
-                Chain = await _kit.ChainAsync(project.RequestId)
+                Chain = await _kit.ChainAsync(project.RequestId),
+                // تقرير ضبط الجودة المعتمد (جولة الاعتماد = الجولة الحالية) يُطبع ويُؤرشف مع المخططات (2026-12-10)
+                QualityApprovedAt = project.QualityApprovedAt,
+                QualityApprovedByName = project.QualityApprovedBy?.FullName,
+                QualityReport = await _reports.CurrentDtoAsync(project)
             };
 
             var drawings = await _drawings.GetByProjectAsync(project.Id, null);

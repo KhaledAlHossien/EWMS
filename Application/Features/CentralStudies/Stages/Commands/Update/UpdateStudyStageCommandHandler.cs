@@ -26,6 +26,8 @@ namespace Application.Features.CentralStudies.Stages.Commands.Update
             StudyRules.EnsureWorkStage(stage, "تُعدَّل");
             await _kit.EnsureCanManageStageAsync(viewer, stage.Project, stage.IsQualityControl);
             var name = StudyStageSupport.EnsureUniqueName(request.Dto.Name, await _service.GetStagesAsync(stage.ProjectId), stage.Id);
+            if (stage.IsQualityReport && name != stage.Name)
+                throw new InvalidOperationException(QualityReports.StudyQualityReportRules.StageNameFixed);
             var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, stage.Project, stage.IsQualityControl, viewer);
 
             var oldName = stage.Name;

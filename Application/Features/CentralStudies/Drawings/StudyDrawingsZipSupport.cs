@@ -1,4 +1,4 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.Features.CentralStudies.Archives;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
@@ -9,6 +9,7 @@ namespace Application.Features.CentralStudies.Drawings
     /// تنزيل كل مخططات المشروع بملف ZIP واحد (طلب المستخدم 2026-12-10). يراه من يرى مخططات المشروع ومكتب الطباعة والأرشفة
     /// (حدّ صفحة الأرشفة نفسه: <see cref="StudyArchiveRules.CanView"/>). المحتوى بقرار المستخدم:
     /// كل المخططات إلا المرفوضة، بملفاتها؛ والمعماري بملفات نسخته المطبوعة وحدها (آخر نسخة معتمدة، وإلا آخر نسخة غير مرفوضة) — كما في صفحة الأرشفة.
+    /// والأرشيف الكامل (بلا تصفية نوع) يضم تقرير ضبط الجودة المعتمد في مجلد «تقرير ضبط الجودة».
     /// المسار: «النوع/الرقم - الاسم/[Draft-N/]الملف»، والقائمة وحدها هنا؛ الكتابة تدفقاً في <see cref="ZipDownloadWriter"/>.
     /// </summary>
     public class StudyDrawingsZipSupport
@@ -18,9 +19,15 @@ namespace Application.Features.CentralStudies.Drawings
         private readonly IStudyDrawingService _drawings;
         private readonly IStudyAttachmentService _attachments;
         private readonly StudyArchiveSupport _archive;
+        private readonly QualityReports.StudyQualityReportSupport _reports;
 
-        public StudyDrawingsZipSupport(IStudyDrawingService drawings, IStudyAttachmentService attachments, StudyArchiveSupport archive)
+        /// <summary>مجلد تقرير ضبط الجودة في الأرشيف الكامل (بلا تصفية نوع)</summary>
+        public const string QualityReportFolder = "تقرير ضبط الجودة";
+
+        public StudyDrawingsZipSupport(IStudyDrawingService drawings, IStudyAttachmentService attachments, StudyArchiveSupport archive,
+            QualityReports.StudyQualityReportSupport reports)
         {
+            _reports = reports;
             _drawings = drawings;
             _attachments = attachments;
             _archive = archive;
@@ -70,6 +77,13 @@ namespace Application.Features.CentralStudies.Drawings
                     entries.Add(Entry(paths, $"{folder}/{ZipPaths.Segment(versionFolder)}", f));
             }
 
+            // تقرير ضبط الجودة الذي اعتُمدت به الجودة يُؤرشف مع المخططات (2026-12-10) — في الأرشيف الكامل، لا عند تصفية نوع مخطط
+            var report = kind == null ? await _reports.CurrentAsync(project) : null;
+            if (report != null)
+                entries.Add(new ZipDownloadEntry(
+                    paths.Unique($"{QualityReportFolder}/{ZipPaths.Segment(Path.GetFileName(report.FileName.Replace('\\', '/')), "تقرير ضبط الجودة.pdf")}"),
+                    report.StorageKey, report.Size, report.UploadedAt));
+
             var scope = kind is DrawingKind k ? $"مخططات {StudyRules.Name(k)}" : "مخططات المشروع";
             return new ZipDownload
             {
@@ -79,7 +93,11 @@ namespace Application.Features.CentralStudies.Drawings
                 [
                     $"{scope}: {project.Code} — {project.Name}",
                     $"نزّلها: {viewer.User.FullName} في {DateTime.Now:yyyy-MM-dd HH:mm}",
-                    "يشمل كل المخططات عدا المرفوضة؛ والمخطط المعماري بملفات نسخته المطبوعة (آخر نسخة معتمدة، وإلا آخر نسخة).",
+                    "يشمل كل المخططات عدا المرفوضة؛ والمخطط المعماري بملفات نسخته المطبوعة (آخر نسخة معتمدة، وإلا آخر نسخة)"
+                        + (kind == null ? "، وتقرير ضبط الجودة المعتمد." : "."),
+                    kind == null
+                        ? (report != null ? $"تقرير ضبط الجودة: {report.FileName} (رُفع {report.UploadedAt:yyyy-MM-dd})" : "تقرير ضبط الجودة: لا يوجد (مشروع سبق التقرير الإلزامي أو لم يُرفع بعد)")
+                        : "تقرير ضبط الجودة في الأرشيف الكامل فقط (بلا تصفية نوع مخطط).",
                     $"حالة المخططات وقت التنزيل: {string.Join("، ", drawings.Select(d => $"{d.DrawingNumber} {StudyRules.Name(d.Status)}".Trim()))}"
                 ]
             };

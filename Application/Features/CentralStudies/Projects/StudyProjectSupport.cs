@@ -14,9 +14,11 @@ namespace Application.Features.CentralStudies.Projects
         private readonly IStudyProjectService _service;
         private readonly IStudyStageService _stages;
         private readonly StudyKit _kit;
+        private readonly QualityReports.StudyQualityReportSupport _reports;
 
-        public StudyProjectSupport(IStudyProjectService service, IStudyStageService stages, StudyKit kit)
+        public StudyProjectSupport(IStudyProjectService service, IStudyStageService stages, StudyKit kit, QualityReports.StudyQualityReportSupport reports)
         {
+            _reports = reports;
             _service = service;
             _stages = stages;
             _kit = kit;
@@ -101,7 +103,8 @@ namespace Application.Features.CentralStudies.Projects
             var qualityDecider = running && phase == StudyQualityPhase.QualityControl && access.Quality
                 && viewer.Has(StudyPermissions.SignAsQualityControl);
             dto.CanReturnFromQuality = qualityDecider;
-            dto.CanApproveQuality = qualityDecider && qualityStages.Count > 0
+            // المرحلة الإلزامية مغلقة = تقريرها مرفوع (مهمتها تكتمل بالرفع، وإغلاقها يتحقق منه)
+            dto.CanApproveQuality = qualityDecider && qualityStages.Any(s => s.IsQualityReport)
                 && qualityStages.All(s => s.Status == (int)StudyStageStatus.Closed);
 
             // مراحل الخطوة الحالية: العمل بقاعدة المسار، والجودة لقسمها، وبعد اعتماد الجودة لا شيء
@@ -196,6 +199,8 @@ namespace Application.Features.CentralStudies.Projects
             if (handoverPending) dto.CanReferToQuality = dto.CanUploadSchedule = dto.CanConfirmHandover = false;
             // مخطط التنفيذ الزمني: ملفاه لمن يراه، والتأكيد في الخطوة 3 بعد رفع الـ PDF (الـ XML اختياري)
             dto.CanViewSchedule = StudyScheduleRules.CanView(viewer, entity.BranchId, scope.IsFull);
+            // تقارير ضبط الجودة بجولاتها: لصاحب الرؤية الكاملة ولقسم الجودة
+            if (await _reports.CanViewAsync(viewer, entity)) dto.QualityReports = await _reports.AllAsync(entity);
             if (dto.CanViewSchedule || dto.CanUploadSchedule)
             {
                 dto.ScheduleFiles = await _service.GetScheduleFilesAsync(id);

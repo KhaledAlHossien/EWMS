@@ -342,6 +342,8 @@
             // صفحة الطباعة والأرشفة: من يرى المخططات ومكتب الطباعة والأرشفة
             ["AnyStudyArchiveView"] = ["ViewStudyDrawings", "ArchiveStudyProjectDrawings"],
             ["AnyStudyTaskView"] = ["ViewStudyProjects", "UpdateStudyTaskProgress"],
+            // ملف تقرير ضبط الجودة: من يرى المشروع أو مهمته، ومن يرى صفحة الطباعة والأرشفة (الحدّ في المعالج)
+            ["AnyStudyQualityReportView"] = ["ViewStudyProjects", "UpdateStudyTaskProgress", "ViewStudyDrawings", "ArchiveStudyProjectDrawings"],
             ["AnyStudyAssignmentWrite"] = ["CreateStudyAssignment", "EditStudyAssignment"],
             ["AnyStudyBeneficiaryPick"] = ["ViewStudyLookups", "CreateStudyLookup", "EditStudyLookup", "DeleteStudyLookup",
                 "CreateStudyRequest", "EditStudyRequest"],
