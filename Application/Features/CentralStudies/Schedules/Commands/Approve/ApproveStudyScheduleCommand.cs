@@ -1,8 +1,8 @@
-using Application.DTOs.Response;
+﻿using Application.DTOs.Response;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Schedules.Commands.Approve
 {
-    /// <summary>موافقة إدارة التصميم على مخطط التنفيذ الزمني المؤكَّد (الخطوة 4): بعدها الطباعة والأرشفة</summary>
+    /// <summary>موافقة المستخدم بسطره الحالي في تواقيع مخطط التنفيذ الزمني (الخطوة 4)؛ اكتمالها = الطباعة والأرشفة</summary>
     public record ApproveStudyScheduleCommand(int ProjectId) : IRequest<StudyProjectDto>;
 }

@@ -306,7 +306,7 @@ public sealed class StudyProjectPlanTests : IDisposable
     {
         var kit = Kit(user);
         return await new ApproveStudyProjectQualityCommandHandler(new StudyProjectService(_db), new UserSignatureService(_db), kit, ProjectSupport(kit),
-                new StudyScheduleSupport(new StudyApprovalService(_db), kit, ProjectSupport(kit)))
+                new StudyScheduleSupport(new StudyApprovalService(_db), new StudyProjectService(_db), kit, ProjectSupport(kit)))
             .Handle(new ApproveStudyProjectQualityCommand(projectId), default);
     }
 

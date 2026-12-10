@@ -84,7 +84,7 @@
         public int? ProjectQualityPhase { get; set; }
         /// <summary>أعاده ضبط الجودة إلى الأقسام ولم يُحَل بعد (الخطوة 1 وآخر إعادة بعد آخر إحالة — لا رفض التسليم)</summary>
         public bool ProjectQualityReturned { get; set; }
-        /// <summary>وافقت إدارة التصميم على مخطط التنفيذ الزمني (الخطوة 4 بلا موافقة = بانتظار إدارة التصميم)</summary>
+        /// <summary>اكتملت تواقيع مخطط التنفيذ الزمني (الخطوة 4 بلا اكتمالها = قيد التوقيع)</summary>
         public bool ProjectScheduleApproved { get; set; }
     }
 
@@ -488,10 +488,10 @@
         /// <summary>آخر تأكيد لرفع مخطط التنفيذ الزمني (الخطوة 4)</summary>
         public DateTime? ScheduleSubmittedAt { get; set; }
         public string? ScheduleSubmittedByName { get; set; }
-        /// <summary>موافقة إدارة التصميم على المخطط (الخطوة 4 بلا قيمة = بانتظار إدارة التصميم، ومعها = بانتظار الطباعة والأرشفة)</summary>
+        /// <summary>اكتمال تواقيع المخطط (الخطوة 4 بلا قيمة = قيد التوقيع، ومعها = بانتظار الطباعة والأرشفة)؛ الاسم = آخر موقّع</summary>
         public DateTime? ScheduleApprovedAt { get; set; }
         public string? ScheduleApprovedByName { get; set; }
-        /// <summary>آخر إعادة للمخطط من إدارة التصميم إلى التخطيط وسببها</summary>
+        /// <summary>آخر رفض للمخطط من أحد موقّعيه (يعود إلى التخطيط) وسببه</summary>
         public DateTime? ScheduleReturnedAt { get; set; }
         public string? ScheduleReturnReason { get; set; }
         /// <summary>آخر تأكيد لطباعة المخططات وأرشفتها (الخطوة 5)؛ المشاريع التي سبقت الخطوة بلا قيمة</summary>
@@ -515,11 +515,16 @@
         public bool CanViewSchedule { get; set; }
         public bool CanUploadSchedule { get; set; }
         public bool CanSubmitSchedule { get; set; }
-        /// <summary>إدارة التصميم (SignStudyAsDesignManagement، مشاريع فرعه): الموافقة على المخطط أو إعادته إلى التخطيط — الخطوة 4 قبل الموافقة</summary>
+        /// <summary>للموقّع الذي حان دوره في تواقيع المخطط (الخطوة 4): الموافقة أو الرفض بسبب — في التفاصيل فقط</summary>
         public bool CanApproveSchedule { get; set; }
         public bool CanReturnSchedule { get; set; }
         /// <summary>ملفا المخطط (PDF وXML) — في التفاصيل فقط ولمن يراه</summary>
         public List<StudyScheduleFileDto> ScheduleFiles { get; set; } = [];
+        /// <summary>
+        /// تواقيع اعتماد المخطط بترتيبها (2026-12-10): المركزية = إدارة التصميم، إدارة المشاريع، رئيس الفرع؛ والفرع الجغرافي = ضبط الجودة،
+        /// التنسيق والارتباط، إدارة المشاريع، رئيس الفرع. آخر جولة فقط (التأكيد يستبدلها) — في التفاصيل فقط ولمن يرى المخطط
+        /// </summary>
+        public List<StudyApprovalDto> ScheduleApprovals { get; set; } = [];
 
         /// <summary>
         /// إحالة المشروع إلى ضبط الجودة: لمن يدير مراحل العمل (EditStudyProject + قاعدة المسار)، والمشروع جارٍ في عمل الأقسام،
@@ -704,7 +709,7 @@
         public string? ScheduleApprovedByName { get; set; }
         public DateTime? ArchivedAt { get; set; }
         public string? ArchivedByName { get; set; }
-        /// <summary>مكتب الطباعة والأرشفة (ArchiveStudyProjectDrawings) والمشروع جارٍ بعد موافقة إدارة التصميم على مخطط التنفيذ الزمني (الخطوة 4)</summary>
+        /// <summary>مكتب الطباعة والأرشفة (ArchiveStudyProjectDrawings) والمشروع جارٍ بعد اكتمال تواقيع مخطط التنفيذ الزمني (الخطوة 4)</summary>
         public bool CanConfirm { get; set; }
         /// <summary>خط الخطوات (عقدتا الطباعة والأرشفة وتسليم المشروع بعد المخطط الزمني)</summary>
         public StudyChainDto? Chain { get; set; }

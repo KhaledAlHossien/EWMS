@@ -318,6 +318,8 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task DeleteAsync(StudyProject project)
         {
+            // تواقيع مخطط التنفيذ الزمني بلا حذف متسلسل في القاعدة (مسار ثانٍ إلى StudyApprovals بعد تسليم المشروع)
+            _context.StudyApprovals.RemoveRange(_context.StudyApprovals.Where(a => a.ScheduleProjectId == project.Id));
             _context.StudyProjects.Remove(project);
             await SaveChangesAsync();
         }

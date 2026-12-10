@@ -17,6 +17,7 @@ namespace Infrastructure.Persistence.Repositories
             StudyEntityType.DesignApproval => _context.StudyApprovals.Where(a => a.DesignApprovalId == ownerId),
             StudyEntityType.Project => _context.StudyApprovals.Where(a => a.ProjectId == ownerId),
             StudyEntityType.DiwanTransaction => _context.StudyApprovals.Where(a => a.DiwanTransactionId == ownerId),
+            StudyEntityType.ExecutionSchedule => _context.StudyApprovals.Where(a => a.ScheduleProjectId == ownerId),
             _ => _context.StudyApprovals.Where(a => false)
         };
 
@@ -31,6 +32,7 @@ namespace Infrastructure.Persistence.Repositories
             // المشروع يحمل رقم طلبه (RequestId) فلا حاجة إلى سلسلة أمر البدء (مشروع الفرع الجغرافي بلا أمر بدء)
             .Include(a => a.DesignApproval).ThenInclude(x => x!.Version).ThenInclude(v => v.Drawing).ThenInclude(d => d.Project).ThenInclude(p => p.Branch)
             .Include(a => a.Project).ThenInclude(p => p!.Branch)
+            .Include(a => a.ScheduleProject).ThenInclude(p => p!.Branch)
             .Include(a => a.DiwanTransaction).ThenInclude(x => x!.Response).ThenInclude(x => x.Assignment).ThenInclude(x => x.Request).ThenInclude(r => r.Branch)
             .AsSplitQuery();
 

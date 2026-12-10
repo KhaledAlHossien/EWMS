@@ -1,29 +1,27 @@
 using Application.DTOs.Response;
+using Application.Features.CentralStudies.Approvals;
 using Application.Features.CentralStudies.Projects;
-using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Schedules.Commands.Approve
 {
     /// <summary>
-    /// توافق عليه إدارة التصميم (SignStudyAsDesignManagement، مشاريع فرعه) بعد تأكيده (قرار المستخدم 2026-12-10): يُحفظ من وافق ومتى
-    /// ونسخة توقيعه الحالية لحظتها، ويبقى المشروع في الخطوة 4 بانتظار الطباعة والأرشفة. يُشعَر مكتب الطباعة والأرشفة أن يطبع المخططات،
-    /// ورافعو المخطط ومن يدير مراحل العمل ومدير المشروع.
+    /// يوقّع المستخدم سطره الحالي في تواقيع مخطط التنفيذ الزمني بالموافقة (قرار المستخدم 2026-12-10: المركزية = إدارة التصميم ثم
+    /// إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي = ضبط الجودة ثم التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع).
+    /// القرار نفسه عبر StudyApprovalDecider (كـ StudyApprovals/Decide): الترتيب، والصلاحية بالصفة، ونسخة التوقيع، ثم إشعار التالي،
+    /// واكتمال التواقيع = الموافقة وإشعار مكتب الطباعة والأرشفة.
     /// </summary>
     public class ApproveStudyScheduleCommandHandler : IRequestHandler<ApproveStudyScheduleCommand, StudyProjectDto>
     {
-        private readonly IStudyProjectService _service;
-        private readonly IUserSignatureService _signatures;
+        private readonly StudyApprovalDecider _decider;
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _projects;
         private readonly StudyScheduleSupport _support;
 
-        public ApproveStudyScheduleCommandHandler(IStudyProjectService service, IUserSignatureService signatures, StudyKit kit,
-            StudyProjectSupport projects, StudyScheduleSupport support)
+        public ApproveStudyScheduleCommandHandler(StudyApprovalDecider decider, StudyKit kit, StudyProjectSupport projects, StudyScheduleSupport support)
         {
-            _service = service;
-            _signatures = signatures;
+            _decider = decider;
             _kit = kit;
             _projects = projects;
             _support = support;
@@ -32,25 +30,9 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Approve
         public async Task<StudyProjectDto> Handle(ApproveStudyScheduleCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var project = await _support.LoadForDecisionAsync(request.ProjectId, viewer);
-
-            var now = DateTime.Now;
-            project.ScheduleApprovedByUserId = viewer.Id;
-            project.ScheduleApprovedAt = now;
-            project.ScheduleSignatureId = await _signatures.GetCurrentIdAsync(viewer.Id);
-            project.UpdatedAt = now;
-            await _service.UpdateAsync(project);
-
-            await _kit.LogAsync(project.RequestId, StudyEntityType.Project, project.Id, StudyLogAction.Approved,
-                $"وافقت إدارة التصميم على مخطط التنفيذ الزمني للمشروع {project.Code}");
-            await _kit.NotifyHoldersAsync(StudyPermissions.ArchiveDrawings, project.BranchId, null, "مخططات مشروع جاهزة للطباعة والأرشفة",
-                $"وافقت إدارة التصميم على مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: اطبع مخططاته وأرشفها ثم أكّد الخطوة",
-                StudyEntityType.Project, project.Id, relatedEntityType: StudyKit.ArchiveNotice);
-            await _support.NotifyUploadersAsync(project, "وافقت إدارة التصميم على مخطط التنفيذ الزمني",
-                $"وافقت إدارة التصميم على مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: الخطوة التالية الطباعة والأرشفة");
-            await _projects.NotifyPlanManagersAsync(project, "وافقت إدارة التصميم على مخطط التنفيذ الزمني",
-                $"وافقت إدارة التصميم على مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: الخطوة التالية الطباعة والأرشفة ثم تسليم المشروع");
-            return await _projects.DetailAsync(project.Id, viewer);
+            var rowId = await _support.RowToDecideAsync(request.ProjectId, viewer);
+            await _decider.DecideAsync(rowId, StudyDecision.Approved, null);
+            return await _projects.DetailAsync(request.ProjectId, viewer);
         }
     }
 }

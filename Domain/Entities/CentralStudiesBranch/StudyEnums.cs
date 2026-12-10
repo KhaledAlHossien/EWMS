@@ -103,7 +103,8 @@
         Attachment = 11,
         ProjectDepartment = 12,
         ProjectMember = 13,
-        DiwanTransaction = 14
+        DiwanTransaction = 14,
+        ExecutionSchedule = 15   // مخطط التنفيذ الزمني للمشروع (المعرّف = رقم المشروع) — يُعتمد بالتواقيع (2026-12-10)
     }
 
     public enum StudyLogAction
