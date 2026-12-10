@@ -36,23 +36,30 @@ namespace Application.Features.CentralStudies.DiwanTransactions.Commands.Request
             var response = entity.Response;
             if (kind == StudyDiwanRevision.Planning)
             {
-                // يبقى توقيع القسم المتابع (جزؤه لم يتغير)، ويعود سطر التخطيط وحده إلى الانتظار فيعدّل مدير المشاريع جزءه ويوقّعه
+                // يبقى توقيع القسم المتابع (جزؤه لم يتغير)، وتعود سطور ما بعده (التخطيط ثم رئيس الفرع) إلى الانتظار
+                // فيعدّل مدير المشاريع جزءه ويوقّعه ثم يوقّع رئيس الفرع. رد اعتُمد قبل توقيع رئيس الفرع (2026-12-10) يُضاف له سطره.
                 var rows = await _approvals.GetTrackedForOwnerAsync(StudyEntityType.Response, response.Id);
                 var following = rows.FirstOrDefault(r => r.SignerRole == StudySignerRole.FollowingDepartment);
-                var planning = rows.FirstOrDefault(r => r.SignerRole == StudySignerRole.PlanningAndProjects);
-                if (following == null || !StudyRules.IsPositive(following.Decision) || planning == null)
+                if (following == null || !StudyRules.IsPositive(following.Decision)
+                    || !rows.Any(r => r.SignerRole == StudySignerRole.PlanningAndProjects))
                     throw new InvalidOperationException("لا توقيع للقسم المتابع محفوظ على إشعار الرد — اختر التعديل الفني");
-                planning.Decision = StudyDecision.Pending;
-                planning.SignerUserId = null;
-                planning.SignatureId = null;
-                planning.JobTitle = null;
-                planning.DecidedAt = null;
-                planning.Note = null;
+                foreach (var row in rows.Where(r => r.SignerRole != StudySignerRole.FollowingDepartment))
+                {
+                    row.Decision = StudyDecision.Pending;
+                    row.SignerUserId = null;
+                    row.SignatureId = null;
+                    row.JobTitle = null;
+                    row.DecidedAt = null;
+                    row.Note = null;
+                }
+                foreach (var missing in StudyRules.BuildApprovalRows(StudyEntityType.Response, response.Id)
+                             .Where(n => rows.All(r => r.SignerRole != n.SignerRole)))
+                    _approvals.Add(missing);
                 response.Status = StudyDocumentStatus.PendingApproval;
             }
             else
             {
-                response.Status = StudyDocumentStatus.Rejected;   // يعدّله القسم المتابع ثم يرسله فيوقّع هو ثم التخطيط
+                response.Status = StudyDocumentStatus.Rejected;   // يعدّله القسم المتابع ثم يرسله فيوقّع هو ثم التخطيط ثم رئيس الفرع
             }
             response.UpdatedAt = DateTime.Now;
             round.RevisionKind = kind;

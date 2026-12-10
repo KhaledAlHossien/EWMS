@@ -11,6 +11,7 @@ using Application.Interfaces;
 using AutoMapper;
 using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums;
 using Infrastructure.Persistence.Data;
 using Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Http;
@@ -28,6 +29,7 @@ public sealed class StudyResponsePartsTests : IDisposable
 {
     private const int Following = 21;
     private const int Planner = 22;
+    private const int Head = 23;
     private readonly DataContext _db = new(new DbContextOptionsBuilder<DataContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private readonly IMapper _mapper = new MapperConfiguration(c => c.AddProfile<CentralStudiesProfile>(), NullLoggerFactory.Instance).CreateMapper();
 
@@ -39,7 +41,8 @@ public sealed class StudyResponsePartsTests : IDisposable
         Assert.Equal(2, StudyResponseParts.PlanningMissing(response).Count);
         Assert.StartsWith("أكمل جزء القسم المتابع", StudyResponseParts.BlockedApproval(response, StudySignerRole.FollowingDepartment));
         Assert.StartsWith("أكمل جزء التخطيط", StudyResponseParts.BlockedApproval(response, StudySignerRole.PlanningAndProjects));
-        Assert.Null(StudyResponseParts.BlockedApproval(response, StudySignerRole.BranchHead));
+        // رئيس الفرع يوقّع أخيراً فيعتمد الرد قبل الديوان (2026-12-10): يُفحص عنده الجزآن
+        Assert.StartsWith("إشعار الرد ناقص", StudyResponseParts.BlockedApproval(response, StudySignerRole.BranchHead));
     }
 
     [Fact]
@@ -49,6 +52,7 @@ public sealed class StudyResponsePartsTests : IDisposable
         Assert.Empty(StudyResponseParts.FollowingMissing(response));
         Assert.Empty(StudyResponseParts.PlanningMissing(response));
         Assert.Null(StudyResponseParts.BlockedApproval(response, StudySignerRole.PlanningAndProjects));
+        Assert.Null(StudyResponseParts.BlockedApproval(response, StudySignerRole.BranchHead));
     }
 
     [Fact]
@@ -66,6 +70,9 @@ public sealed class StudyResponsePartsTests : IDisposable
         // التخطيط يوقّع أخيراً فيعتمد الرد: لا يعتمده وجزء القسم المتابع ناقص
         response.StaffEstimates[0].StaffCount = 3;
         Assert.Contains("ارفض الرد", StudyResponseParts.BlockedApproval(response, StudySignerRole.PlanningAndProjects));
+        Assert.Contains("ارفضه", StudyResponseParts.BlockedApproval(response, StudySignerRole.BranchHead));
+        response.CostItems[0].UnitPrice = 80;
+        Assert.Null(StudyResponseParts.BlockedApproval(response, StudySignerRole.BranchHead));
     }
 
     [Fact]
@@ -97,7 +104,7 @@ public sealed class StudyResponsePartsTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => Decide(Planner, rows[1].Id, StudyDecision.ApprovedWithNotes));
         Assert.Equal(StudyDocumentStatus.PendingApproval, (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).Status);
 
-        // يكتب جزءه (الحفظ يقبل الناقص، التوقيع لا) ثم يوقّع ← يُعتمد الرد
+        // يكتب جزءه (الحفظ يقبل الناقص، التوقيع لا) ثم يوقّع ← ينتقل إلى رئيس الفرع
         await UpdatePlanning(new StudyResponsePlanningFormDto { RequiredDays = 45 });
         await Assert.ThrowsAsync<InvalidOperationException>(() => Decide(Planner, rows[1].Id, StudyDecision.Approved));
         await UpdatePlanning(new StudyResponsePlanningFormDto
@@ -108,7 +115,32 @@ public sealed class StudyResponsePartsTests : IDisposable
         Assert.Empty(ready.PlanningPartMissing);
         Assert.Null(ready.Approvals.Single(a => a.CanDecide).BlockedReason);
         await Decide(Planner, rows[1].Id, StudyDecision.Approved);
+        Assert.Equal(StudyDocumentStatus.PendingApproval, (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).Status);
+        Assert.False((await Detail(Planner)).CanEditPlanningPart);
+
+        // رئيس الفرع يوقّع أخيراً ← يُعتمد الرد ويصبح جاهزاً للديوان
+        var atHead = await Detail(Head);
+        var headRow = atHead.Approvals.Single(a => a.SignerRole == (int)StudySignerRole.BranchHead);
+        Assert.True(headRow.CanDecide);
+        Assert.Null(headRow.BlockedReason);
+        Assert.Contains(_db.Notifications, n => n.UserId == Head && n.Type == NotificationType.StudyApprovalRequested);
+        await Decide(Head, rows[2].Id, StudyDecision.Approved);
         Assert.Equal(StudyDocumentStatus.Approved, (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task The_branch_head_rejection_returns_the_response_to_the_following_department()
+    {
+        await SeedAsync(StudyRecommendation.NotAvailable);
+        await Submit();
+        var rows = await Rows();
+        Assert.Equal([StudySignerRole.FollowingDepartment, StudySignerRole.PlanningAndProjects, StudySignerRole.BranchHead],
+            rows.Select(r => r.SignerRole).ToArray());
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Decide(Head, rows[2].Id, StudyDecision.Approved));   // ليس دوره بعد
+        await Decide(Following, rows[0].Id, StudyDecision.Approved);
+        await Decide(Planner, rows[1].Id, StudyDecision.Approved);
+        await Decide(Head, rows[2].Id, StudyDecision.Rejected);
+        Assert.Equal(StudyDocumentStatus.Rejected, (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).Status);
     }
 
     [Fact]
@@ -131,6 +163,7 @@ public sealed class StudyResponsePartsTests : IDisposable
         var rows = await Rows();
         await Decide(Following, rows[0].Id, StudyDecision.Approved);
         await Decide(Planner, rows[1].Id, StudyDecision.Approved);
+        await Decide(Head, rows[2].Id, StudyDecision.Approved);
         Assert.Equal(StudyDocumentStatus.Approved, (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).Status);
     }
 
@@ -219,10 +252,12 @@ public sealed class StudyResponsePartsTests : IDisposable
         _db.Branches.Add(new Branch { Id = 1, Name = "الدراسات" });
         _db.Departments.AddRange(new Department { Id = 1, BranchId = 1, Name = "القسم المتابع" }, new Department { Id = 2, BranchId = 1, Name = "التخطيط" });
         _db.EngineeringDisciplines.Add(new EngineeringDiscipline { Id = 1, Name = "مدني", IsActive = true });
-        string[] names = [StudyPermissions.EditResponse, "SignStudyAsFollowingDepartment", StudyPermissions.EditResponsePlanning, StudyPermissions.SignAsPlanning];
+        string[] names = [StudyPermissions.EditResponse, "SignStudyAsFollowingDepartment", StudyPermissions.EditResponsePlanning, StudyPermissions.SignAsPlanning,
+            StudyPermissions.SignAsBranchHead];
         _db.Permissions.AddRange(names.Select((name, i) => new Permission { Id = i + 1, Name = name }));
         AddUser(Following, 1, [1, 2]);
         AddUser(Planner, 2, [3, 4]);
+        AddUser(Head, 2, [5]);
         _db.StudyBranches.Add(new StudyBranch { Id = 1, BranchId = 1, Code = 0, Name = "المركزية", Track = StudyTrack.Full, IsActive = true });
         _db.StudyRequests.Add(new StudyRequest { Id = 1, BranchId = 1, StudyBranchId = 1, CreatedByUserId = Following, Status = StudyDocumentStatus.Approved, MainBeneficiary = "جهة" });
         _db.StudyAssignments.Add(new StudyAssignment { Id = 1, RequestId = 1, FollowingDepartmentId = 1, CreatedByUserId = Planner, Status = StudyDocumentStatus.Approved, AssignmentNumber = "IPA-26-0001" });

@@ -134,6 +134,8 @@
         /// <summary>يُستخدم عند غياب رقم أرشيف ديوان الإدارة من الطلب المرتبط.</summary>
         public string? AdminArchiveNumber { get; set; }
         public decimal? AllocatedBudget { get; set; }
+        /// <summary>الميزانية المرصودة للجهة المستفيدة (اختيارية) — غير الميزانية المخصصة</summary>
+        public decimal? BeneficiaryBudget { get; set; }
         public string ScopeSummary { get; set; } = string.Empty;
         public bool NeedsTechnicalEvaluation { get; set; }
         public bool NeedsResourceEstimate { get; set; }

@@ -21,6 +21,8 @@ namespace Domain.Entities.CentralStudiesBranch
         public DateTime AssignmentDate { get; set; }
         public string? ProjectCode { get; set; }
         public decimal? AllocatedBudget { get; set; }
+        /// <summary>الميزانية المرصودة للجهة المستفيدة (اختيارية) — غير الميزانية المخصصة</summary>
+        public decimal? BeneficiaryBudget { get; set; }
         public string ScopeSummary { get; set; } = string.Empty;
 
         // المطلوب من القسم المتابع (مربعات النموذج الورقي)
