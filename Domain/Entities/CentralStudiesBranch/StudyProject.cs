@@ -92,6 +92,32 @@
         public List<ProjectDepartment> Departments { get; set; } = [];
         public List<ProjectStage> Stages { get; set; } = [];
         public List<StudyScheduleFile> ScheduleFiles { get; set; } = [];
+        public List<StudyQualityReport> QualityReports { get; set; } = [];
+    }
+
+    /// <summary>
+    /// تقرير ضبط الجودة (PDF) لجولة من جولات الجودة (2026-12-10، طلب المستخدم): يرفعه المكلَّف بمهمة «رفع تقرير ضبط الجودة»
+    /// في المرحلة الإلزامية، فتكتمل المهمة. سطر لكل جولة (ReferredAt = QualityReferredAt لحظة الرفع)، والاستبدال في الجولة نفسها
+    /// يحدّث سطرها؛ تقارير الجولات السابقة تبقى سجلاً. المحتوى في مجلد المرفقات (studies/projects/{id}) كملفات مخطط التنفيذ.
+    /// </summary>
+    public class StudyQualityReport
+    {
+        public int Id { get; set; }
+
+        public int ProjectId { get; set; }
+        public StudyProject Project { get; set; } = null!;
+
+        /// <summary>الجولة: لحظة إحالة المشروع إلى ضبط الجودة التي رُفع فيها التقرير</summary>
+        public DateTime ReferredAt { get; set; }
+
+        public string FileName { get; set; } = string.Empty;
+        public string ContentType { get; set; } = string.Empty;
+        public long Size { get; set; }
+        public string StorageKey { get; set; } = string.Empty;
+
+        public int UploadedByUserId { get; set; }
+        public User UploadedBy { get; set; } = null!;
+        public DateTime UploadedAt { get; set; }
     }
 
     /// <summary>
@@ -173,6 +199,12 @@
         /// <summary>مرحلة من خطوة ضبط الجودة: يضيفها ويديرها قسم ضبط الجودة وحده، وتبقى بعد مراحل العمل</summary>
         public bool IsQualityControl { get; set; }
 
+        /// <summary>
+        /// مرحلة «تقرير ضبط الجودة» الإلزامية (2026-12-10): تُنشأ تلقائياً عند الإحالة إلى الجودة (ويُعاد فتحها في كل إحالة جديدة)،
+        /// ومعها مهمة رفع التقرير. لا تُحذف ولا يتغير اسمها؛ يضيف قسم الجودة ما شاء من مراحل غيرها
+        /// </summary>
+        public bool IsQualityReport { get; set; }
+
         public bool IsDocumentStage => LinkedDocument != StudyLinkedDocument.None;
 
         public int? ResponsibleDepartmentId { get; set; }
@@ -233,6 +265,9 @@
         /// <summary>وزن المهمة داخل مرحلتها</summary>
         public decimal Weight { get; set; }
         public StudyTaskStatus Status { get; set; }
+
+        /// <summary>مهمة «رفع تقرير ضبط الجودة» في المرحلة الإلزامية: تكتمل برفع التقرير PDF فقط، ولا تُحذف ولا يتغير عنوانها</summary>
+        public bool IsQualityReport { get; set; }
 
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }

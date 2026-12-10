@@ -19,6 +19,8 @@ using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Projects.Commands.Update;
 using Application.Features.CentralStudies.Projects.Queries.GetById;
 using Application.Features.CentralStudies.Projects.Queries.Search;
+using Application.Features.CentralStudies.QualityReports.Commands.Upload;
+using Application.Features.CentralStudies.QualityReports.Queries.GetFile;
 using Application.Features.CentralStudies.Schedules.Commands.Approve;
 using Application.Features.CentralStudies.Schedules.Commands.Return;
 using Application.Features.CentralStudies.Schedules.Commands.Submit;
@@ -117,6 +119,21 @@ namespace API.Controllers
         [Authorize(Policy = "SignStudyAsQualityControl")]
         public async Task<ActionResult<StudyProjectDto>> QualityReturn(int id, [FromBody] StudyQualityReturnDto dto)
             => Ok(await _mediator.Send(new ReturnStudyProjectFromQualityCommand(id, dto.Reason)));
+
+        /// <summary>
+        /// ملف تقرير ضبط الجودة (PDF، يُعرض داخل الصفحة أو يُنزَّل بـ download=true) — لصاحب الرؤية الكاملة للمشروع ولقسم ضبط الجودة
+        /// ولمن يرى صفحة الطباعة والأرشفة. المعرّف من StudyProjects/Get (QualityReports) أو مهمة رفع التقرير أو صفحة الأرشفة (QualityReport)
+        /// </summary>
+        [HttpGet("QualityReport/{reportId}")]
+        [Authorize(Policy = "AnyStudyQualityReportView")]
+        public async Task<IActionResult> QualityReport(int reportId, [FromQuery] bool download = false)
+        {
+            var file = await _mediator.Send(new GetStudyQualityReportFileQuery(reportId));
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return download
+                ? File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true)
+                : File(file.Content, file.ContentType, enableRangeProcessing: true);
+        }
 
         // ════════ خطوة مخطط التنفيذ الزمني الإلزامية (بعد ضبط الجودة) ════════
 
@@ -329,6 +346,17 @@ namespace API.Controllers
             await _mediator.Send(new DeleteStudyTaskCommand(id));
             return Ok(new { message = "تم حذف المهمة" });
         }
+
+        /// <summary>
+        /// QualityReport/{id}: المكلَّف بمهمة «رفع تقرير ضبط الجودة» الإلزامية يرفع التقرير PDF أو يستبدله (multipart/form-data، حقل ملف واحد file).
+        /// يُفحص كل شيء قبل استقبال الملف، والرفع يكمل المهمة (100%). يعيد المهمة بعد الرفع
+        /// </summary>
+        [HttpPost("QualityReport/{id}")]
+        [Authorize(Policy = "UpdateStudyTaskProgress")]
+        [DisableRequestSizeLimit]
+        [DisableFormValueModelBinding]
+        public async Task<ActionResult<StageTaskDto>> UploadQualityReport(int id, CancellationToken ct)
+            => Ok(await _mediator.Send(new UploadStudyQualityReportCommand(id, new MultipartUploadReader(Request)), ct));
 
         /// <summary>المكلَّف يحدّث النسبة والحالة (منجزة = 100%)</summary>
         [HttpPut("Progress/{id}")]

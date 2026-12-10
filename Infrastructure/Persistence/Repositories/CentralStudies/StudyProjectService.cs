@@ -166,6 +166,7 @@ namespace Infrastructure.Persistence.Repositories
                     Name = s.Name,
                     LinkedDocument = (int)s.LinkedDocument,
                     IsQualityControl = s.IsQualityControl,
+                    IsQualityReport = s.IsQualityReport,
                     SortOrder = s.SortOrder,
                     Weight = s.Weight,
                     PlannedStartDate = s.PlannedStartDate,
@@ -225,7 +226,8 @@ namespace Infrastructure.Persistence.Repositories
             await _context.StageTasks.AnyAsync(t => t.Stage.ProjectId == projectId)
             || await _context.ProjectDrawings.AnyAsync(d => d.ProjectId == projectId)
             || await _context.StudyAttachments.AnyAsync(a => a.ProjectId == projectId)
-            || await _context.StudyScheduleFiles.AnyAsync(f => f.ProjectId == projectId);
+            || await _context.StudyScheduleFiles.AnyAsync(f => f.ProjectId == projectId)
+            || await _context.StudyQualityReports.AnyAsync(f => f.ProjectId == projectId);
 
         public async Task<List<StudyScheduleFileDto>> GetScheduleFilesAsync(int projectId) =>
             (await _context.StudyScheduleFiles.AsNoTracking().Where(f => f.ProjectId == projectId)
@@ -250,6 +252,35 @@ namespace Infrastructure.Persistence.Repositories
         public async Task SaveScheduleFileAsync(StudyScheduleFile file)
         {
             if (file.Id == 0) _context.StudyScheduleFiles.Add(file);
+            await SaveChangesAsync();
+        }
+
+        public async Task<List<StudyQualityReportDto>> GetQualityReportsAsync(int projectId) =>
+            (await _context.StudyQualityReports.AsNoTracking().Where(r => r.ProjectId == projectId)
+                .Select(r => new StudyQualityReportDto
+                {
+                    Id = r.Id,
+                    ReferredAt = r.ReferredAt,
+                    FileName = r.FileName,
+                    ContentType = r.ContentType,
+                    Size = r.Size,
+                    UploadedByName = r.UploadedBy.FullName,
+                    UploadedAt = r.UploadedAt
+                })
+                .ToListAsync())
+            .OrderByDescending(r => r.ReferredAt)
+            .ToList();
+
+        public async Task<StudyQualityReport?> GetQualityReportAsync(int projectId, DateTime referredAt) =>
+            await _context.StudyQualityReports.Include(r => r.UploadedBy)
+                .FirstOrDefaultAsync(r => r.ProjectId == projectId && r.ReferredAt == referredAt);
+
+        public async Task<StudyQualityReport?> GetQualityReportByIdAsync(int id) =>
+            await _context.StudyQualityReports.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
+
+        public async Task SaveQualityReportAsync(StudyQualityReport report)
+        {
+            if (report.Id == 0) _context.StudyQualityReports.Add(report);
             await SaveChangesAsync();
         }
 

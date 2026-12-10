@@ -14,9 +14,12 @@ namespace Application.Features.CentralStudies.Stages
         private readonly IDepartmentService _departments;
         private readonly IOfficeService _offices;
         private readonly StudyKit _kit;
+        private readonly QualityReports.StudyQualityReportSupport _reports;
 
-        public StudyStageSupport(IStudyStageService service, IStudyProjectService projects, IDepartmentService departments, IOfficeService offices, StudyKit kit)
+        public StudyStageSupport(IStudyStageService service, IStudyProjectService projects, IDepartmentService departments, IOfficeService offices, StudyKit kit,
+            QualityReports.StudyQualityReportSupport reports)
         {
+            _reports = reports;
             _service = service;
             _projects = projects;
             _departments = departments;
@@ -193,6 +196,14 @@ namespace Application.Features.CentralStudies.Stages
                 && StudyRules.CanManageStageTasks(viewer, t.Stage.ResponsibleDepartmentId)
                 && StudyRules.CanManageStage(await _kit.PlanAccessAsync(viewer, t.Stage.Project), t.Stage.Project.QualityPhase, t.Stage.IsQualityControl);
             dto.CanUpdateProgress = editable && viewer.Has(StudyPermissions.UpdateTaskProgress) && IsTarget(viewer, t);
+            // مهمة رفع تقرير ضبط الجودة الإلزامية: لا تُحذف، وتكتمل برفع التقرير
+            dto.CanDelete = dto.CanEdit && !t.IsQualityReport && viewer.Has("DeleteStudyTask");
+            if (t.IsQualityReport)
+            {
+                dto.QualityReport = await _reports.CurrentDtoAsync(t.Stage.Project);
+                dto.CanUploadReport = QualityReports.StudyQualityReportRules.CanUpload(IsTarget(viewer, t),
+                    viewer.Has(StudyPermissions.UpdateTaskProgress), t.Stage.Project, t.Stage) && StudyRules.InScope(viewer, t.Stage.Project.BranchId);
+            }
             return dto;
         }
 

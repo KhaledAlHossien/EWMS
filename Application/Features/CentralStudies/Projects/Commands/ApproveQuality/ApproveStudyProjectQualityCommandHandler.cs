@@ -18,10 +18,12 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _support;
         private readonly Schedules.StudyScheduleSupport _schedule;
+        private readonly QualityReports.StudyQualityReportSupport _reports;
 
         public ApproveStudyProjectQualityCommandHandler(IStudyProjectService service, IUserSignatureService signatures, StudyKit kit,
-            StudyProjectSupport support, Schedules.StudyScheduleSupport schedule)
+            StudyProjectSupport support, Schedules.StudyScheduleSupport schedule, QualityReports.StudyQualityReportSupport reports)
         {
+            _reports = reports;
             _service = service;
             _signatures = signatures;
             _kit = kit;
@@ -38,6 +40,9 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
                 throw new InvalidOperationException("عمل ضبط الجودة إلزامي — أضف مراحله وأغلقها قبل الاعتماد");
             if (quality.Any(s => s.Status != StudyStageStatus.Closed))
                 throw new InvalidOperationException("أغلق كل مراحل ضبط الجودة قبل الاعتماد");
+            // تقرير الجولة الحالية إلزامي (2026-12-10)
+            if (!quality.Any(s => s.IsQualityReport) || !await _reports.HasCurrentAsync(project))
+                throw new InvalidOperationException(QualityReports.StudyQualityReportRules.MissingForApproval);
 
             var now = DateTime.Now;
             project.QualityPhase = StudyQualityPhase.QualityApproved;

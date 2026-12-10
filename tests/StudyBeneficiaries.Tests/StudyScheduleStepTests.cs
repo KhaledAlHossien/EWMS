@@ -1,4 +1,5 @@
-﻿using Application.Features.CentralStudies.Projects.Commands.ConfirmHandover;
+﻿using Application.Features.CentralStudies.QualityReports;
+using Application.Features.CentralStudies.Projects.Commands.ConfirmHandover;
 using System.Security.Claims;
 using System.Text;
 using Application.Common;
@@ -515,7 +516,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
     }
 
     private StudyArchiveSupport ArchiveSupport(StudyKit kit) =>
-        new(new StudyDrawingService(_db), new StudyAttachmentService(_db), kit, ProjectSupport(kit));
+        new(new StudyDrawingService(_db), new StudyAttachmentService(_db), kit, ProjectSupport(kit), new StudyQualityReportSupport(new StudyProjectService(_db), kit));
 
     /// <summary>إنشائي معتمد بملفي PDF وDWG، ومعماري بنسخة معتمدة (Draft-1) وأخرى قيد الإعداد (Draft-2) لكل منهما ملف</summary>
     private void AddDrawings()
@@ -549,7 +550,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         _db.SaveChanges();
     }
 
-    private StudyProjectSupport ProjectSupport(StudyKit kit) => new(new StudyProjectService(_db), new StudyStageService(_db), kit);
+    private StudyProjectSupport ProjectSupport(StudyKit kit) => new(new StudyProjectService(_db), new StudyStageService(_db), kit, new StudyQualityReportSupport(new StudyProjectService(_db), kit));
 
     private StudyScheduleSupport Schedule(StudyKit kit) => TestDecider.Schedule(_db, kit);
 

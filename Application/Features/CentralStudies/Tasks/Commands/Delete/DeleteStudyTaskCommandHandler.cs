@@ -23,6 +23,7 @@ namespace Application.Features.CentralStudies.Tasks.Commands.Delete
             var viewer = await _kit.ViewerAsync();
             var task = await _service.GetTaskAsync(request.Id) ?? throw new KeyNotFoundException("المهمة غير موجودة");
             StudyRules.EnsureInScope(viewer, task.Stage.Project.BranchId);
+            if (task.IsQualityReport) throw new InvalidOperationException(QualityReports.StudyQualityReportRules.TaskCannotBeDeleted);
             StudyRules.EnsureCanManageStageTasks(viewer, task.Stage);
             await _kit.EnsureCanManageStageAsync(viewer, task.Stage.Project, task.Stage.IsQualityControl);
             StudyStageSupport.EnsureOpen(task.Stage.Project);
