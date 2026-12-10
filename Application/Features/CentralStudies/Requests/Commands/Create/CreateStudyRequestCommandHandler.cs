@@ -29,6 +29,8 @@ namespace Application.Features.CentralStudies.Requests.Commands.Create
             var beneficiary = await _support.BeneficiaryAsync(request.Dto.MainBeneficiaryId);
             entity.MainBeneficiary = beneficiary.Name;
             entity.EntityCode = beneficiary.Code;
+            (entity.SubBeneficiaryId, entity.SubBeneficiary) = await _support.SubBeneficiaryAsync(
+                request.Dto.SubBeneficiaryId, request.Dto.MainBeneficiaryId!.Value, request.Dto.SubBeneficiary);
             StudyRequestSupport.Normalize(entity);
             if (!entity.IsVerbal && await _service.NumberExistsAsync(entity.RequestNumber))
                 throw new InvalidOperationException(string.Format(StudyRequestSupport.DuplicateNumber, entity.RequestNumber));

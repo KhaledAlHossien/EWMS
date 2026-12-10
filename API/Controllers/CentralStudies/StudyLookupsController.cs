@@ -11,6 +11,10 @@ using Application.Features.CentralStudies.Lookups.StudyBranches.Commands.Create;
 using Application.Features.CentralStudies.Lookups.StudyBranches.Commands.Delete;
 using Application.Features.CentralStudies.Lookups.StudyBranches.Commands.Update;
 using Application.Features.CentralStudies.Lookups.StudyBranches.Queries.GetAll;
+using Application.Features.CentralStudies.Lookups.SubBeneficiaries.Commands.Create;
+using Application.Features.CentralStudies.Lookups.SubBeneficiaries.Commands.Delete;
+using Application.Features.CentralStudies.Lookups.SubBeneficiaries.Commands.Update;
+using Application.Features.CentralStudies.Lookups.SubBeneficiaries.Queries.GetAll;
 using Application.Features.CentralStudies.Lookups;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -129,6 +133,32 @@ namespace API.Controllers
         {
             await _mediator.Send(new DeleteStudyLookupCommand(StudyLookupKind.Beneficiary, id));
             return Ok(new { message = "تم حذف الجهة المستفيدة" });
+        }
+
+        // ════════ الجهات الفرعية (تتبع جهة مستفيدة رئيسية) ════════
+
+        /// <summary>الجهات الفرعية — mainBeneficiaryId لقائمة الطلب بعد اختيار الجهة الرئيسية، activeOnly = الفعّالة وجهتها الرئيسية فعّالة</summary>
+        [HttpGet("SubBeneficiaries/GetAll")]
+        [Authorize(Policy = "AnyStudyBeneficiaryPick")]
+        public async Task<ActionResult<List<StudySubBeneficiaryDto>>> GetSubBeneficiaries([FromQuery] int? mainBeneficiaryId, [FromQuery] bool activeOnly = false)
+            => Ok(await _mediator.Send(new GetStudySubBeneficiariesQuery(mainBeneficiaryId, activeOnly)));
+
+        [HttpPost("SubBeneficiaries/Create")]
+        [Authorize(Policy = "CreateStudyLookup")]
+        public async Task<ActionResult<StudySubBeneficiaryDto>> CreateSubBeneficiary([FromBody] StudySubBeneficiaryFormDto dto)
+            => Ok(await _mediator.Send(new CreateStudySubBeneficiaryCommand(dto)));
+
+        [HttpPut("SubBeneficiaries/Update/{id}")]
+        [Authorize(Policy = "EditStudyLookup")]
+        public async Task<ActionResult<StudySubBeneficiaryDto>> UpdateSubBeneficiary(int id, [FromBody] StudySubBeneficiaryFormDto dto)
+            => Ok(await _mediator.Send(new UpdateStudySubBeneficiaryCommand(id, dto)));
+
+        [HttpDelete("SubBeneficiaries/Delete/{id}")]
+        [Authorize(Policy = "DeleteStudyLookup")]
+        public async Task<ActionResult> DeleteSubBeneficiary(int id)
+        {
+            await _mediator.Send(new DeleteStudySubBeneficiaryCommand(id));
+            return Ok(new { message = "تم حذف الجهة الفرعية" });
         }
 
         // ════════ الاختصاصات الهندسية ════════

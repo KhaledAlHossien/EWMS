@@ -87,6 +87,31 @@ namespace Infrastructure.Persistence.Repositories
         public async Task<bool> BeneficiaryInUseAsync(int id) =>
             await _context.StudyRequests.AnyAsync(x => x.MainBeneficiaryId == id);
 
+        public async Task<bool> BeneficiaryHasSubsAsync(int id) =>
+            await _context.StudySubBeneficiaries.AnyAsync(x => x.MainBeneficiaryId == id);
+
+        // ----- الجهات الفرعية -----
+        public async Task<List<StudySubBeneficiary>> GetSubBeneficiariesAsync(int? mainBeneficiaryId, bool activeOnly) =>
+            await _context.StudySubBeneficiaries.Include(x => x.MainBeneficiary)
+                .Where(x => (mainBeneficiaryId == null || x.MainBeneficiaryId == mainBeneficiaryId)
+                            && (!activeOnly || (x.IsActive && x.MainBeneficiary.IsActive)))
+                .OrderBy(x => x.MainBeneficiary.Name).ThenBy(x => x.Name).AsNoTracking().ToListAsync();
+
+        public async Task<StudySubBeneficiary?> GetSubBeneficiaryAsync(int id) =>
+            await _context.StudySubBeneficiaries.Include(x => x.MainBeneficiary).FirstOrDefaultAsync(x => x.Id == id);
+
+        public async Task<bool> SubBeneficiaryNameExistsAsync(int mainBeneficiaryId, string name, int? excludeId = null) =>
+            await _context.StudySubBeneficiaries.AnyAsync(x => x.MainBeneficiaryId == mainBeneficiaryId && x.Name == name && x.Id != excludeId);
+
+        public async Task<HashSet<int>> SubBeneficiariesInUseAsync(IEnumerable<int> ids)
+        {
+            var list = ids.Distinct().ToList();
+            if (list.Count == 0) return [];
+            var used = await _context.StudyRequests.Where(r => r.SubBeneficiaryId != null && list.Contains(r.SubBeneficiaryId.Value))
+                .Select(r => r.SubBeneficiaryId!.Value).Distinct().ToListAsync();
+            return used.ToHashSet();
+        }
+
         // ----- موظفو الفرع لقوائم الاختيار (إسقاط مباشر: لا تُقرأ الحقول الحساسة أصلاً) -----
         public async Task<List<StudyEmployeeDto>> GetEmployeesAsync(int branchId, int? departmentId) =>
             await _context.Users.AsNoTracking()

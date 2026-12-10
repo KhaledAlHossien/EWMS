@@ -22,6 +22,7 @@ namespace Application.Features.CentralStudies.Requests
             RuleFor(x => x.Urgency).Must(v => Enum.IsDefined(typeof(StudyUrgency), v)).WithMessage("حدد الاستعجال");
             RuleFor(x => x.WorkType).Must(v => Enum.IsDefined(typeof(StudyWorkType), v)).WithMessage("حدد نوع العمل");
             RuleFor(x => x.MainBeneficiaryId).Must(id => id is > 0).WithMessage("اختر الجهة المستفيدة الرئيسية من القائمة");
+            RuleFor(x => x.SubBeneficiaryId).GreaterThan(0).When(x => x.SubBeneficiaryId != null).WithMessage("الجهة الفرعية غير صالحة");
             RuleFor(x => x.SubBeneficiary).MaximumLength(200).WithMessage("اسم الجهة الفرعية لا يتجاوز 200 حرف");
             RuleFor(x => x.GovernorateCode).Must(Governorates.IsValidCode).WithMessage("اختر المحافظة من القائمة");
             RuleFor(x => x.DiwanRequestNumber).MaximumLength(50).WithMessage("رقم الديوان لا يتجاوز 50 حرفاً");
