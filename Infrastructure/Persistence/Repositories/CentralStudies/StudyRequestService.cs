@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+﻿using Application.DTOs.Request;
 using Application.DTOs.Response;
 using Application.Interfaces;
 using Domain.Entities.CentralStudiesBranch;
@@ -168,6 +168,9 @@ namespace Infrastructure.Persistence.Repositories
                     ProjectQualityReturned = r.Project != null && r.Project.QualityPhase == StudyQualityPhase.Execution
                                              && r.Project.QualityReturnedAt > r.Project.QualityReferredAt,
                     ProjectScheduleApproved = r.Project != null && r.Project.ScheduleApprovedAt != null,
+                    // اعتمدته الجودة وينتظر توقيع رئيس الفرع (الخطوة 2 مع اعتماد الجودة، 2026-12-12)
+                    ProjectQualityAwaitingBranchHead = r.Project != null && r.Project.QualityPhase == StudyQualityPhase.QualityControl
+                                                       && r.Project.QualityApprovedAt != null,
                 })
                 .AsNoTracking()
                 .FirstOrDefaultAsync() ?? throw new KeyNotFoundException("الطلب غير موجود");

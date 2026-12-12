@@ -250,6 +250,7 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.Status).HasConversion<int>();
                 e.Property(x => x.QualityPhase).HasConversion<int>();   // بلا HasDefaultValue (تعداد) — يُضبط عند الإنشاء
                 e.Property(x => x.QualityReturnReason).HasMaxLength(1000);
+                e.Property(x => x.QualityBranchHeadReturnReason).HasMaxLength(1000);
                 e.Property(x => x.RowVersion).IsRowVersion();
 
                 // مشروع واحد لكل طلب (فهرس فريد)، وأمر البدء اختياري (مسار المركزية) وفريد حين يوجد
@@ -419,6 +420,7 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.DiwanTransaction).WithMany().HasForeignKey(x => x.DiwanTransactionId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.ScheduleProject).WithMany().HasForeignKey(x => x.ScheduleProjectId).OnDelete(DeleteBehavior.NoAction);
+                e.HasOne(x => x.QualityProject).WithMany().HasForeignKey(x => x.QualityProjectId).OnDelete(DeleteBehavior.NoAction);
                 e.HasOne(x => x.Signer).WithMany().HasForeignKey(x => x.SignerUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.Signature).WithMany().HasForeignKey(x => x.SignatureId).OnDelete(DeleteBehavior.Restrict);
 
@@ -430,10 +432,11 @@ namespace Infrastructure.Persistence.Data
                 e.HasIndex(x => new { x.ProjectId, x.SignerRole }).IsUnique().HasFilter("[ProjectId] IS NOT NULL");
                 e.HasIndex(x => new { x.DiwanTransactionId, x.SignerRole }).IsUnique().HasFilter("[DiwanTransactionId] IS NOT NULL");
                 e.HasIndex(x => new { x.ScheduleProjectId, x.SignerRole }).IsUnique().HasFilter("[ScheduleProjectId] IS NOT NULL");
+                e.HasIndex(x => new { x.QualityProjectId, x.SignerRole }).IsUnique().HasFilter("[QualityProjectId] IS NOT NULL");
                 e.HasIndex(x => new { x.SignerRole, x.Decision });
 
                 e.ToTable(t => t.HasCheckConstraint("CK_StudyApprovals_OneOwner",
-                    ExactlyOne("AssignmentId", "ResponseId", "StartOrderId", "DesignApprovalId", "ProjectId", "DiwanTransactionId", "ScheduleProjectId")));
+                    ExactlyOne("AssignmentId", "ResponseId", "StartOrderId", "DesignApprovalId", "ProjectId", "DiwanTransactionId", "ScheduleProjectId", "QualityProjectId")));
             });
 
             // ==================== المرفقات (مالك واحد) ====================

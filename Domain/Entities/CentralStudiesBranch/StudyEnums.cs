@@ -104,7 +104,8 @@
         ProjectDepartment = 12,
         ProjectMember = 13,
         DiwanTransaction = 14,
-        ExecutionSchedule = 15   // مخطط التنفيذ الزمني للمشروع (المعرّف = رقم المشروع) — يُعتمد بالتواقيع (2026-12-10)
+        ExecutionSchedule = 15,  // مخطط التنفيذ الزمني للمشروع (المعرّف = رقم المشروع) — يُعتمد بالتواقيع (2026-12-10)
+        QualityApproval = 16     // اعتماد خطوة ضبط الجودة (المعرّف = رقم المشروع): ضبط الجودة ثم رئيس الفرع (2026-12-12)
     }
 
     public enum StudyLogAction

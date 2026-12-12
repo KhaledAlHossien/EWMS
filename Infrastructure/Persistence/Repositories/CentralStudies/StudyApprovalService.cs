@@ -18,6 +18,7 @@ namespace Infrastructure.Persistence.Repositories
             StudyEntityType.Project => _context.StudyApprovals.Where(a => a.ProjectId == ownerId),
             StudyEntityType.DiwanTransaction => _context.StudyApprovals.Where(a => a.DiwanTransactionId == ownerId),
             StudyEntityType.ExecutionSchedule => _context.StudyApprovals.Where(a => a.ScheduleProjectId == ownerId),
+            StudyEntityType.QualityApproval => _context.StudyApprovals.Where(a => a.QualityProjectId == ownerId),
             _ => _context.StudyApprovals.Where(a => false)
         };
 
@@ -33,6 +34,7 @@ namespace Infrastructure.Persistence.Repositories
             .Include(a => a.DesignApproval).ThenInclude(x => x!.Version).ThenInclude(v => v.Drawing).ThenInclude(d => d.Project).ThenInclude(p => p.Branch)
             .Include(a => a.Project).ThenInclude(p => p!.Branch)
             .Include(a => a.ScheduleProject).ThenInclude(p => p!.Branch)
+            .Include(a => a.QualityProject).ThenInclude(p => p!.Branch)
             .Include(a => a.DiwanTransaction).ThenInclude(x => x!.Response).ThenInclude(x => x.Assignment).ThenInclude(x => x.Request).ThenInclude(r => r.Branch)
             .AsSplitQuery();
 

@@ -99,6 +99,8 @@
         public bool ProjectQualityReturned { get; set; }
         /// <summary>اكتملت تواقيع مخطط التنفيذ الزمني (الخطوة 4 بلا اكتمالها = قيد التوقيع)</summary>
         public bool ProjectScheduleApproved { get; set; }
+        /// <summary>اعتمده ضبط الجودة وينتظر توقيع رئيس الفرع (الخطوة 2 — 2026-12-12)</summary>
+        public bool ProjectQualityAwaitingBranchHead { get; set; }
     }
 
     /// <summary>سطر توقيع على مستند</summary>
@@ -508,8 +510,16 @@
         /// <summary>آخر إعادة من ضبط الجودة إلى الأقسام وسببها</summary>
         public DateTime? QualityReturnedAt { get; set; }
         public string? QualityReturnReason { get; set; }
+        /// <summary>
+        /// اعتماد ضبط الجودة (2026-12-12): في الخطوة 2 مع قيمة = بانتظار توقيع رئيس الفرع (مراحل الجودة مقفلة)، وتوقيعه ينقله إلى 3
+        /// </summary>
         public DateTime? QualityApprovedAt { get; set; }
         public string? QualityApprovedByName { get; set; }
+        /// <summary>توقيع رئيس الفرع على اعتماد الجودة (الخطوة 2 ← 3)؛ المشاريع المعتمدة قبل 2026-12-12 بلا قيمة</summary>
+        public DateTime? QualityBranchHeadApprovedAt { get; set; }
+        /// <summary>آخر رفض من رئيس الفرع لاعتماد الجودة وسببه: يعود المشروع إلى ضبط الجودة (الخطوة 2 بلا اعتماد)</summary>
+        public DateTime? QualityBranchHeadReturnedAt { get; set; }
+        public string? QualityBranchHeadReturnReason { get; set; }
         /// <summary>آخر تأكيد لرفع مخطط التنفيذ الزمني (الخطوة 4)</summary>
         public DateTime? ScheduleSubmittedAt { get; set; }
         public string? ScheduleSubmittedByName { get; set; }
@@ -548,6 +558,17 @@
         /// <summary>للموقّع الذي حان دوره في تواقيع المخطط (الخطوة 4): الموافقة أو الرفض بسبب — في التفاصيل فقط</summary>
         public bool CanApproveSchedule { get; set; }
         public bool CanReturnSchedule { get; set; }
+        /// <summary>
+        /// توقيع رئيس الفرع على اعتماد ضبط الجودة (2026-12-12): لمن حان دوره (SignStudyAsBranchHead، فرع المشروع، ولم يوقّع سطر الجودة)
+        /// — الموافقة تنقل المشروع إلى مخطط التنفيذ الزمني، والرفض بسبب يعيده إلى ضبط الجودة. في التفاصيل فقط
+        /// </summary>
+        public bool CanApproveQualityAsBranchHead { get; set; }
+        public bool CanReturnQualityAsBranchHead { get; set; }
+        /// <summary>
+        /// سطرا اعتماد ضبط الجودة (ضبط الجودة ثم رئيس الفرع) من آخر اعتماد — في التفاصيل فقط، لصاحب الرؤية الكاملة ولقسم الجودة
+        /// ولموقّعيها. فارغة قبل أول اعتماد وللمشاريع المعتمدة قبل 2026-12-12
+        /// </summary>
+        public List<StudyApprovalDto> QualityApprovals { get; set; } = [];
         /// <summary>ملفا المخطط (PDF وXML) — في التفاصيل فقط ولمن يراه</summary>
         public List<StudyScheduleFileDto> ScheduleFiles { get; set; } = [];
         /// <summary>

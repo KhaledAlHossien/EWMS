@@ -14,6 +14,8 @@ using Application.Features.CentralStudies.Archives;
 using Application.Features.CentralStudies.Archives.Commands.Confirm;
 using Application.Features.CentralStudies.Projects;
 using Application.Features.CentralStudies.Projects.Commands.ApproveQuality;
+using Application.Features.CentralStudies.Projects.Commands.ApproveQualityAsBranchHead;
+using Application.Features.CentralStudies.Projects.Commands.ReturnQualityAsBranchHead;
 using Application.Features.CentralStudies.Projects.Commands.ReferToQuality;
 using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Schedules;
@@ -49,6 +51,7 @@ public sealed class StudyProjectPlanTests : IDisposable
     private const int QualityHead = 26;
     private const int Planner = 27;
     private const int Archivist = 29;
+    private const int BranchHead = 33;
     private const int QualityDepartment = 32;
     private const int Coordination = 18;
     private const int Management = 30;
@@ -77,17 +80,18 @@ public sealed class StudyProjectPlanTests : IDisposable
             new Department { Id = Architecture, BranchId = 5, Name = "المعماري" },
             new Department { Id = QualityDepartment, BranchId = 5, Name = "ضبط الجودة" });
         var names = StagePermissions.Prepend("SignStudyAsCoordination").Append("SignStudyAsQualityControl").Append(StudyPermissions.UploadSchedule)
-            .Append(StudyPermissions.ArchiveDrawings).Append(StudyPermissions.UpdateTaskProgress).Append("DeleteStudyTask").ToArray();
+            .Append(StudyPermissions.ArchiveDrawings).Append(StudyPermissions.UpdateTaskProgress).Append("DeleteStudyTask").Append("SignStudyAsBranchHead").ToArray();
         for (var i = 0; i < names.Length; i++) _db.Permissions.Add(new Permission { Id = i + 1, Name = names[i] });
         AddUser(CoordinationHead, Coordination, "رئيس التنسيق",
             names.Where(n => n is not "SignStudyAsQualityControl" and not StudyPermissions.UploadSchedule and not StudyPermissions.ArchiveDrawings
-                and not StudyPermissions.UpdateTaskProgress and not "DeleteStudyTask"));
+                and not StudyPermissions.UpdateTaskProgress and not "DeleteStudyTask" and not "SignStudyAsBranchHead"));
         AddUser(Archivist, Management, "مكتب الطباعة والأرشفة", [StudyPermissions.ArchiveDrawings]);
         AddUser(Planner, Management, "التخطيط", ["ViewStudyProjects", StudyPermissions.UploadSchedule]);
         AddUser(QualityHead, QualityDepartment, "رئيس ضبط الجودة", StagePermissions.Append("SignStudyAsQualityControl")
             .Append(StudyPermissions.UpdateTaskProgress).Append("DeleteStudyTask"));
         AddUser(ProjectManagement, Management, "مدير التخطيط", StagePermissions);
         AddUser(Admin, null, "المدير", [], "SuperAdmin");
+        AddUser(BranchHead, Management, "رئيس الفرع", ["ViewStudyProjects", "SignStudyAsBranchHead"]);
 
         _db.StudyBranches.AddRange(
             new StudyBranch { Id = 1, BranchId = 5, Code = 0, Name = "المركزية", Track = StudyTrack.Full, IsActive = true },
@@ -293,9 +297,20 @@ public sealed class StudyProjectPlanTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => Approve(QualityHead, CentralProject));   // التقرير إلزامي
         await UploadReport(QualityHead, ReportTask(CentralProject).Id);
         await Close(QualityHead, ReportStage(CentralProject).Id);
-        var approved = await Approve(QualityHead, CentralProject);
+        var pending = await Approve(QualityHead, CentralProject);
+        // اعتماد الجودة ينتظر توقيع رئيس الفرع (2026-12-12): الخطوة 2، ومراحله مقفلة، ولا قرار ثانٍ للجودة
+        Assert.Equal((int)StudyQualityPhase.QualityControl, pending.QualityPhase);
+        Assert.Equal("اعتمده ضبط الجودة — بانتظار توقيع رئيس الفرع", pending.QualityPhaseName);
+        Assert.False(pending.CanAddStage || pending.CanApproveQuality || pending.CanReturnFromQuality);
+        Assert.False(pending.CanApproveQualityAsBranchHead);
+        Assert.False(_db.Notifications.Any(n => n.UserId == Planner));
+        Assert.True(_db.Notifications.Any(n => n.UserId == BranchHead && n.Type == Domain.Enums.NotificationType.StudyApprovalRequested));
+        Assert.True((await Detail(BranchHead, CentralProject)).CanApproveQualityAsBranchHead);
+        var approved = await BranchHeadApprove(BranchHead, CentralProject);
         Assert.Equal((int)StudyQualityPhase.QualityApproved, approved.QualityPhase);
         Assert.Equal("رئيس ضبط الجودة", approved.QualityApprovedByName);
+        Assert.NotNull(approved.QualityBranchHeadApprovedAt);
+        Assert.Equal(2, approved.QualityApprovals.Count(a => a.Decision == (int)StudyDecision.Approved));
         Assert.False(approved.CanAddStage);
         await Assert.ThrowsAsync<InvalidOperationException>(() => Create(QualityHead, CentralProject, "بعد الاعتماد"));
         Assert.True(_db.Notifications.Any(n => n.UserId == Planner));   // يُنتظر منه مخطط التنفيذ الزمني
@@ -386,7 +401,7 @@ public sealed class StudyProjectPlanTests : IDisposable
         var detail = await Detail(QualityHead, CentralProject);
         Assert.Equal(2, detail.QualityReports.Count);
         Assert.Single(detail.QualityReports, r => r.IsCurrent);
-        Assert.Equal((int)StudyQualityPhase.QualityApproved, (await Approve(QualityHead, CentralProject)).QualityPhase);
+        Assert.Equal((int)StudyQualityPhase.QualityApproved, (await ApproveFully(CentralProject)).QualityPhase);
     }
 
     [Fact]
@@ -417,7 +432,44 @@ public sealed class StudyProjectPlanTests : IDisposable
         Assert.Empty(_db.StudyQualityReports);
         await UploadReport(QualityHead, task.Id);
         await Close(QualityHead, ReportStage(CentralProject).Id);
-        Assert.Equal((int)StudyQualityPhase.QualityApproved, (await Approve(QualityHead, CentralProject)).QualityPhase);
+        Assert.Equal((int)StudyQualityPhase.QualityApproved, (await ApproveFully(CentralProject)).QualityPhase);
+    }
+
+    [Fact]
+    public async Task The_branch_head_signs_the_quality_approval_or_returns_it_to_quality()
+    {
+        var work = await Create(ProjectManagement, CentralProject, "المخططات المعمارية", Architecture);
+        await Close(ProjectManagement, work.Id);
+        await Refer(ProjectManagement, CentralProject);
+        await UploadReport(QualityHead, ReportTask(CentralProject).Id);
+        await Close(QualityHead, ReportStage(CentralProject).Id);
+        await Approve(QualityHead, CentralProject);
+
+        // قبل توقيع رئيس الفرع: لا إدارة للمراحل ولا استبدال للتقرير ولا قرار ثانٍ للجودة
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Create(QualityHead, CentralProject, "مرحلة متأخرة"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Approve(QualityHead, CentralProject));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Return(QualityHead, CentralProject, "سبب"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => UploadReport(QualityHead, ReportTask(CentralProject).Id));
+        // من لا يملك صفة رئيس الفرع لا يوقّع
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => BranchHeadApprove(QualityHead, CentralProject));
+
+        // رفض رئيس الفرع: يعود إلى الجودة (الخطوة 2 بلا اعتماد) بسببه، فتُدار مراحلها من جديد
+        var returned = await BranchHeadReturn(BranchHead, CentralProject, "تقرير الجودة لا يغطي الإنشائي");
+        Assert.Equal((int)StudyQualityPhase.QualityControl, returned.QualityPhase);
+        Assert.Null(returned.QualityApprovedAt);
+        Assert.Equal("تقرير الجودة لا يغطي الإنشائي", returned.QualityBranchHeadReturnReason);
+        Assert.True(_db.Notifications.Any(n => n.UserId == QualityHead && n.Message.Contains("تقرير الجودة لا يغطي الإنشائي")));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => BranchHeadApprove(BranchHead, CentralProject));
+        var extra = await Create(QualityHead, CentralProject, "تدقيق الإنشائي");
+        Assert.True(extra.IsQualityControl);
+        await Close(QualityHead, extra.Id);
+        Assert.True((await Detail(QualityHead, CentralProject)).CanApproveQuality);
+
+        // اعتماد ثانٍ = جولة سطور جديدة، ثم توقيع رئيس الفرع ينقله إلى مخطط التنفيذ الزمني
+        await Approve(QualityHead, CentralProject);
+        Assert.Equal(2, _db.StudyApprovals.Count(a => a.QualityProjectId == CentralProject));
+        Assert.Equal((int)StudyQualityPhase.QualityApproved, (await BranchHeadApprove(BranchHead, CentralProject)).QualityPhase);
+        Assert.True(_db.StudyActivityLogs.Any(l => l.Title.Contains("بتوقيع رئيس الفرع")));
     }
 
     [Fact]
@@ -494,8 +546,29 @@ public sealed class StudyProjectPlanTests : IDisposable
     {
         var kit = Kit(user);
         return await new ApproveStudyProjectQualityCommandHandler(new StudyProjectService(_db), new UserSignatureService(_db), kit, ProjectSupport(kit),
-                new StudyScheduleSupport(new StudyApprovalService(_db), new StudyProjectService(_db), kit, ProjectSupport(kit)), Reports(kit))
+                TestDecider.Quality(_db, kit), Reports(kit))
             .Handle(new ApproveStudyProjectQualityCommand(projectId), default);
+    }
+
+    private async Task<StudyProjectDto> BranchHeadApprove(int user, int projectId)
+    {
+        var kit = Kit(user);
+        return await new ApproveStudyProjectQualityAsBranchHeadCommandHandler(TestDecider.Of(_db, kit), kit, ProjectSupport(kit), TestDecider.Quality(_db, kit))
+            .Handle(new ApproveStudyProjectQualityAsBranchHeadCommand(projectId), default);
+    }
+
+    private async Task<StudyProjectDto> BranchHeadReturn(int user, int projectId, string reason)
+    {
+        var kit = Kit(user);
+        return await new ReturnStudyProjectQualityAsBranchHeadCommandHandler(TestDecider.Of(_db, kit), kit, ProjectSupport(kit), TestDecider.Quality(_db, kit))
+            .Handle(new ReturnStudyProjectQualityAsBranchHeadCommand(projectId, reason), default);
+    }
+
+    /// <summary>اعتماد الجودة ثم توقيع رئيس الفرع (2026-12-12)</summary>
+    private async Task<StudyProjectDto> ApproveFully(int projectId)
+    {
+        await Approve(QualityHead, projectId);
+        return await BranchHeadApprove(BranchHead, projectId);
     }
 
     private async Task<StudyProjectDto> Return(int user, int projectId, string reason)

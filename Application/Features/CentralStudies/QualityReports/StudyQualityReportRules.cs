@@ -1,4 +1,4 @@
-using Domain.Entities.CentralStudiesBranch;
+﻿using Domain.Entities.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.QualityReports
 {
@@ -114,6 +114,8 @@ namespace Application.Features.CentralStudies.QualityReports
             if (project.Status != StudyProjectStatus.Running) return "يُرفع تقرير ضبط الجودة لمشروع جارٍ فقط";
             if (project.QualityPhase != StudyQualityPhase.QualityControl || project.QualityReferredAt == null)
                 return "يُرفع تقرير ضبط الجودة والمشروع عند ضبط الجودة";
+            if (StudyRules.AwaitingBranchHeadQuality(project))
+                return "اعتمد ضبط الجودة المشروع وهو بانتظار توقيع رئيس الفرع — لا يُستبدل التقرير حتى يوقّع أو يعيده";
             if (stage.Status == StudyStageStatus.Closed) return "مرحلة «تقرير ضبط الجودة» مغلقة — أعد فتحها لاستبدال التقرير";
             return null;
         }

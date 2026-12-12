@@ -45,6 +45,14 @@ namespace Application.Features.CentralStudies.Approvals.Queries.GetByOwner
                     && !approvals.Any(a => a.CanDecide || a.SignerUserId == viewer.Id))
                     throw new UnauthorizedAccessException("لا تملك صلاحية عرض تواقيع مخطط التنفيذ الزمني لهذا المشروع");
             }
+            // اعتماد ضبط الجودة: لصاحب الرؤية الكاملة ولقسم الجودة ولموقّعيه
+            if (type == StudyEntityType.QualityApproval)
+            {
+                var project = await _projects.GetByIdAsync(owner.Id) ?? throw new KeyNotFoundException("المشروع غير موجود");
+                if (!ProjectScope.For(viewer, project).IsFull && !(await _kit.PlanAccessAsync(viewer, project)).Quality
+                    && !approvals.Any(a => a.CanDecide || a.SignerUserId == viewer.Id))
+                    throw new UnauthorizedAccessException("لا تملك صلاحية عرض تواقيع اعتماد ضبط الجودة لهذا المشروع");
+            }
             return approvals;
         }
     }

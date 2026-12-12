@@ -111,6 +111,8 @@ namespace Infrastructure.Reports
             public StudyQualityPhase? ProjectPhase { get; init; }
             /// <summary>اكتملت تواقيع مخطط التنفيذ الزمني (الخطوة 4)</summary>
             public bool ScheduleApproved { get; init; }
+            /// <summary>اعتمده ضبط الجودة (في الخطوة 2 = بانتظار توقيع رئيس الفرع، 2026-12-12)</summary>
+            public bool QualityApproved { get; init; }
 
             public ChainStep Step =>
                 RequestStatus == StudyDocumentStatus.Cancelled || ProjectStatus == StudyProjectStatus.Cancelled ? ChainStep.Cancelled
@@ -132,7 +134,7 @@ namespace Infrastructure.Reports
                 ChainStep.Cancelled => RequestStatus == StudyDocumentStatus.Cancelled ? "الطلب ملغى" : "المشروع ملغى",
                 ChainStep.Completed => "مشروع مكتمل (سُلِّم)",
                 ChainStep.Project => ProjectStatus == StudyProjectStatus.Suspended ? "المشروع — متوقف"
-                    : "المشروع — " + StudyRules.Name(ProjectPhase ?? StudyQualityPhase.Execution, ScheduleApproved),
+                    : "المشروع — " + StudyRules.Name(ProjectPhase ?? StudyQualityPhase.Execution, ScheduleApproved, QualityApproved),
                 ChainStep.StartOrder => "أمر البدء — " + StudyRules.Name(StartOrderStatus!.Value),
                 ChainStep.Diwan => "الديوان — " + StudyRules.Name(DiwanStage!.Value),
                 ChainStep.Response => Recommendation == StudyRecommendation.NotAvailable && ResponseStatus == StudyDocumentStatus.Approved
@@ -178,7 +180,7 @@ namespace Infrastructure.Reports
                 },
                 ChainStep.Project => ProjectStatus == StudyProjectStatus.Suspended ? "إعادة تفعيل المشروع" : ProjectPhase switch
                 {
-                    StudyQualityPhase.QualityControl => "ضبط الجودة",
+                    StudyQualityPhase.QualityControl => QualityApproved ? "رئيس الفرع: توقيع اعتماد ضبط الجودة" : "ضبط الجودة",
                     StudyQualityPhase.QualityApproved => "التخطيط: رفع مخطط التنفيذ الزمني",
                     StudyQualityPhase.ScheduleUploaded => ScheduleApproved ? "مكتب الطباعة والأرشفة" : "تواقيع مخطط التنفيذ الزمني",
                     StudyQualityPhase.Archived => "تأكيد التسليم (الديوان أو التنسيق والارتباط)",
@@ -202,13 +204,14 @@ namespace Infrastructure.Reports
                 ? r.Assignment.Response.StartOrder.Status : null,
             ProjectStatus = r.Project != null ? r.Project.Status : null,
             ProjectPhase = r.Project != null ? r.Project.QualityPhase : null,
-            ScheduleApproved = r.Project != null && r.Project.ScheduleApprovedAt != null
+            ScheduleApproved = r.Project != null && r.Project.ScheduleApprovedAt != null,
+            QualityApproved = r.Project != null && r.Project.QualityApprovedAt != null
         });
 
         // ════════════════════ سطور التواقيع ════════════════════
 
         /// <summary>مالك سطر التوقيع (المستند الموقَّع)</summary>
-        public enum SignOwner { Assignment = 1, Response = 2, Diwan = 3, StartOrder = 4, DesignApproval = 5, Project = 6, Schedule = 7 }
+        public enum SignOwner { Assignment = 1, Response = 2, Diwan = 3, StartOrder = 4, DesignApproval = 5, Project = 6, Schedule = 7, Quality = 8 }
 
         public static string Name(SignOwner owner) => owner switch
         {
@@ -218,6 +221,7 @@ namespace Infrastructure.Reports
             SignOwner.StartOrder => "أمر البدء (PIO)",
             SignOwner.DesignApproval => "اعتماد المخططات (CDA)",
             SignOwner.Schedule => "مخطط التنفيذ الزمني",
+            SignOwner.Quality => "اعتماد ضبط الجودة",
             _ => "تسليم المشروع"
         };
 
@@ -229,6 +233,7 @@ namespace Infrastructure.Reports
             SignOwner.StartOrder => StudyEntityType.StartOrder,
             SignOwner.DesignApproval => StudyEntityType.DesignApproval,
             SignOwner.Schedule => StudyEntityType.ExecutionSchedule,
+            SignOwner.Quality => StudyEntityType.QualityApproval,
             _ => StudyEntityType.Project
         };
 
@@ -260,14 +265,17 @@ namespace Infrastructure.Reports
                         : a.StartOrderId != null ? SignOwner.StartOrder
                         : a.DesignApprovalId != null ? SignOwner.DesignApproval
                         : a.ScheduleProjectId != null ? SignOwner.Schedule
+                        : a.QualityProjectId != null ? SignOwner.Quality
                         : SignOwner.Project,
-                    OwnerId = a.AssignmentId ?? a.ResponseId ?? a.DiwanTransactionId ?? a.StartOrderId ?? a.DesignApprovalId ?? a.ScheduleProjectId ?? a.ProjectId ?? 0,
+                    OwnerId = a.AssignmentId ?? a.ResponseId ?? a.DiwanTransactionId ?? a.StartOrderId ?? a.DesignApprovalId ?? a.ScheduleProjectId
+                              ?? a.QualityProjectId ?? a.ProjectId ?? 0,
                     RequestId = a.AssignmentId != null ? a.Assignment!.RequestId
                         : a.ResponseId != null ? a.Response!.Assignment.RequestId
                         : a.DiwanTransactionId != null ? a.DiwanTransaction!.Response.Assignment.RequestId
                         : a.StartOrderId != null ? a.StartOrder!.Response.Assignment.RequestId
                         : a.DesignApprovalId != null ? a.DesignApproval!.Version.Drawing.Project.RequestId
                         : a.ScheduleProjectId != null ? a.ScheduleProject!.RequestId
+                        : a.QualityProjectId != null ? a.QualityProject!.RequestId
                         : a.Project!.RequestId,
                     Role = a.SignerRole,
                     SortOrder = a.SortOrder,
@@ -280,9 +288,12 @@ namespace Infrastructure.Reports
                         : a.DesignApprovalId != null ? a.DesignApproval!.Decision == StudyDecision.Pending
                         : a.ScheduleProjectId != null ? a.ScheduleProject!.Status == StudyProjectStatus.Running
                             && a.ScheduleProject.QualityPhase == StudyQualityPhase.ScheduleUploaded && a.ScheduleProject.ScheduleApprovedAt == null
+                        : a.QualityProjectId != null ? a.QualityProject!.Status == StudyProjectStatus.Running
+                            && a.QualityProject.QualityPhase == StudyQualityPhase.QualityControl && a.QualityProject.QualityApprovedAt != null
                         : a.Project!.Status == StudyProjectStatus.Running && a.Project.QualityPhase == StudyQualityPhase.Archived,
                     SentAt = a.ProjectId != null ? a.Project!.ArchivedAt
-                        : a.ScheduleProjectId != null ? a.ScheduleProject!.ScheduleSubmittedAt : null
+                        : a.ScheduleProjectId != null ? a.ScheduleProject!.ScheduleSubmittedAt
+                        : a.QualityProjectId != null ? a.QualityProject!.QualityReferredAt : null
                 })
                 .Where(s => ids.Contains(s.RequestId));
         }
