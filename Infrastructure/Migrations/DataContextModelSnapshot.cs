@@ -1868,6 +1868,14 @@ namespace Infrastructure.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ExternalManagerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ExternalManagerParty")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime?>("HandedOverAt")
                         .HasColumnType("datetime2");
 
@@ -2273,6 +2281,14 @@ namespace Infrastructure.Migrations
 
                     b.Property<int?>("DiwanTransactionId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ExternalManagerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ExternalManagerParty")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("date");

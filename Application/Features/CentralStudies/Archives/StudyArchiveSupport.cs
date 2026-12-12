@@ -50,6 +50,8 @@ namespace Application.Features.CentralStudies.Archives
                 TrackName = StudyRules.Name(track),
                 StudyBranchName = project.Request?.StudyBranch?.Name ?? string.Empty,
                 ManagerName = project.Manager?.FullName ?? string.Empty,
+                ExternalManagerName = project.ExternalManagerName,
+                ExternalManagerParty = project.ExternalManagerParty,
                 ScheduleSubmittedAt = project.ScheduleSubmittedAt,
                 ScheduleSubmittedByName = project.ScheduleSubmittedBy?.FullName,
                 ScheduleApprovedAt = project.ScheduleApprovedAt,

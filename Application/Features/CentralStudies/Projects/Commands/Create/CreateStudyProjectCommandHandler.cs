@@ -57,6 +57,9 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
                 BranchId = studyRequest.BranchId,
                 SiteId = studyRequest.SiteId,   // يُنسخ من الطلب (للخريطة)
                 ManagerUserId = order.ProjectManagerUserId,
+                // المدير الخارجي يُنسخ من أمر البدء (ما يُرسل عند الإنشاء يُهمل) ثم يستقل عنه
+                ExternalManagerName = order.ExternalManagerName,
+                ExternalManagerParty = order.ExternalManagerParty,
                 CreatedByUserId = viewer.Id,
                 Code = code,
                 Name = request.Dto.Name.Trim(),
