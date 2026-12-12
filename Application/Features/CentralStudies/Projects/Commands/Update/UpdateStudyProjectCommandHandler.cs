@@ -34,6 +34,11 @@ namespace Application.Features.CentralStudies.Projects.Commands.Update
                     StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(managerId), entity.BranchId, "مدير المشروع");
                 entity.ManagerUserId = managerId;
             }
+            // المدير الخارجي يُستبدل دائماً بما يُرسل (الفراغ يمسحه)، ولا يمسّ أمر البدء
+            var (oldName, oldParty) = (entity.ExternalManagerName, entity.ExternalManagerParty);
+            (entity.ExternalManagerName, entity.ExternalManagerParty) =
+                StudyRules.ExternalManager(request.Dto.ExternalManagerName, request.Dto.ExternalManagerParty);
+            var externalChange = StudyRules.ExternalManagerChange(oldName, oldParty, entity.ExternalManagerName, entity.ExternalManagerParty);
             entity.Name = request.Dto.Name.Trim();
             entity.PlannedStartDate = request.Dto.PlannedStartDate.Date;
             entity.PlannedEndDate = request.Dto.PlannedEndDate.Date;
@@ -42,7 +47,8 @@ namespace Application.Features.CentralStudies.Projects.Commands.Update
             entity.UpdatedAt = DateTime.Now;
             await _service.UpdateAsync(entity, request.Dto.RowVersion);
             await _kit.LogAsync(entity.RequestId, StudyEntityType.Project, entity.Id, StudyLogAction.Edited,
-                $"عدّل المشروع {entity.Code}", $"الحالة: {StudyRules.Name(entity.Status)}");
+                $"عدّل المشروع {entity.Code}",
+                $"الحالة: {StudyRules.Name(entity.Status)}" + (externalChange == null ? string.Empty : "\n" + externalChange));
             return await _support.DetailAsync(entity.Id, viewer);
         }
     }

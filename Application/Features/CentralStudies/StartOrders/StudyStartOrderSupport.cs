@@ -94,6 +94,7 @@ namespace Application.Features.CentralStudies.StartOrders
         {
             e.CompetentDepartmentId = dto.CompetentDepartmentId;
             e.ProjectManagerUserId = dto.ProjectManagerUserId;
+            (e.ExternalManagerName, e.ExternalManagerParty) = StudyRules.ExternalManager(dto.ExternalManagerName, dto.ExternalManagerParty);
             e.OrderDate = dto.OrderDate.Date;
             e.StudyStartDate = dto.StudyStartDate.Date;
             e.StudyDeadline = dto.StudyDeadline.Date;

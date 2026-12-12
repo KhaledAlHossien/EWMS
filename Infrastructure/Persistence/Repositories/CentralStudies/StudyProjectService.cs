@@ -129,6 +129,8 @@ namespace Infrastructure.Persistence.Repositories
                     SiteId = p.SiteId,
                     ManagerUserId = p.ManagerUserId,
                     ManagerName = p.Manager.FullName,
+                    ExternalManagerName = p.ExternalManagerName,
+                    ExternalManagerParty = p.ExternalManagerParty,
                     PlannedStartDate = p.PlannedStartDate,
                     PlannedEndDate = p.PlannedEndDate,
                     ActualStartDate = p.ActualStartDate,

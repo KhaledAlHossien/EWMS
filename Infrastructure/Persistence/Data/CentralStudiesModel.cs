@@ -206,6 +206,8 @@ namespace Infrastructure.Persistence.Data
             builder.Entity<StudyStartOrder>(e =>
             {
                 e.Property(x => x.OrderNumber).HasMaxLength(30).IsRequired();
+                e.Property(x => x.ExternalManagerName).HasMaxLength(200);
+                e.Property(x => x.ExternalManagerParty).HasMaxLength(200);
                 e.Property(x => x.OrderDate).HasColumnType("date");
                 e.Property(x => x.StudyStartDate).HasColumnType("date");
                 e.Property(x => x.StudyDeadline).HasColumnType("date");
@@ -243,6 +245,8 @@ namespace Infrastructure.Persistence.Data
             {
                 e.Property(x => x.Code).HasMaxLength(100).IsRequired();
                 e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+                e.Property(x => x.ExternalManagerName).HasMaxLength(200);
+                e.Property(x => x.ExternalManagerParty).HasMaxLength(200);
                 e.Property(x => x.PlannedStartDate).HasColumnType("date");
                 e.Property(x => x.PlannedEndDate).HasColumnType("date");
                 e.Property(x => x.ActualStartDate).HasColumnType("date");

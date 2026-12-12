@@ -400,6 +400,9 @@
         public string CompetentDepartmentName { get; set; } = string.Empty;
         public int ProjectManagerUserId { get; set; }
         public string ProjectManagerName { get; set; } = string.Empty;
+        /// <summary>مدير المشروع من الجهة الخارجية — للعرض والطباعة فقط</summary>
+        public string? ExternalManagerName { get; set; }
+        public string? ExternalManagerParty { get; set; }
         public string OrderNumber { get; set; } = string.Empty;
         public DateTime OrderDate { get; set; }
         public DateTime StudyStartDate { get; set; }
@@ -493,6 +496,9 @@
         public int? SiteId { get; set; }
         public int ManagerUserId { get; set; }
         public string ManagerName { get; set; } = string.Empty;
+        /// <summary>مدير المشروع من الجهة الخارجية — للعرض والطباعة فقط</summary>
+        public string? ExternalManagerName { get; set; }
+        public string? ExternalManagerParty { get; set; }
         public DateTime PlannedStartDate { get; set; }
         public DateTime PlannedEndDate { get; set; }
         public DateTime? ActualStartDate { get; set; }
@@ -771,6 +777,9 @@
         public string TrackName { get; set; } = string.Empty;
         public string StudyBranchName { get; set; } = string.Empty;
         public string ManagerName { get; set; } = string.Empty;
+        /// <summary>مدير المشروع من الجهة الخارجية — للعرض والطباعة فقط</summary>
+        public string? ExternalManagerName { get; set; }
+        public string? ExternalManagerParty { get; set; }
         public DateTime? ScheduleSubmittedAt { get; set; }
         public string? ScheduleSubmittedByName { get; set; }
         public DateTime? ScheduleApprovedAt { get; set; }

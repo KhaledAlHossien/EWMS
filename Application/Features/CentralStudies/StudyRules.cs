@@ -66,6 +66,26 @@ namespace Application.Features.CentralStudies
         public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         /// <summary>
+        /// مدير المشروع من الجهة الخارجية (اسم + جهة، 2026-12-12): للعرض والطباعة فقط، لا يُقارن بالمستخدمين ولا يمنح شيئاً.
+        /// القيمتان تُقصّان، والجهة بلا اسم تُهمل (null).
+        /// </summary>
+        public const int ExternalManagerMaxLength = 200;
+
+        public static (string? Name, string? Party) ExternalManager(string? name, string? party)
+        {
+            var cleanName = Clean(name);
+            return (cleanName, cleanName == null ? null : Clean(party));
+        }
+
+        /// <summary>سطر سجل النشاط إن تغيّر المدير الخارجي، وإلا null</summary>
+        public static string? ExternalManagerChange(string? oldName, string? oldParty, string? newName, string? newParty)
+        {
+            if (oldName == newName && oldParty == newParty) return null;
+            if (newName == null) return "أُزيل مدير المشروع الخارجي";
+            return newParty == null ? $"مدير المشروع الخارجي: {newName}" : $"مدير المشروع الخارجي: {newName} ({newParty})";
+        }
+
+        /// <summary>
         /// رقم كتاب أو طلب يُكتب يدوياً (رقم الطلب من الديوان المركزي، رقم الصادر، رقم الرد المركزي — لا رقم المتابع، فهو يقبل الرموز):
         /// أحرف (عربية أو لاتينية) وأرقام، ويُسمح بالمسافة والشرطة - والخط المائل / فاصلاً، مع حرف أو رقم واحد على الأقل
         /// (طلب المستخدم 2026-11-29). فارغ = صالح (الإلزام قاعدة منفصلة).
