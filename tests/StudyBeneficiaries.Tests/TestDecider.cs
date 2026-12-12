@@ -15,6 +15,11 @@ internal static class TestDecider
         new(new StudyApprovalService(db), new StudyProjectService(db), kit,
             new StudyProjectSupport(new StudyProjectService(db), new StudyStageService(db), kit, new StudyQualityReportSupport(new StudyProjectService(db), kit)));
 
+    public static StudyQualityApprovalSupport Quality(DataContext db, StudyKit kit) =>
+        new(new StudyApprovalService(db), new StudyProjectService(db), new UserSignatureService(db), kit,
+            new StudyProjectSupport(new StudyProjectService(db), new StudyStageService(db), kit, new StudyQualityReportSupport(new StudyProjectService(db), kit)),
+            Schedule(db, kit));
+
     public static StudyApprovalDecider Of(DataContext db, StudyKit kit) =>
-        new(new StudyApprovalService(db), new UserSignatureService(db), new StudyResponseService(db), kit, Schedule(db, kit));
+        new(new StudyApprovalService(db), new UserSignatureService(db), new StudyResponseService(db), kit, Schedule(db, kit), Quality(db, kit));
 }

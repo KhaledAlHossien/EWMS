@@ -100,14 +100,16 @@ namespace Application.Features.CentralStudies.Projects
             var qualityStages = dto.Stages.Where(s => s.IsQualityControl).ToList();
             dto.CanReferToQuality = running && phase == StudyQualityPhase.Execution && access.Work && viewer.Has(StudyPermissions.EditProject)
                 && workStages.Count > 0 && dto.Stages.Where(s => !s.IsQualityControl).All(s => s.Status == (int)StudyStageStatus.Closed);
-            var qualityDecider = running && phase == StudyQualityPhase.QualityControl && access.Quality
+            // بعد اعتمادها وقبل توقيع رئيس الفرع لا قرار للجودة (2026-12-12): يقرّر رئيس الفرع (أعلامه في التفاصيل)
+            var qualityDecider = running && phase == StudyQualityPhase.QualityControl && dto.QualityApprovedAt == null && access.Quality
                 && viewer.Has(StudyPermissions.SignAsQualityControl);
             dto.CanReturnFromQuality = qualityDecider;
             // المرحلة الإلزامية مغلقة = تقريرها مرفوع (مهمتها تكتمل بالرفع، وإغلاقها يتحقق منه)
             dto.CanApproveQuality = qualityDecider && qualityStages.Any(s => s.IsQualityReport)
                 && qualityStages.All(s => s.Status == (int)StudyStageStatus.Closed);
 
-            // مراحل الخطوة الحالية: العمل بقاعدة المسار، والجودة لقسمها، وبعد اعتماد الجودة لا شيء
+            // مراحل الخطوة الحالية: العمل بقاعدة المسار، والجودة لقسمها، وبعد اعتماد الجودة لا شيء (ولا وهو بانتظار رئيس الفرع)
+            phase = StudyRules.StagePhase(phase, dto.QualityApprovedAt);
             var plan = StudyRules.NewStageIsQuality(phase) is bool current && open && inScope
                 && StudyRules.CanManageStage(access, phase, current);
             dto.CanAddStage = plan && viewer.Has("CreateStudyStage");
@@ -134,6 +136,8 @@ namespace Application.Features.CentralStudies.Projects
                 throw new InvalidOperationException("المشروع غير جارٍ");
             if (project.QualityPhase != StudyQualityPhase.QualityControl)
                 throw new InvalidOperationException("المشروع ليس عند ضبط الجودة");
+            if (StudyRules.AwaitingBranchHeadQuality(project))
+                throw new InvalidOperationException("اعتمد ضبط الجودة المشروع وهو بانتظار توقيع رئيس الفرع — يعود إلى الجودة إن أعاده");
             if (!(await _kit.PlanAccessAsync(viewer, project)).Quality)
                 throw new UnauthorizedAccessException("يقرّر خطوة الجودة قسم ضبط الجودة وحده");
             return project;
@@ -212,6 +216,12 @@ namespace Application.Features.CentralStudies.Projects
             if (handoverPending) scheduleApprovals.ForEach(a => a.CanDecide = false);
             dto.CanApproveSchedule = dto.CanReturnSchedule = scheduleApprovals.Any(a => a.CanDecide);
             if (dto.CanViewSchedule || dto.CanApproveSchedule) dto.ScheduleApprovals = scheduleApprovals;
+            // اعتماد ضبط الجودة (ضبط الجودة ثم رئيس الفرع، 2026-12-12): القرار لمن حان دوره، والسطور لصاحب الرؤية الكاملة ولقسم الجودة ولموقّعيها
+            var qualityApprovals = await _kit.ApprovalsAsync(ApprovalOwner.OfQuality(entity));
+            dto.CanApproveQualityAsBranchHead = dto.CanReturnQualityAsBranchHead = qualityApprovals.Any(a => a.CanDecide);
+            if (scope.IsFull || dto.CanApproveQualityAsBranchHead || qualityApprovals.Any(a => a.SignerUserId == viewer.Id)
+                || (await _kit.PlanAccessAsync(viewer, entity)).Quality)
+                dto.QualityApprovals = qualityApprovals;
             // تواقيع التسليم لمن وقّع سطراً منها أو يملك صلاحية توقيع سطر منها (أو الرؤية الكاملة)
             if (!scope.CanSeeApprovals(viewer, dto.Approvals)) dto.Approvals = [];
             return dto;

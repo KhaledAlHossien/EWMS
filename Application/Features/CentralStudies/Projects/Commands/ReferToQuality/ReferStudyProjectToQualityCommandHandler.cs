@@ -63,6 +63,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
             // جولة جديدة: اعتماد سابق (قبل رفض تسليم المشروع) لا يبقى
             project.QualityApprovedByUserId = null;
             project.QualityApprovedAt = null;
+            project.QualityBranchHeadApprovedAt = null;
             project.QualitySignatureId = null;
             project.UpdatedAt = now;
             // المرحلة الإلزامية «تقرير ضبط الجودة» ومهمة رفعه (2026-12-10): تُنشأ أول مرة، ويُعاد فتحها في كل إحالة فيُطلب تقرير جديد

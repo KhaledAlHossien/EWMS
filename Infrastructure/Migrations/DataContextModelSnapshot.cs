@@ -1202,6 +1202,9 @@ namespace Infrastructure.Migrations
                     b.Property<int?>("ProjectId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("QualityProjectId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ResponseId")
                         .HasColumnType("int");
 
@@ -1251,6 +1254,10 @@ namespace Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[ProjectId] IS NOT NULL");
 
+                    b.HasIndex("QualityProjectId", "SignerRole")
+                        .IsUnique()
+                        .HasFilter("[QualityProjectId] IS NOT NULL");
+
                     b.HasIndex("ResponseId", "SignerRole")
                         .IsUnique()
                         .HasFilter("[ResponseId] IS NOT NULL");
@@ -1267,7 +1274,7 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("StudyApprovals", t =>
                         {
-                            t.HasCheckConstraint("CK_StudyApprovals_OneOwner", "(CASE WHEN [AssignmentId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ResponseId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [StartOrderId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DesignApprovalId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ProjectId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DiwanTransactionId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ScheduleProjectId] IS NULL THEN 0 ELSE 1 END) = 1");
+                            t.HasCheckConstraint("CK_StudyApprovals_OneOwner", "(CASE WHEN [AssignmentId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ResponseId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [StartOrderId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DesignApprovalId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ProjectId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DiwanTransactionId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ScheduleProjectId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [QualityProjectId] IS NULL THEN 0 ELSE 1 END) = 1");
                         });
                 });
 
@@ -1886,6 +1893,16 @@ namespace Infrastructure.Migrations
 
                     b.Property<int?>("QualityApprovedByUserId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("QualityBranchHeadApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("QualityBranchHeadReturnReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("QualityBranchHeadReturnedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("QualityPhase")
                         .HasColumnType("int");
@@ -4899,6 +4916,11 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyProject", "QualityProject")
+                        .WithMany()
+                        .HasForeignKey("QualityProjectId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Domain.Entities.CentralStudiesBranch.StudyAssignmentResponse", "Response")
                         .WithMany()
                         .HasForeignKey("ResponseId")
@@ -4931,6 +4953,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("DiwanTransaction");
 
                     b.Navigation("Project");
+
+                    b.Navigation("QualityProject");
 
                     b.Navigation("Response");
 

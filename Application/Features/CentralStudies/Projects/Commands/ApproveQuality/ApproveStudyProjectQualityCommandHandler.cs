@@ -6,10 +6,10 @@ using MediatR;
 namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
 {
     /// <summary>
-    /// يعتمدها من يملك SignStudyAsQualityControl وهو من قسم ضبط الجودة، بعد إغلاق كل مراحل الجودة (مرحلة واحدة على الأقل — عمل الجودة إلزامي).
-    /// يُحفظ معها نسخة توقيعه الحالية لحظتها (كتواقيع المستندات)، ثم ينتقل المشروع إلى خطوة مخطط التنفيذ الزمني
-    /// (التخطيط وإدارة المشاريع يرفعه ويؤكده، وإدارة التصميم توافق عليه)، ثم الطباعة والأرشفة ثم تسليم المشروع للتوقيع.
-    /// يُعلَم بالاعتماد: رافعو المخطط، ومديرو خطة العمل ومدير المشروع، وإدارة التصميم.
+    /// يعتمدها من يملك SignStudyAsQualityControl وهو من قسم ضبط الجودة، بعد إغلاق كل مراحل الجودة (مرحلة واحدة على الأقل — عمل الجودة إلزامي)
+    /// وبتقرير الجولة الحالية. يُحفظ معها نسخة توقيعه الحالية لحظتها، ويُوقَّع سطره في «اعتماد ضبط الجودة»، ثم ينتظر المشروع توقيع
+    /// رئيس الفرع وهو في الخطوة 2 (مراحله مقفلة) — قرار المستخدم 2026-12-12. توقيع رئيس الفرع (StudyQualityApprovalSupport) ينقله إلى
+    /// مخطط التنفيذ الزمني ويُشعر من بعده، ورفضه يعيده إلى الجودة.
     /// </summary>
     public class ApproveStudyProjectQualityCommandHandler : IRequestHandler<ApproveStudyProjectQualityCommand, StudyProjectDto>
     {
@@ -17,18 +17,18 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
         private readonly IUserSignatureService _signatures;
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _support;
-        private readonly Schedules.StudyScheduleSupport _schedule;
+        private readonly StudyQualityApprovalSupport _approval;
         private readonly QualityReports.StudyQualityReportSupport _reports;
 
         public ApproveStudyProjectQualityCommandHandler(IStudyProjectService service, IUserSignatureService signatures, StudyKit kit,
-            StudyProjectSupport support, Schedules.StudyScheduleSupport schedule, QualityReports.StudyQualityReportSupport reports)
+            StudyProjectSupport support, StudyQualityApprovalSupport approval, QualityReports.StudyQualityReportSupport reports)
         {
             _reports = reports;
             _service = service;
             _signatures = signatures;
             _kit = kit;
             _support = support;
-            _schedule = schedule;
+            _approval = approval;
         }
 
         public async Task<StudyProjectDto> Handle(ApproveStudyProjectQualityCommand request, CancellationToken ct)
@@ -45,24 +45,20 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
                 throw new InvalidOperationException(QualityReports.StudyQualityReportRules.MissingForApproval);
 
             var now = DateTime.Now;
-            project.QualityPhase = StudyQualityPhase.QualityApproved;
+            // الخطوة تبقى 2 (QualityControl) حتى يوقّع رئيس الفرع
             project.QualityApprovedByUserId = viewer.Id;
             project.QualityApprovedAt = now;
             project.QualitySignatureId = await _signatures.GetCurrentIdAsync(viewer.Id);
+            project.QualityBranchHeadApprovedAt = null;
             project.UpdatedAt = now;
+            await _approval.StartAsync(project, viewer, now);   // يحفظها حفظ المشروع (السياق نفسه)
             await _service.UpdateAsync(project);
 
             await _kit.LogAsync(project.RequestId, StudyEntityType.Project, project.Id, StudyLogAction.Approved,
-                $"اعتمد ضبط الجودة المشروع {project.Code}");
-            await _schedule.NotifyUploadersAsync(project, "مشروع بانتظار مخطط التنفيذ الزمني",
-                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: ارفع مخطط التنفيذ الزمني (ملف PDF، وXML اختياري) ثم أكّده");
+                $"اعتمد ضبط الجودة المشروع {project.Code} — بانتظار توقيع رئيس الفرع");
+            await _approval.NotifyBranchHeadAsync(project);
             await _support.NotifyPlanManagersAsync(project, "اعتمد ضبط الجودة المشروع",
-                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع");
-            // إدارة التصميم تُعلَم كإدارة المشاريع (2026-12-10، طلب المستخدم): حاملو SignStudyAsDesignManagement في فرع المشروع
-            await _kit.NotifyHoldersAsync(StudyPermissions.SignAsDesignManagement, project.BranchId, null,
-                "اعتمد ضبط الجودة المشروع",
-                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع",
-                StudyEntityType.Project, project.Id);
+                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: بانتظار توقيع رئيس الفرع، ثم رفع مخطط التنفيذ الزمني");
             return await _support.DetailAsync(project.Id, viewer);
         }
     }

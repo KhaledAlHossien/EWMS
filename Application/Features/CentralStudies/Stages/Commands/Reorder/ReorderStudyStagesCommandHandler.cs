@@ -24,6 +24,8 @@ namespace Application.Features.CentralStudies.Stages.Commands.Reorder
             var project = await _support.LoadProjectAsync(request.ProjectId, viewer);
             StudyStageSupport.EnsureOpen(project);
             // يرتّب كلٌّ مراحل خطوته: في عمل الأقسام مراحل العمل، وعند ضبط الجودة مراحل الجودة؛ ترتيب الأخرى لا يتغير
+            if (StudyRules.AwaitingBranchHeadQuality(project))
+                throw new InvalidOperationException(StudyRules.AwaitingBranchHeadQualityMessage);
             var quality = StudyRules.NewStageIsQuality(project.QualityPhase)
                 ?? throw new InvalidOperationException("اعتمد ضبط الجودة المشروع — لا تُعدَّل مراحله (رفض تسليم المشروع يعيده إلى الأقسام)");
             await _kit.EnsureCanManageStageAsync(viewer, project, quality);

@@ -64,6 +64,7 @@ namespace Application.Features.CentralStudies.Approvals.Queries.GetPending
                 row.DesignApproval.Version.Drawing.Project.Branch.Name)
             : row.Project != null ? (row.Project.Name, row.Project.Branch.Name)
             : row.ScheduleProject != null ? (row.ScheduleProject.Name, row.ScheduleProject.Branch.Name)
+            : row.QualityProject != null ? (row.QualityProject.Name, row.QualityProject.Branch.Name)
             : row.DiwanTransaction != null ? (row.DiwanTransaction.Response.Assignment.Request.MainBeneficiary,
                 row.DiwanTransaction.Response.Assignment.Request.Branch.Name)
             : (string.Empty, string.Empty);

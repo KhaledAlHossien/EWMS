@@ -16,10 +16,12 @@ namespace Application.Features.CentralStudies.Approvals
         private readonly IStudyResponseService _responses;
         private readonly StudyKit _kit;
         private readonly StudyScheduleSupport _schedule;
+        private readonly Projects.StudyQualityApprovalSupport _quality;
 
         public StudyApprovalDecider(IStudyApprovalService service, IUserSignatureService signatures, IStudyResponseService responses,
-            StudyKit kit, StudyScheduleSupport schedule)
+            StudyKit kit, StudyScheduleSupport schedule, Projects.StudyQualityApprovalSupport quality)
         {
+            _quality = quality;
             _service = service;
             _signatures = signatures;
             _responses = responses;
@@ -71,9 +73,11 @@ namespace Application.Features.CentralStudies.Approvals
             await _service.SaveAsync();
 
             var schedule = owner.Type == StudyEntityType.ExecutionSchedule;
-            // سجل المخطط في سجل المشروع (كباقي خطواته)
+            var quality = owner.Type == StudyEntityType.QualityApproval;
+            // سجل المخطط واعتماد الجودة في سجل المشروع (كباقي خطواته)
             var (logType, label) = schedule
                 ? (StudyEntityType.Project, $"مخطط التنفيذ الزمني للمشروع {owner.Number}")
+                : quality ? (StudyEntityType.Project, $"اعتماد ضبط الجودة للمشروع {owner.Number}")
                 : (owner.Type, $"{StudyRules.Name(owner.Type)} {owner.Number}");
             var verb = decision == StudyDecision.Rejected ? StudyLogAction.Rejected : StudyLogAction.Approved;
             await _kit.LogAsync(owner.RequestId, logType, owner.Id, verb,
@@ -85,7 +89,13 @@ namespace Application.Features.CentralStudies.Approvals
 
             if (final is bool done)
             {
-                if (schedule)
+                if (quality)
+                {
+                    if (done) await _kit.LogAsync(owner.RequestId, logType, owner.Id, StudyLogAction.Approved, $"اعتُمدت خطوة ضبط الجودة للمشروع {owner.Number} بتوقيع رئيس الفرع");
+                    else await _kit.LogAsync(owner.RequestId, logType, owner.Id, StudyLogAction.Rejected, $"أعاد رئيس الفرع المشروع {owner.Number} إلى ضبط الجودة", row.Note);
+                    await _quality.NotifyDecidedAsync(owner.Id, done, row.Note);
+                }
+                else if (schedule)
                 {
                     if (done) await _kit.LogAsync(owner.RequestId, logType, owner.Id, StudyLogAction.Approved, $"اعتُمد {label} بكامل تواقيعه");
                     await _schedule.NotifyDecidedAsync(owner.Id, done, row.Note, row.SignerRole);
@@ -154,6 +164,11 @@ namespace Application.Features.CentralStudies.Approvals
                     schedule.ScheduleReturnReason = row.Note;
                 }
                 schedule.UpdatedAt = now;
+            }
+            else if (row.QualityProject is { } qualityProject)
+            {
+                // اعتماد ضبط الجودة (2026-12-12): توقيع رئيس الفرع = الخطوة 3، ورفضه = عودة إلى ضبط الجودة بسببه
+                Projects.StudyQualityApprovalSupport.ApplyFinal(qualityProject, approved, row.Note, now);
             }
             else if (row.Project is { } project && approved)
             {

@@ -56,7 +56,7 @@ namespace Infrastructure.Reports
                 var until = s.DecidedAt ?? DateTime.Now;
                 var previous = sameOwner.Where(o => o.SortOrder < s.SortOrder && o.DecidedAt != null).Max(o => o.DecidedAt);
                 var sends = submitted[(EntityOf(s.Owner), s.OwnerId)].Where(t => t <= until).ToList();
-                DateTime? sent = s.Owner is SignOwner.Project or SignOwner.Schedule ? s.SentAt : sends.Count == 0 ? null : sends.Max();
+                DateTime? sent = s.Owner is SignOwner.Project or SignOwner.Schedule or SignOwner.Quality ? s.SentAt : sends.Count == 0 ? null : sends.Max();
                 if (previous == null) return sent;
                 if (sent == null) return previous;
                 return previous > sent ? previous : sent;
