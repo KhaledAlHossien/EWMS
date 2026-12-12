@@ -39,7 +39,9 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
             var regional = StudyRules.IsRegional(studyRequest);
             StudyRules.EnsureRegionalFollower(viewer, assignment);
             await _kit.EnsureCanIssueCentralDocumentAsync(viewer, studyRequest, StudyRules.CentralProjectNotCoordination);
-            if (regional) await _support.CoordinationManagerAsync(studyRequest.BranchId, order.ProjectManagerUserId, viewer);
+            // المدير من خارج النظام (اسم) لا يُقارن برؤساء التنسيق
+            if (regional && order.ProjectManagerUserId is int orderManager)
+                await _support.CoordinationManagerAsync(studyRequest.BranchId, orderManager, viewer);
 
             // الكود يُنسخ من التكليف، ويُطلب هنا إن خلا التكليف منه
             var code = assignment.ProjectCode ?? StudyRules.Clean(request.Dto.Code)
@@ -56,10 +58,9 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
                 StartOrderId = order.Id,
                 BranchId = studyRequest.BranchId,
                 SiteId = studyRequest.SiteId,   // يُنسخ من الطلب (للخريطة)
+                // المدير من أمر البدء: موظف أو اسم من خارج النظام (ما يُرسل عند الإنشاء يُهمل) ثم يستقل عنه
                 ManagerUserId = order.ProjectManagerUserId,
-                // المدير الخارجي يُنسخ من أمر البدء (ما يُرسل عند الإنشاء يُهمل) ثم يستقل عنه
                 ExternalManagerName = order.ExternalManagerName,
-                ExternalManagerParty = order.ExternalManagerParty,
                 CreatedByUserId = viewer.Id,
                 Code = code,
                 Name = request.Dto.Name.Trim(),

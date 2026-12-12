@@ -10,11 +10,11 @@ namespace Application.Features.CentralStudies.StartOrders
         public StudyStartOrderFormValidator()
         {
             RuleFor(x => x.CompetentDepartmentId).GreaterThan(0).WithMessage("اختر القسم المختص");
-            RuleFor(x => x.ProjectManagerUserId).GreaterThan(0).WithMessage("اختر مدير المشروع");
+            RuleFor(x => x.ProjectManagerUserId)
+                .Must((d, _) => StudyRules.ManagerChoice(d.ProjectManagerUserId, d.ExternalManagerName) is not (null, null)).WithMessage(StudyRules.ManagerMissing)
+                .Must((d, _) => StudyRules.ManagerChoice(d.ProjectManagerUserId, d.ExternalManagerName) is not ({ }, { })).WithMessage(StudyRules.ManagerBoth);
             RuleFor(x => x.ExternalManagerName).Must(v => v == null || v.Trim().Length <= StudyRules.ExternalManagerMaxLength)
                 .WithMessage("اسم مدير المشروع الخارجي لا يتجاوز 200 حرف");
-            RuleFor(x => x.ExternalManagerParty).Must(v => v == null || v.Trim().Length <= StudyRules.ExternalManagerMaxLength)
-                .WithMessage("جهة مدير المشروع الخارجي لا تتجاوز 200 حرف");
             RuleFor(x => x.OrderDate).NotEmpty().WithMessage("تاريخ الأمر مطلوب");
             RuleFor(x => x.StudyStartDate).NotEmpty().WithMessage("تاريخ بدء الدراسة مطلوب");
             RuleFor(x => x.StudyDeadline).NotEmpty().WithMessage("الحد الأقصى للإنهاء مطلوب")

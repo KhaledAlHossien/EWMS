@@ -154,7 +154,9 @@
     {
         public int AssignmentId { get; set; }
         public DateTime ResponseDate { get; set; }
+        /// <summary>مدير المشروع المقترح (اختياري): موظف أو اسم من خارج النظام، لا الاثنان</summary>
         public int? ProposedManagerUserId { get; set; }
+        public string? ProposedExternalManagerName { get; set; }
         /// <summary>1 قبول، 2 تعديل، 3 غير متاح</summary>
         public int Recommendation { get; set; }
         /// <summary>مساحة الموقع العام (حقل واحد للرد)</summary>
@@ -236,10 +238,9 @@
         /// <summary>معاملة ديوان معتمدة بقرار موافقة مركزي</summary>
         public int DiwanTransactionId { get; set; }
         public int CompetentDepartmentId { get; set; }
-        public int ProjectManagerUserId { get; set; }
-        /// <summary>مدير المشروع من الجهة الخارجية (اختياريان، للعرض والطباعة فقط؛ الجهة بلا اسم تُهمل)</summary>
+        /// <summary>مدير المشروع: موظف (ProjectManagerUserId) أو اسم من خارج النظام (ExternalManagerName)، واحد بالضبط</summary>
+        public int? ProjectManagerUserId { get; set; }
         public string? ExternalManagerName { get; set; }
-        public string? ExternalManagerParty { get; set; }
         public DateTime OrderDate { get; set; }
         public DateTime StudyStartDate { get; set; }
         public DateTime StudyDeadline { get; set; }
@@ -270,14 +271,12 @@
         public DateTime PlannedStartDate { get; set; }
         public DateTime PlannedEndDate { get; set; }
         public DateTime? ActualStartDate { get; set; }
-        /// <summary>عند التعديل فقط: مدير المشروع (الافتراضي عند الإنشاء مدير أمر البدء)</summary>
-        public int? ManagerUserId { get; set; }
         /// <summary>
-        /// عند التعديل فقط: مدير المشروع من الجهة الخارجية — يُستبدلان دائماً بما يُرسل (الفراغ يمسحه). عند الإنشاء يُهملان
-        /// ويُنسخان من أمر البدء.
+        /// عند التعديل فقط (عند الإنشاء يُنسخ المدير من أمر البدء): موظف (ManagerUserId) أو اسم من خارج النظام (ExternalManagerName).
+        /// الاثنان فارغان = بلا تغيير، والاثنان معاً = 400.
         /// </summary>
+        public int? ManagerUserId { get; set; }
         public string? ExternalManagerName { get; set; }
-        public string? ExternalManagerParty { get; set; }
         /// <summary>عند التعديل فقط: 1 جارٍ أو 2 معلّق (الإكمال بالاعتماد والإلغاء بـ Cancel)</summary>
         public int? Status { get; set; }
         public byte[]? RowVersion { get; set; }

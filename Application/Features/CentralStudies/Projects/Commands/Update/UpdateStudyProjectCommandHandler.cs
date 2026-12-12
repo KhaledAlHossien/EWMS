@@ -25,20 +25,27 @@ namespace Application.Features.CentralStudies.Projects.Commands.Update
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyProjectSupport.EnsureOpen(entity);
-            if (request.Dto.ManagerUserId is int managerId && managerId != entity.ManagerUserId)
+            // المدير: موظف (يُمسح الاسم) أو اسم من خارج النظام (يُمسح الموظف)؛ الاثنان فارغان = بلا تغيير. لا يمسّ أمر البدء
+            var (oldManager, oldName) = (entity.ManagerUserId, entity.ExternalManagerName);
+            string? employeeName = null;
+            var (managerId, outsideName) = StudyRules.ManagerChoice(request.Dto.ManagerUserId, request.Dto.ExternalManagerName);
+            if (managerId != null && outsideName != null) throw new InvalidOperationException(StudyRules.ManagerBoth);
+            if (managerId is int id)
             {
-                // مشروع الفرع الجغرافي يديره رئيس قسم التنسيق والارتباط؛ مشروع المركزية أي موظف نشط في فرع الدراسة
-                if (StudyRules.TrackOf(entity.Request) == StudyTrack.Coordination)
-                    await _support.CoordinationManagerAsync(entity.BranchId, managerId, viewer);
-                else
-                    StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(managerId), entity.BranchId, "مدير المشروع");
-                entity.ManagerUserId = managerId;
+                var employee = await _users.GetByIdAsync(id);
+                if (id != entity.ManagerUserId)
+                {
+                    // مشروع الفرع الجغرافي يديره رئيس قسم التنسيق والارتباط؛ مشروع المركزية أي موظف نشط في فرع الدراسة
+                    if (StudyRules.TrackOf(entity.Request) == StudyTrack.Coordination)
+                        await _support.CoordinationManagerAsync(entity.BranchId, id, viewer);
+                    else
+                        StudyRules.EnsureBranchEmployee(employee, entity.BranchId, "مدير المشروع");
+                }
+                (entity.ManagerUserId, entity.ExternalManagerName, employeeName) = (id, null, employee?.FullName);
             }
-            // المدير الخارجي يُستبدل دائماً بما يُرسل (الفراغ يمسحه)، ولا يمسّ أمر البدء
-            var (oldName, oldParty) = (entity.ExternalManagerName, entity.ExternalManagerParty);
-            (entity.ExternalManagerName, entity.ExternalManagerParty) =
-                StudyRules.ExternalManager(request.Dto.ExternalManagerName, request.Dto.ExternalManagerParty);
-            var externalChange = StudyRules.ExternalManagerChange(oldName, oldParty, entity.ExternalManagerName, entity.ExternalManagerParty);
+            else if (outsideName != null)
+                (entity.ManagerUserId, entity.ExternalManagerName) = (null, outsideName);
+            var externalChange = StudyRules.ManagerChange(oldManager, oldName, entity.ManagerUserId, entity.ExternalManagerName, employeeName);
             entity.Name = request.Dto.Name.Trim();
             entity.PlannedStartDate = request.Dto.PlannedStartDate.Date;
             entity.PlannedEndDate = request.Dto.PlannedEndDate.Date;

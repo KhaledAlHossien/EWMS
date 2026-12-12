@@ -71,13 +71,13 @@ namespace Infrastructure.Reports
             var query = StudyProjectScope.Filter(StudyProjectScope.Projects(Db, run.Viewer), f);
             if (f.Int(Status) is int status) query = query.Where(p => (int)p.Status == status);
             if (f.Int(Phase) is int phase) query = query.Where(p => (int)p.QualityPhase == phase);
-            if (Blank(f.Text(Manager)) is string manager) query = query.Where(p => p.Manager.FullName.Contains(manager));
+            if (Blank(f.Text(Manager)) is string manager) query = query.Where(p => (p.Manager != null ? p.Manager.FullName : p.ExternalManagerName!).Contains(manager));
 
             var projects = await query
                 .OrderBy(p => p.Code)
                 .Select(p => new
                 {
-                    p.Id, p.Code, p.Name, StudyBranch = p.Request.StudyBranch.Name, p.Request.StudyBranch.Track, Manager = p.Manager.FullName,
+                    p.Id, p.Code, p.Name, StudyBranch = p.Request.StudyBranch.Name, p.Request.StudyBranch.Track, Manager = p.Manager != null ? p.Manager.FullName : p.ExternalManagerName ?? "",
                     p.Status, p.QualityPhase, p.PlannedStartDate, p.PlannedEndDate, p.ActualStartDate, p.ActualEndDate
                 }).ToListAsync(ct);
             var ids = query.Select(p => p.Id);

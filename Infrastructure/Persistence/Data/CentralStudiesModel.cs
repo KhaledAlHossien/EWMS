@@ -140,6 +140,10 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.RowVersion).IsRowVersion();
 
                 e.HasOne(x => x.Assignment).WithOne(a => a.Response).HasForeignKey<StudyAssignmentResponse>(x => x.AssignmentId).OnDelete(DeleteBehavior.Restrict);
+                e.Property(x => x.ProposedExternalManagerName).HasMaxLength(200);
+                // المدير المقترح موظف أو اسم من خارج النظام، لا الاثنان (وقد يغيب)
+                e.ToTable(t => t.HasCheckConstraint("CK_StudyAssignmentResponses_ProposedManager",
+                    "[ProposedManagerUserId] IS NULL OR [ProposedExternalManagerName] IS NULL"));
                 e.HasOne(x => x.ProposedManager).WithMany().HasForeignKey(x => x.ProposedManagerUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => new { x.Status, x.CreatedAt });
@@ -207,7 +211,9 @@ namespace Infrastructure.Persistence.Data
             {
                 e.Property(x => x.OrderNumber).HasMaxLength(30).IsRequired();
                 e.Property(x => x.ExternalManagerName).HasMaxLength(200);
-                e.Property(x => x.ExternalManagerParty).HasMaxLength(200);
+                // مدير المشروع موظف أو اسم من خارج النظام، واحد بالضبط
+                e.ToTable(t => t.HasCheckConstraint("CK_StudyStartOrders_Manager",
+                    "([ProjectManagerUserId] IS NULL AND [ExternalManagerName] IS NOT NULL) OR ([ProjectManagerUserId] IS NOT NULL AND [ExternalManagerName] IS NULL)"));
                 e.Property(x => x.OrderDate).HasColumnType("date");
                 e.Property(x => x.StudyStartDate).HasColumnType("date");
                 e.Property(x => x.StudyDeadline).HasColumnType("date");
@@ -246,7 +252,8 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.Code).HasMaxLength(100).IsRequired();
                 e.Property(x => x.Name).HasMaxLength(200).IsRequired();
                 e.Property(x => x.ExternalManagerName).HasMaxLength(200);
-                e.Property(x => x.ExternalManagerParty).HasMaxLength(200);
+                e.ToTable(t => t.HasCheckConstraint("CK_StudyProjects_Manager",
+                    "([ManagerUserId] IS NULL AND [ExternalManagerName] IS NOT NULL) OR ([ManagerUserId] IS NOT NULL AND [ExternalManagerName] IS NULL)"));
                 e.Property(x => x.PlannedStartDate).HasColumnType("date");
                 e.Property(x => x.PlannedEndDate).HasColumnType("date");
                 e.Property(x => x.ActualStartDate).HasColumnType("date");

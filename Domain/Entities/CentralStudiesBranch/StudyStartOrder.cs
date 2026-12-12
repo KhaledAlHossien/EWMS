@@ -17,15 +17,13 @@ namespace Domain.Entities.CentralStudiesBranch
         public int CompetentDepartmentId { get; set; }
         public Department CompetentDepartment { get; set; } = null!;
 
-        public int ProjectManagerUserId { get; set; }
-        public User ProjectManager { get; set; } = null!;
-
         /// <summary>
-        /// مدير المشروع من الجهة الخارجية (استشاري أو مندوب الجهة المستفيدة، ليس موظفاً في النظام) — اسم وجهة نصيان اختياريان
-        /// للعرض والطباعة فقط (2026-12-12): لا يمنحان رؤية ولا صلاحية ولا يتلقيان إشعارات؛ المدير المسؤول في النظام يبقى ProjectManagerUserId.
+        /// مدير المشروع واحد من اثنين بالضبط (2026-12-12، قيد CHECK): موظف في النظام (ProjectManagerUserId) أو اسم من خارج النظام
+        /// (ExternalManagerName: استشاري أو مندوب الجهة المستفيدة بلا حساب). المدير من خارج النظام لا يرى ولا يُشعَر بشيء بصفته مديراً.
         /// </summary>
+        public int? ProjectManagerUserId { get; set; }
+        public User? ProjectManager { get; set; }
         public string? ExternalManagerName { get; set; }
-        public string? ExternalManagerParty { get; set; }
 
         public int CreatedByUserId { get; set; }
         public User CreatedBy { get; set; } = null!;

@@ -115,7 +115,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.BranchName, o => o.MapFrom(s => s.Assignment.Request.Branch != null ? s.Assignment.Request.Branch.Name : string.Empty))
                 .ForMember(d => d.FollowingDepartmentId, o => o.MapFrom(s => s.Assignment.FollowingDepartmentId))
                 .ForMember(d => d.FollowingDepartmentName, o => o.MapFrom(s => s.Assignment.FollowingDepartment != null ? s.Assignment.FollowingDepartment.Name : string.Empty))
-                .ForMember(d => d.ProposedManagerName, o => o.MapFrom(s => s.ProposedManager != null ? s.ProposedManager.FullName : null))
+                .ForMember(d => d.ProposedManagerName, o => o.MapFrom(s => s.ProposedManager != null ? s.ProposedManager.FullName : s.ProposedExternalManagerName))
                 .ForMember(d => d.Recommendation, o => o.MapFrom(s => (int)s.Recommendation))
                 .ForMember(d => d.RecommendationName, o => o.MapFrom(s => StudyRules.Name(s.Recommendation)))
                 .ForMember(d => d.CanEditFollowingPart, o => o.Ignore())
@@ -157,7 +157,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.BranchId, o => o.MapFrom(s => s.Response.Assignment.Request.BranchId))
                 .ForMember(d => d.BranchName, o => o.MapFrom(s => s.Response.Assignment.Request.Branch != null ? s.Response.Assignment.Request.Branch.Name : string.Empty))
                 .ForMember(d => d.CompetentDepartmentName, o => o.MapFrom(s => s.CompetentDepartment != null ? s.CompetentDepartment.Name : string.Empty))
-                .ForMember(d => d.ProjectManagerName, o => o.MapFrom(s => s.ProjectManager != null ? s.ProjectManager.FullName : string.Empty))
+                .ForMember(d => d.ProjectManagerName, o => o.MapFrom(s => s.ProjectManager != null ? s.ProjectManager.FullName : s.ExternalManagerName ?? string.Empty))
                 .ForMember(d => d.Resources, o => o.MapFrom(s => s.Resources.OrderBy(x => x.Id)))
                 .ForMember(d => d.Chain, o => o.Ignore())
                 .ForMember(d => d.Approvals, o => o.Ignore());
@@ -230,7 +230,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.TrackName, o => o.MapFrom(s => s.Request != null && s.Request.StudyBranch != null
                     ? StudyRules.Name(s.Request.StudyBranch.Track) : string.Empty))
                 .ForMember(d => d.BranchName, o => o.MapFrom(s => s.Branch != null ? s.Branch.Name : string.Empty))
-                .ForMember(d => d.ManagerName, o => o.MapFrom(s => s.Manager != null ? s.Manager.FullName : string.Empty))
+                .ForMember(d => d.ManagerName, o => o.MapFrom(s => s.Manager != null ? s.Manager.FullName : s.ExternalManagerName ?? string.Empty))
                 .ForMember(d => d.Status, o => o.MapFrom(s => (int)s.Status))
                 .ForMember(d => d.StatusName, o => o.MapFrom(s => StudyRules.Name(s.Status)))
                 .ForMember(d => d.QualityPhase, o => o.MapFrom(s => (int)s.QualityPhase))
