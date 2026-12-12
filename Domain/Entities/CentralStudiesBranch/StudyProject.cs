@@ -27,15 +27,13 @@
         public int? SiteId { get; set; }
         public Site? Site { get; set; }
 
-        public int ManagerUserId { get; set; }
-        public User Manager { get; set; } = null!;
-
         /// <summary>
-        /// مدير المشروع من الجهة الخارجية (استشاري أو مندوب الجهة المستفيدة، ليس موظفاً في النظام) — اسم وجهة نصيان اختياريان
-        /// للعرض والطباعة فقط (2026-12-12)؛ يُنسخ من أمر البدء عند الإنشاء ثم يستقل عنه: لا يمنحان رؤية ولا صلاحية ولا يتلقيان إشعارات؛ المدير المسؤول في النظام يبقى ManagerUserId.
+        /// مدير المشروع واحد من اثنين بالضبط (2026-12-12، قيد CHECK؛ يُنسخ من أمر البدء عند الإنشاء): موظف في النظام (ManagerUserId) أو اسم من خارج النظام
+        /// (ExternalManagerName: استشاري أو مندوب الجهة المستفيدة بلا حساب). المدير من خارج النظام لا يرى ولا يُشعَر بشيء بصفته مديراً.
         /// </summary>
+        public int? ManagerUserId { get; set; }
+        public User? Manager { get; set; }
         public string? ExternalManagerName { get; set; }
-        public string? ExternalManagerParty { get; set; }
 
         public int CreatedByUserId { get; set; }
         public User CreatedBy { get; set; } = null!;

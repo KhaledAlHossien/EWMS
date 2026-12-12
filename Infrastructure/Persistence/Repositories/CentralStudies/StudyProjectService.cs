@@ -128,9 +128,8 @@ namespace Infrastructure.Persistence.Repositories
                     Track = (int)p.Request.StudyBranch.Track,
                     SiteId = p.SiteId,
                     ManagerUserId = p.ManagerUserId,
-                    ManagerName = p.Manager.FullName,
+                    ManagerName = p.Manager != null ? p.Manager.FullName : p.ExternalManagerName ?? string.Empty,
                     ExternalManagerName = p.ExternalManagerName,
-                    ExternalManagerParty = p.ExternalManagerParty,
                     PlannedStartDate = p.PlannedStartDate,
                     PlannedEndDate = p.PlannedEndDate,
                     ActualStartDate = p.ActualStartDate,
@@ -385,7 +384,7 @@ namespace Infrastructure.Persistence.Repositories
             await _context.ProjectMembers.AnyAsync(m => m.ProjectDepartment.ProjectId == projectId && m.UserId == userId
                 && m.User.DepartmentId == departmentId);
 
-        public async Task<(int Id, int ManagerUserId)?> GetBriefByRequestAsync(int requestId)
+        public async Task<(int Id, int? ManagerUserId)?> GetBriefByRequestAsync(int requestId)
         {
             var row = await _context.StudyProjects.AsNoTracking()
                 .Where(p => p.RequestId == requestId)

@@ -118,7 +118,9 @@ namespace Application.Features.CentralStudies.Responses
                 throw new InvalidOperationException("المساحة الإجمالية للمباني خارج النطاق");
 
             e.ResponseDate = dto.ResponseDate.Date;
+            // موظف أو اسم من خارج النظام (المحقّق يرفض الاثنين معاً)
             e.ProposedManagerUserId = dto.ProposedManagerUserId;
+            e.ProposedExternalManagerName = dto.ProposedManagerUserId == null ? StudyRules.Clean(dto.ProposedExternalManagerName) : null;
             e.Recommendation = (StudyRecommendation)dto.Recommendation;
             e.SiteArea = dto.SiteArea;
             e.SiteNote = StudyRules.Clean(dto.SiteNote);

@@ -151,7 +151,7 @@ namespace Application.Features.CentralStudies.Projects
         {
             var departmentId = StudyRules.TrackOf(project.Request) == StudyTrack.Coordination ? project.StartOrder?.CompetentDepartmentId : null;
             await _kit.NotifyHoldersAsync(StudyPermissions.EditProject, project.BranchId, departmentId, title, message,
-                StudyEntityType.Project, project.Id, [project.ManagerUserId]);
+                StudyEntityType.Project, project.Id, StudyRules.ManagerRecipients(project));
         }
 
         public async Task<StudyProject> LoadAsync(int id, Viewer viewer)

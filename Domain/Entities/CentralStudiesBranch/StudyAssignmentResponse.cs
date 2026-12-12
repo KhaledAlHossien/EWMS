@@ -17,8 +17,13 @@ namespace Domain.Entities.CentralStudiesBranch
         public int AssignmentId { get; set; }
         public StudyAssignment Assignment { get; set; } = null!;
 
+        /// <summary>
+        /// مدير المشروع المقترح (اختياري): موظف (ProposedManagerUserId) أو اسم من خارج النظام (ProposedExternalManagerName)، لا الاثنان
+        /// (2026-12-12). يأخذه أمر البدء الجديد اقتراحاً.
+        /// </summary>
         public int? ProposedManagerUserId { get; set; }
         public User? ProposedManager { get; set; }
+        public string? ProposedExternalManagerName { get; set; }
 
         public int CreatedByUserId { get; set; }
         public User CreatedBy { get; set; } = null!;

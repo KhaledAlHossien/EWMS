@@ -42,7 +42,8 @@ namespace Application.Features.CentralStudies
 
         public static ProjectScope For(Viewer viewer, StudyProject project) => For(viewer, project.ManagerUserId);
 
-        public static ProjectScope For(Viewer viewer, int managerUserId)
+        /// <summary>managerUserId = null حين المدير من خارج النظام: لا يطابق أحداً (الاسم لا يُقارن بالمستخدمين)</summary>
+        public static ProjectScope For(Viewer viewer, int? managerUserId)
         {
             var departmentId = viewer.User.DepartmentId;
             var officeId = viewer.User.OfficeId;

@@ -54,16 +54,18 @@ namespace Application.Features.CentralStudies.StartOrders
             if (department.BranchId != branchId)
                 throw new InvalidOperationException("القسم المختص يجب أن يكون من أقسام فرع الطلب");
 
-            if (StudyRules.IsRegional(assignment.Request))
+            var regional = StudyRules.IsRegional(assignment.Request);
+            if (regional && dto.CompetentDepartmentId != assignment.FollowingDepartmentId)
+                throw new InvalidOperationException("القسم المختص في أمر بدء دراسة الفرع الجغرافي هو قسم التنسيق والارتباط المتابع للتكليف");
+
+            // المدير من خارج النظام (اسم) لا يُقارن بالمستخدمين، في المسارين؛ الموظف يُفحص كما هو
+            if (dto.ProjectManagerUserId is int managerId)
             {
-                if (dto.CompetentDepartmentId != assignment.FollowingDepartmentId)
-                    throw new InvalidOperationException("القسم المختص في أمر بدء دراسة الفرع الجغرافي هو قسم التنسيق والارتباط المتابع للتكليف");
-                if (!(await _kit.CoordinationHeadsAsync(branchId)).Any(u => u.Id == dto.ProjectManagerUserId))
+                if (regional && !(await _kit.CoordinationHeadsAsync(branchId)).Any(u => u.Id == managerId))
                     throw new InvalidOperationException(
                         "مدير مشروع الفرع الجغرافي هو رئيس قسم التنسيق والارتباط: من يملك صلاحية «التوقيع بصفة التنسيق والارتباط» في فرع الدراسة");
+                StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(managerId), branchId, "مدير المشروع");
             }
-
-            StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(dto.ProjectManagerUserId), branchId, "مدير المشروع");
 
             foreach (var engineerId in dto.Engineers.Select(e => e.EngineerUserId).Distinct())
                 StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(engineerId), branchId, "أحد المهندسين");
@@ -71,6 +73,10 @@ namespace Application.Features.CentralStudies.StartOrders
             if (disciplineIds.Count > 0 && await _lookups.CountActiveDisciplinesAsync(disciplineIds) != disciplineIds.Count)
                 throw new KeyNotFoundException("أحد الاختصاصات غير موجود أو غير فعّال");
         }
+
+        /// <summary>اسم الموظف لسطر سجل النشاط (null بلا موظف)</summary>
+        public async Task<string?> EmployeeNameAsync(int? userId) =>
+            userId is int id ? (await _users.GetByIdAsync(id))?.FullName : null;
 
         public async Task<StudyStartOrder> LoadAsync(int id, Viewer viewer)
         {
@@ -93,8 +99,8 @@ namespace Application.Features.CentralStudies.StartOrders
         public static void Apply(StudyStartOrderFormDto dto, StudyStartOrder e)
         {
             e.CompetentDepartmentId = dto.CompetentDepartmentId;
-            e.ProjectManagerUserId = dto.ProjectManagerUserId;
-            (e.ExternalManagerName, e.ExternalManagerParty) = StudyRules.ExternalManager(dto.ExternalManagerName, dto.ExternalManagerParty);
+            (e.ProjectManagerUserId, e.ExternalManagerName) = StudyRules.ManagerChoice(dto.ProjectManagerUserId, dto.ExternalManagerName);
+            if (e.ProjectManagerUserId != null) e.ExternalManagerName = null;
             e.OrderDate = dto.OrderDate.Date;
             e.StudyStartDate = dto.StudyStartDate.Date;
             e.StudyDeadline = dto.StudyDeadline.Date;
