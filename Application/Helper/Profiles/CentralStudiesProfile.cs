@@ -234,7 +234,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.Status, o => o.MapFrom(s => (int)s.Status))
                 .ForMember(d => d.StatusName, o => o.MapFrom(s => StudyRules.Name(s.Status)))
                 .ForMember(d => d.QualityPhase, o => o.MapFrom(s => (int)s.QualityPhase))
-                .ForMember(d => d.QualityPhaseName, o => o.MapFrom(s => StudyRules.Name(s.QualityPhase, s.ScheduleApprovedAt != null)))
+                .ForMember(d => d.QualityPhaseName, o => o.MapFrom(s => StudyRules.Name(s.QualityPhase, s.ScheduleApprovedAt != null, s.QualityApprovedAt != null)))
                 .ForMember(d => d.ScheduleApprovedByName, o => o.MapFrom(s => s.ScheduleApprovedBy != null ? s.ScheduleApprovedBy.FullName : null))
                 .ForMember(d => d.QualityApprovedByName, o => o.MapFrom(s => s.QualityApprovedBy != null ? s.QualityApprovedBy.FullName : null))
                 .ForMember(d => d.ScheduleSubmittedByName, o => o.MapFrom(s => s.ScheduleSubmittedBy != null ? s.ScheduleSubmittedBy.FullName : null))

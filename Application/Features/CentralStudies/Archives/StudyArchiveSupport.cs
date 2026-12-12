@@ -45,7 +45,7 @@ namespace Application.Features.CentralStudies.Archives
                 Status = (int)project.Status,
                 StatusName = StudyRules.Name(project.Status),
                 QualityPhase = (int)project.QualityPhase,
-                QualityPhaseName = StudyRules.Name(project.QualityPhase, project.ScheduleApprovedAt != null),
+                QualityPhaseName = StudyRules.Name(project.QualityPhase, project.ScheduleApprovedAt != null, project.QualityApprovedAt != null),
                 Track = (int)track,
                 TrackName = StudyRules.Name(track),
                 StudyBranchName = project.Request?.StudyBranch?.Name ?? string.Empty,

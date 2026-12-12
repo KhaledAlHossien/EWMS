@@ -57,6 +57,13 @@
         public DateTime? QualityApprovedAt { get; set; }
         public int? QualitySignatureId { get; set; }
         public UserSignature? QualitySignature { get; set; }
+        /// <summary>
+        /// توقيع رئيس الفرع على اعتماد ضبط الجودة (2026-12-12): بعد اعتماد الجودة يبقى المشروع في الخطوة 2 (QualityApprovedAt مضبوط)
+        /// حتى يوقّع رئيس الفرع فينتقل إلى 3؛ ورفضه يعيده إلى الجودة (يُمسح اعتمادها) بسببه. التوقيع نفسه في StudyApprovals.
+        /// </summary>
+        public DateTime? QualityBranchHeadApprovedAt { get; set; }
+        public DateTime? QualityBranchHeadReturnedAt { get; set; }
+        public string? QualityBranchHeadReturnReason { get; set; }
         /// <summary>تأكيد رفع مخطط التنفيذ الزمني (الخطوة ScheduleUploaded): من أكّده ومتى — آخر تأكيد</summary>
         public int? ScheduleSubmittedByUserId { get; set; }
         public User? ScheduleSubmittedBy { get; set; }

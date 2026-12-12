@@ -23,6 +23,9 @@
         /// <summary>مخطط التنفيذ الزمني للمشروع (2026-12-10): سطوره منفصلة عن تسليم المشروع (ProjectId)</summary>
         public int? ScheduleProjectId { get; set; }
         public StudyProject? ScheduleProject { get; set; }
+        /// <summary>اعتماد خطوة ضبط الجودة (2026-12-12): ضبط الجودة ثم رئيس الفرع — سطوره منفصلة عن التسليم والمخطط</summary>
+        public int? QualityProjectId { get; set; }
+        public StudyProject? QualityProject { get; set; }
 
         public int? SignerUserId { get; set; }
         public User? Signer { get; set; }

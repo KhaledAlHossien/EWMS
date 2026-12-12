@@ -181,7 +181,7 @@ namespace Application.Features.CentralStudies.Stages
         {
             var dto = _kit.Mapper.Map<ProjectStageDto>(stage);
             dto.CanAddTask = IsOpen(project) && stage.Status != StudyStageStatus.Closed
-                && StudyRules.CanManageStage(access, project.QualityPhase, stage.IsQualityControl)
+                && StudyRules.CanManageStage(access, StudyRules.StagePhase(project), stage.IsQualityControl)
                 && StudyRules.InScope(viewer, project.BranchId) && viewer.Has("CreateStudyTask")
                 && StudyRules.CanManageStageTasks(viewer, stage.ResponsibleDepartmentId);
             return dto;
@@ -194,7 +194,7 @@ namespace Application.Features.CentralStudies.Stages
             // التعديل والحذف لمدير النظام أو القسم المسؤول عن المرحلة فقط، وبقاعدة مسار المشروع (تحديث الإنجاز بقاعدته الخاصة أدناه)
             dto.CanEdit = editable && viewer.Has("EditStudyTask") && StudyRules.InScope(viewer, t.Stage.Project.BranchId)
                 && StudyRules.CanManageStageTasks(viewer, t.Stage.ResponsibleDepartmentId)
-                && StudyRules.CanManageStage(await _kit.PlanAccessAsync(viewer, t.Stage.Project), t.Stage.Project.QualityPhase, t.Stage.IsQualityControl);
+                && StudyRules.CanManageStage(await _kit.PlanAccessAsync(viewer, t.Stage.Project), StudyRules.StagePhase(t.Stage.Project), t.Stage.IsQualityControl);
             dto.CanUpdateProgress = editable && viewer.Has(StudyPermissions.UpdateTaskProgress) && IsTarget(viewer, t);
             // مهمة رفع تقرير ضبط الجودة الإلزامية: لا تُحذف، وتكتمل برفع التقرير
             dto.CanDelete = dto.CanEdit && !t.IsQualityReport && viewer.Has("DeleteStudyTask");

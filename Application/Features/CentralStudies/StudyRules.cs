@@ -170,6 +170,21 @@ namespace Application.Features.CentralStudies
                 ? access.Quality && phase == StudyQualityPhase.QualityControl
                 : access.Work && phase == StudyQualityPhase.Execution;
 
+        /// <summary>
+        /// الخطوة كما تراها إدارة المراحل: بعد اعتماد ضبط الجودة وقبل توقيع رئيس الفرع (الخطوة 2 مع QualityApprovedAt) تُعامل
+        /// كاعتماد (لا تُدار المراحل والمهام)؛ رفض رئيس الفرع يمسح الاعتماد فتعود للجودة. مصدر واحد للمراحل والمهام وأعلامها.
+        /// </summary>
+        public static StudyQualityPhase StagePhase(StudyQualityPhase phase, DateTime? qualityApprovedAt) =>
+            phase == StudyQualityPhase.QualityControl && qualityApprovedAt != null ? StudyQualityPhase.QualityApproved : phase;
+
+        public static StudyQualityPhase StagePhase(StudyProject project) => StagePhase(project.QualityPhase, project.QualityApprovedAt);
+
+        /// <summary>اعتمده ضبط الجودة وينتظر توقيع رئيس الفرع</summary>
+        public static bool AwaitingBranchHeadQuality(StudyProject project) =>
+            project.QualityPhase == StudyQualityPhase.QualityControl && project.QualityApprovedAt != null;
+
+        public const string AwaitingBranchHeadQualityMessage = "اعتمد ضبط الجودة المشروع وهو بانتظار توقيع رئيس الفرع — لا تُعدَّل مراحله ومهامه حتى يوقّع أو يعيده";
+
         /// <summary>نوع المرحلة التي تُضاف الآن بحسب الخطوة: مرحلة عمل، أو مرحلة جودة، أو null (اعتمدت الجودة — لا إضافة)</summary>
         public static bool? NewStageIsQuality(StudyQualityPhase phase) => phase switch
         {
@@ -401,6 +416,8 @@ namespace Application.Features.CentralStudies
             StudyEntityType.ExecutionSchedule when track == StudyTrack.Coordination =>
                 [StudySignerRole.QualityControl, StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             StudyEntityType.ExecutionSchedule => [StudySignerRole.DesignManagement, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
+            // اعتماد ضبط الجودة (قرار المستخدم 2026-12-12، المساران): قسم الجودة يعتمد (سطره يُوقَّع مع QualityApprove) ثم رئيس الفرع
+            StudyEntityType.QualityApproval => [StudySignerRole.QualityControl, StudySignerRole.BranchHead],
             _ => []
         };
 
@@ -418,6 +435,7 @@ namespace Application.Features.CentralStudies
                     case StudyEntityType.Project: row.ProjectId = ownerId; break;
                     case StudyEntityType.DiwanTransaction: row.DiwanTransactionId = ownerId; break;
                     case StudyEntityType.ExecutionSchedule: row.ScheduleProjectId = ownerId; break;
+                    case StudyEntityType.QualityApproval: row.QualityProjectId = ownerId; break;
                     default: throw new ArgumentException("هذا السجل لا يُعتمد بالتواقيع", nameof(owner));
                 }
                 return row;
@@ -643,8 +661,10 @@ namespace Application.Features.CentralStudies
         };
 
         /// <summary>اسم الخطوة مع اعتماد المخطط: الخطوة 4 قبل اكتمال تواقيعه = بانتظار اعتماده (2026-12-10)</summary>
-        public static string Name(StudyQualityPhase s, bool scheduleApproved) =>
-            s == StudyQualityPhase.ScheduleUploaded && !scheduleApproved ? "بانتظار اعتماد مخطط التنفيذ الزمني" : Name(s);
+        public static string Name(StudyQualityPhase s, bool scheduleApproved, bool qualityApproved = false) =>
+            s == StudyQualityPhase.ScheduleUploaded && !scheduleApproved ? "بانتظار اعتماد مخطط التنفيذ الزمني"
+            : s == StudyQualityPhase.QualityControl && qualityApproved ? "اعتمده ضبط الجودة — بانتظار توقيع رئيس الفرع"
+            : Name(s);
 
         public static string Name(StudyScheduleFileKind s) => s switch
         {
@@ -680,6 +700,7 @@ namespace Application.Features.CentralStudies
             StudyEntityType.ProjectMember => "عضو فريق",
             StudyEntityType.DiwanTransaction => "معاملة ديوان",
             StudyEntityType.ExecutionSchedule => "مخطط التنفيذ الزمني",
+            StudyEntityType.QualityApproval => "اعتماد ضبط الجودة",
             _ => s.ToString()
         };
 

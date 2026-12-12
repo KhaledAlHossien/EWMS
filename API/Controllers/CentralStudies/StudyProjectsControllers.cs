@@ -14,6 +14,8 @@ using Application.Features.CentralStudies.Projects.Commands.RemoveMember;
 using Application.Features.CentralStudies.Archives.Commands.Confirm;
 using Application.Features.CentralStudies.Archives.Queries.Get;
 using Application.Features.CentralStudies.Projects.Commands.ApproveQuality;
+using Application.Features.CentralStudies.Projects.Commands.ApproveQualityAsBranchHead;
+using Application.Features.CentralStudies.Projects.Commands.ReturnQualityAsBranchHead;
 using Application.Features.CentralStudies.Projects.Commands.ReferToQuality;
 using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Projects.Commands.Update;
@@ -108,7 +110,7 @@ namespace API.Controllers
         public async Task<ActionResult<StudyProjectDto>> ReferToQuality(int id)
             => Ok(await _mediator.Send(new ReferStudyProjectToQualityCommand(id)));
 
-        /// <summary>قسم ضبط الجودة يعتمد خطوته بتوقيعه بعد إغلاق مراحله، فيُرفع مخطط التنفيذ الزمني</summary>
+        /// <summary>قسم ضبط الجودة يعتمد خطوته بتوقيعه بعد إغلاق مراحله، فينتظر المشروع توقيع رئيس الفرع (2026-12-12)</summary>
         [HttpPut("QualityApprove/{id}")]
         [Authorize(Policy = "SignStudyAsQualityControl")]
         public async Task<ActionResult<StudyProjectDto>> QualityApprove(int id)
@@ -119,6 +121,18 @@ namespace API.Controllers
         [Authorize(Policy = "SignStudyAsQualityControl")]
         public async Task<ActionResult<StudyProjectDto>> QualityReturn(int id, [FromBody] StudyQualityReturnDto dto)
             => Ok(await _mediator.Send(new ReturnStudyProjectFromQualityCommand(id, dto.Reason)));
+
+        /// <summary>رئيس الفرع يوقّع اعتماد ضبط الجودة بالموافقة (المساران): ينتقل المشروع إلى مخطط التنفيذ الزمني</summary>
+        [HttpPut("QualityBranchHead/{id}/Approve")]
+        [Authorize(Policy = "SignStudyAsBranchHead")]
+        public async Task<ActionResult<StudyProjectDto>> QualityBranchHeadApprove(int id)
+            => Ok(await _mediator.Send(new ApproveStudyProjectQualityAsBranchHeadCommand(id)));
+
+        /// <summary>رئيس الفرع يعيد اعتماد ضبط الجودة بسبب: يعود المشروع إلى ضبط الجودة</summary>
+        [HttpPut("QualityBranchHead/{id}/Return")]
+        [Authorize(Policy = "SignStudyAsBranchHead")]
+        public async Task<ActionResult<StudyProjectDto>> QualityBranchHeadReturn(int id, [FromBody] StudyQualityReturnDto dto)
+            => Ok(await _mediator.Send(new ReturnStudyProjectQualityAsBranchHeadCommand(id, dto.Reason)));
 
         /// <summary>
         /// ملف تقرير ضبط الجودة (PDF، يُعرض داخل الصفحة أو يُنزَّل بـ download=true) — لصاحب الرؤية الكاملة للمشروع ولقسم ضبط الجودة

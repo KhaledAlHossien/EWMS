@@ -140,6 +140,9 @@ namespace Infrastructure.Persistence.Repositories
                     QualityReturnReason = p.QualityReturnReason,
                     QualityApprovedAt = p.QualityApprovedAt,
                     QualityApprovedByName = p.QualityApprovedBy == null ? null : p.QualityApprovedBy.FullName,
+                    QualityBranchHeadApprovedAt = p.QualityBranchHeadApprovedAt,
+                    QualityBranchHeadReturnedAt = p.QualityBranchHeadReturnedAt,
+                    QualityBranchHeadReturnReason = p.QualityBranchHeadReturnReason,
                     ScheduleSubmittedAt = p.ScheduleSubmittedAt,
                     ScheduleSubmittedByName = p.ScheduleSubmittedBy == null ? null : p.ScheduleSubmittedBy.FullName,
                     ScheduleApprovedAt = p.ScheduleApprovedAt,
@@ -204,7 +207,7 @@ namespace Infrastructure.Persistence.Repositories
             {
                 project.Stages = stagesByProject[project.Id].OrderBy(s => s.SortOrder).ThenBy(s => s.Id).ToList();
                 project.StatusName = StudyRules.Name((StudyProjectStatus)project.Status);
-                project.QualityPhaseName = StudyRules.Name((StudyQualityPhase)project.QualityPhase, project.ScheduleApprovedAt != null);
+                project.QualityPhaseName = StudyRules.Name((StudyQualityPhase)project.QualityPhase, project.ScheduleApprovedAt != null, project.QualityApprovedAt != null);
                 project.TrackName = StudyRules.Name((StudyTrack)project.Track);
                 // مراحل العمل وحدها (StudyRules.ProjectProgress)
                 project.Progress = StudyRules.Weighted(project.Stages
@@ -352,8 +355,8 @@ namespace Infrastructure.Persistence.Repositories
 
         public async Task DeleteAsync(StudyProject project)
         {
-            // تواقيع مخطط التنفيذ الزمني بلا حذف متسلسل في القاعدة (مسار ثانٍ إلى StudyApprovals بعد تسليم المشروع)
-            _context.StudyApprovals.RemoveRange(_context.StudyApprovals.Where(a => a.ScheduleProjectId == project.Id));
+            // تواقيع مخطط التنفيذ الزمني واعتماد ضبط الجودة بلا حذف متسلسل في القاعدة (مساران آخران إلى StudyApprovals بعد تسليم المشروع)
+            _context.StudyApprovals.RemoveRange(_context.StudyApprovals.Where(a => a.ScheduleProjectId == project.Id || a.QualityProjectId == project.Id));
             _context.StudyProjects.Remove(project);
             await SaveChangesAsync();
         }
