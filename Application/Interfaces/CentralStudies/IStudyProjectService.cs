@@ -16,7 +16,7 @@ namespace Application.Interfaces
         /// <param name="limit">بلا حدّ = كل الأقسام وأعضائها؛ وإلا صف قسم المستخدم بأعضاء حدّه فقط</param>
         Task<List<Application.DTOs.Response.ProjectDepartmentDto>> GetTeamAsync(int projectId, TeamLimit? limit = null);
         /// <summary>مدير المشروع ورقمه لدراسة (طلب) — لحدّ سجل النشاط؛ null إن لم يُنشأ مشروع بعد</summary>
-        Task<(int Id, int ManagerUserId)?> GetBriefByRequestAsync(int requestId);
+        Task<(int Id, int? ManagerUserId)?> GetBriefByRequestAsync(int requestId);
         /// <summary>
         /// بحث المشاريع كـ DTO جاهز (الأعلام يضعها المعالج): إسقاطات مسطّحة بالأعمدة المطلوبة فقط بلا تحميل كيانات User ولا المهام
         /// ولا ترتيب لصفوف عريضة في SQL — الاستعلام بـ Include كان يطلب نحو 11 MB ذاكرة تنفيذ حتى لصفحة من 3 مشاريع.

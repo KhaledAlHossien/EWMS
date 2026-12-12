@@ -66,23 +66,31 @@ namespace Application.Features.CentralStudies
         public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         /// <summary>
-        /// مدير المشروع من الجهة الخارجية (اسم + جهة، 2026-12-12): للعرض والطباعة فقط، لا يُقارن بالمستخدمين ولا يمنح شيئاً.
-        /// القيمتان تُقصّان، والجهة بلا اسم تُهمل (null).
+        /// مدير المشروع (2026-12-12): موظف في النظام أو اسم من خارج النظام، لا الاثنان. الاسم يُقصّ ولا يتجاوز 200 حرف،
+        /// ولا يُقارن بالمستخدمين ولا يمنح رؤية أو إشعاراً.
         /// </summary>
         public const int ExternalManagerMaxLength = 200;
+        public const string ManagerMissing = "اختر مدير المشروع أو اكتب اسمه";
+        public const string ManagerBoth = "اختر مدير المشروع من القائمة أو اكتب اسمه، لا الاثنين";
+        public const string ProposedManagerBoth = "اختر مدير المشروع المقترح من القائمة أو اكتب اسمه، لا الاثنين";
+        public const string OutsideManagerSuffix = "(من خارج النظام)";
 
-        public static (string? Name, string? Party) ExternalManager(string? name, string? party)
-        {
-            var cleanName = Clean(name);
-            return (cleanName, cleanName == null ? null : Clean(party));
-        }
+        /// <summary>موظف (معرّف > 0) أو اسم من خارج النظام؛ الفارغ ليس اختياراً</summary>
+        public static (int? UserId, string? Name) ManagerChoice(int? userId, string? name) =>
+            (userId is > 0 ? userId : null, Clean(name));
 
-        /// <summary>سطر سجل النشاط إن تغيّر المدير الخارجي، وإلا null</summary>
-        public static string? ExternalManagerChange(string? oldName, string? oldParty, string? newName, string? newParty)
+        /// <summary>مدير المشروع مستلماً للإشعارات: الموظف فقط (المدير من خارج النظام بلا حساب)</summary>
+        public static int[] ManagerRecipients(StudyProject project) => project.ManagerUserId is int id ? [id] : [];
+
+        /// <summary>اسم المدير للعرض: الموظف، وإلا الاسم من خارج النظام</summary>
+        public static string ManagerDisplay(string? employeeName, string? outsideName) => employeeName ?? outsideName ?? string.Empty;
+
+        /// <summary>سطر سجل النشاط إن تغيّر المدير (موظف أو اسم من خارج النظام)، وإلا null</summary>
+        public static string? ManagerChange(int? oldUserId, string? oldName, int? newUserId, string? newName, string? newEmployeeName)
         {
-            if (oldName == newName && oldParty == newParty) return null;
-            if (newName == null) return "أُزيل مدير المشروع الخارجي";
-            return newParty == null ? $"مدير المشروع الخارجي: {newName}" : $"مدير المشروع الخارجي: {newName} ({newParty})";
+            if (oldUserId == newUserId && oldName == newName) return null;
+            if (newUserId != null) return $"مدير المشروع: {newEmployeeName ?? "#" + newUserId}";
+            return newName == null ? null : $"مدير المشروع: {newName} {OutsideManagerSuffix}";
         }
 
         /// <summary>

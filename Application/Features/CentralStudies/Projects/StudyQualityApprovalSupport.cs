@@ -104,7 +104,7 @@ namespace Application.Features.CentralStudies.Projects
                 await _kit.NotifyHoldersAsync(StudyPermissions.SignAsQualityControl, project.BranchId, null,
                     "أعاد رئيس الفرع اعتماد ضبط الجودة",
                     $"أعاد رئيس الفرع اعتماد ضبط الجودة للمشروع {label}: {reason} — راجع مراحل الجودة ثم اعتمد من جديد",
-                    StudyEntityType.Project, project.Id, [project.ManagerUserId]);
+                    StudyEntityType.Project, project.Id, StudyRules.ManagerRecipients(project));
                 return;
             }
             const string next = "الخطوة التالية رفع مخطط التنفيذ الزمني من التخطيط وإدارة المشاريع، ثم تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع";

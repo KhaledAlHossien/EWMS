@@ -332,7 +332,9 @@
         public string FollowingDepartmentName { get; set; } = string.Empty;
         public DateTime ResponseDate { get; set; }
         public int? ProposedManagerUserId { get; set; }
+        /// <summary>اسم الموظف، أو الاسم من خارج النظام حين لا موظف</summary>
         public string? ProposedManagerName { get; set; }
+        public string? ProposedExternalManagerName { get; set; }
         public int Recommendation { get; set; }
         public string RecommendationName { get; set; } = string.Empty;
         public int? RequiredDays { get; set; }
@@ -398,11 +400,10 @@
         public string BranchName { get; set; } = string.Empty;
         public int CompetentDepartmentId { get; set; }
         public string CompetentDepartmentName { get; set; } = string.Empty;
-        public int ProjectManagerUserId { get; set; }
+        /// <summary>null حين المدير من خارج النظام؛ ProjectManagerName = اسم الموظف أو الاسم من خارج النظام</summary>
+        public int? ProjectManagerUserId { get; set; }
         public string ProjectManagerName { get; set; } = string.Empty;
-        /// <summary>مدير المشروع من الجهة الخارجية — للعرض والطباعة فقط</summary>
         public string? ExternalManagerName { get; set; }
-        public string? ExternalManagerParty { get; set; }
         public string OrderNumber { get; set; } = string.Empty;
         public DateTime OrderDate { get; set; }
         public DateTime StudyStartDate { get; set; }
@@ -494,11 +495,10 @@
         public string TrackName { get; set; } = string.Empty;
         /// <summary>موقع المشروع في سجل المواقع (منسوخ من الطلب، قد يكون فارغاً) — منه تظهر مشاريع الفرع على الخريطة</summary>
         public int? SiteId { get; set; }
-        public int ManagerUserId { get; set; }
+        /// <summary>null حين المدير من خارج النظام؛ ManagerName = اسم الموظف أو الاسم من خارج النظام</summary>
+        public int? ManagerUserId { get; set; }
         public string ManagerName { get; set; } = string.Empty;
-        /// <summary>مدير المشروع من الجهة الخارجية — للعرض والطباعة فقط</summary>
         public string? ExternalManagerName { get; set; }
-        public string? ExternalManagerParty { get; set; }
         public DateTime PlannedStartDate { get; set; }
         public DateTime PlannedEndDate { get; set; }
         public DateTime? ActualStartDate { get; set; }
@@ -776,10 +776,9 @@
         public int Track { get; set; }
         public string TrackName { get; set; } = string.Empty;
         public string StudyBranchName { get; set; } = string.Empty;
+        /// <summary>اسم الموظف أو الاسم من خارج النظام (ExternalManagerName غير فارغ حينها)</summary>
         public string ManagerName { get; set; } = string.Empty;
-        /// <summary>مدير المشروع من الجهة الخارجية — للعرض والطباعة فقط</summary>
         public string? ExternalManagerName { get; set; }
-        public string? ExternalManagerParty { get; set; }
         public DateTime? ScheduleSubmittedAt { get; set; }
         public string? ScheduleSubmittedByName { get; set; }
         public DateTime? ScheduleApprovedAt { get; set; }

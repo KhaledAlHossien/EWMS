@@ -1404,6 +1404,10 @@ namespace Infrastructure.Migrations
                     b.Property<int?>("PlanningOfficeDays")
                         .HasColumnType("int");
 
+                    b.Property<string>("ProposedExternalManagerName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int?>("ProposedManagerUserId")
                         .HasColumnType("int");
 
@@ -1461,6 +1465,8 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("StudyAssignmentResponses", t =>
                         {
+                            t.HasCheckConstraint("CK_StudyAssignmentResponses_ProposedManager", "[ProposedManagerUserId] IS NULL OR [ProposedExternalManagerName] IS NULL");
+
                             t.HasCheckConstraint("CK_StudyAssignmentResponses_UsdToSypRate", "[UsdToSypRate] IS NULL OR ([CostsInUsd] = 1 AND [UsdToSypRate] > 0)");
                         });
                 });
@@ -1872,17 +1878,13 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("ExternalManagerParty")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.Property<DateTime?>("HandedOverAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int?>("HandedOverByUserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ManagerUserId")
+                    b.Property<int?>("ManagerUserId")
                         .HasColumnType("int");
 
                     b.Property<string>("Name")
@@ -2009,7 +2011,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("BranchId", "Status", "CreatedAt");
 
-                    b.ToTable("StudyProjects");
+                    b.ToTable("StudyProjects", t =>
+                        {
+                            t.HasCheckConstraint("CK_StudyProjects_Manager", "([ManagerUserId] IS NULL AND [ExternalManagerName] IS NOT NULL) OR ([ManagerUserId] IS NOT NULL AND [ExternalManagerName] IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyQualityReport", b =>
@@ -2286,10 +2291,6 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("ExternalManagerParty")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("date");
 
@@ -2298,7 +2299,7 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<int>("ProjectManagerUserId")
+                    b.Property<int?>("ProjectManagerUserId")
                         .HasColumnType("int");
 
                     b.Property<int>("ResponseId")
@@ -2340,7 +2341,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("Status", "CreatedAt");
 
-                    b.ToTable("StudyStartOrders");
+                    b.ToTable("StudyStartOrders", t =>
+                        {
+                            t.HasCheckConstraint("CK_StudyStartOrders_Manager", "([ProjectManagerUserId] IS NULL AND [ExternalManagerName] IS NOT NULL) OR ([ProjectManagerUserId] IS NOT NULL AND [ExternalManagerName] IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudySubBeneficiary", b =>
@@ -5194,8 +5198,7 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.User", "Manager")
                         .WithMany()
                         .HasForeignKey("ManagerUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Entities.User", "QualityApprovedBy")
                         .WithMany()
@@ -5373,8 +5376,7 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.User", "ProjectManager")
                         .WithMany()
                         .HasForeignKey("ProjectManagerUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Entities.CentralStudiesBranch.StudyAssignmentResponse", "Response")
                         .WithOne("StartOrder")

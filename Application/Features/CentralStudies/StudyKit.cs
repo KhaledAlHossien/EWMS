@@ -289,7 +289,7 @@ namespace Application.Features.CentralStudies
         {
             var (assignees, departments) = await _projects.GetOpenTaskRecipientsAsync(project.Id, ct);
             var recipients = assignees.ToHashSet();
-            recipients.Add(project.ManagerUserId);
+            if (project.ManagerUserId is int manager) recipients.Add(manager);
             if (departments.Count > 0)
             {
                 var departmentIds = departments.ToHashSet();
