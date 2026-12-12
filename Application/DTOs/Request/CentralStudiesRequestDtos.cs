@@ -237,6 +237,9 @@
         public int DiwanTransactionId { get; set; }
         public int CompetentDepartmentId { get; set; }
         public int ProjectManagerUserId { get; set; }
+        /// <summary>مدير المشروع من الجهة الخارجية (اختياريان، للعرض والطباعة فقط؛ الجهة بلا اسم تُهمل)</summary>
+        public string? ExternalManagerName { get; set; }
+        public string? ExternalManagerParty { get; set; }
         public DateTime OrderDate { get; set; }
         public DateTime StudyStartDate { get; set; }
         public DateTime StudyDeadline { get; set; }
@@ -269,6 +272,12 @@
         public DateTime? ActualStartDate { get; set; }
         /// <summary>عند التعديل فقط: مدير المشروع (الافتراضي عند الإنشاء مدير أمر البدء)</summary>
         public int? ManagerUserId { get; set; }
+        /// <summary>
+        /// عند التعديل فقط: مدير المشروع من الجهة الخارجية — يُستبدلان دائماً بما يُرسل (الفراغ يمسحه). عند الإنشاء يُهملان
+        /// ويُنسخان من أمر البدء.
+        /// </summary>
+        public string? ExternalManagerName { get; set; }
+        public string? ExternalManagerParty { get; set; }
         /// <summary>عند التعديل فقط: 1 جارٍ أو 2 معلّق (الإكمال بالاعتماد والإلغاء بـ Cancel)</summary>
         public int? Status { get; set; }
         public byte[]? RowVersion { get; set; }

@@ -27,12 +27,14 @@ namespace Application.Features.CentralStudies.StartOrders.Commands.Update
             await _kit.EnsureCanIssueCentralDocumentAsync(viewer, entity.Response.Assignment.Request, StudyRules.CentralStartOrderNotCoordination);
             await _support.ValidateAsync(request.Dto, entity.Response.Assignment);
 
+            var (oldName, oldParty) = (entity.ExternalManagerName, entity.ExternalManagerParty);
             StudyStartOrderSupport.Apply(request.Dto, entity);
             entity.Status = StudyDocumentStatus.Draft;
             entity.UpdatedAt = DateTime.Now;
             await _service.UpdateAsync(entity, request.Dto.RowVersion);
             await _kit.LogAsync(entity.Response.Assignment.RequestId, StudyEntityType.StartOrder, entity.Id, StudyLogAction.Edited,
-                $"عدّل أمر البدء {entity.OrderNumber}");
+                $"عدّل أمر البدء {entity.OrderNumber}",
+                StudyRules.ExternalManagerChange(oldName, oldParty, entity.ExternalManagerName, entity.ExternalManagerParty));
             return await _support.DetailAsync(entity.Id, viewer);
         }
     }
