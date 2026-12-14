@@ -16,6 +16,7 @@ namespace Application.Features.Users.Commands.Create
         private readonly IRoleService _roleService;
         private readonly IRolePermissionService _rolePermissionService;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IUserPermissionService _permissions;
         private readonly IPasswordHasher _passwordHasher;
         private readonly IMapper _mapper;
 
@@ -27,6 +28,7 @@ namespace Application.Features.Users.Commands.Create
             IRoleService roleService,
             IRolePermissionService rolePermissionService,
             ICurrentUserService currentUserService,
+            IUserPermissionService permissions,
             IPasswordHasher passwordHasher,
             IMapper mapper)
         {
@@ -37,6 +39,7 @@ namespace Application.Features.Users.Commands.Create
             _roleService = roleService;
             _rolePermissionService = rolePermissionService;
             _currentUserService = currentUserService;
+            _permissions = permissions;
             _passwordHasher = passwordHasher;
             _mapper = mapper;
         }
@@ -62,10 +65,12 @@ namespace Application.Features.Users.Commands.Create
 
             await UserRules.EnsureCanManageUserAsync(
                 _currentUserService,
+                _permissions,
                 _roleService,
                 _rolePermissionService,
                 placement.BranchId,
-                request.UserDto.RoleId);
+                request.UserDto.RoleId,
+                currentRoleId: null);
 
             var user = new User
             {

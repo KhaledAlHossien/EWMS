@@ -58,12 +58,18 @@ namespace Application.Features.Users
             return (branch, department, office);
         }
 
+        /// <summary>
+        /// من ليس مدير النظام: لا يمنح دور SuperAdmin ولا دوراً فيه إدارة الفروع، ولا يدير مستخدماً خارج فرعه،
+        /// وإن تغيّر الدور (currentRoleId = الدور الحالي، null عند الإنشاء) فلا يُسند دوراً فيه صلاحية لا يملكها هو (PT-01).
+        /// </summary>
         public static async Task EnsureCanManageUserAsync(
             ICurrentUserService currentUserService,
+            IUserPermissionService permissions,
             IRoleService roleService,
             IRolePermissionService rolePermissionService,
             int? branchId,
-            int roleId)
+            int roleId,
+            int? currentRoleId)
         {
             var me = await currentUserService.GetUserAsync();
             if (OrganizationRole.IsSystemAdmin(me))
@@ -81,6 +87,30 @@ namespace Application.Features.Users
 
             if (!OrganizationRole.InBranch(me, branchId))
                 throw new UnauthorizedAccessException("لا يمكنك إدارة مستخدم خارج فرعك");
+
+            if (currentRoleId != roleId)
+                PermissionGrantRules.EnsureWithin(await permissions.GetAsync(me.Id),
+                    rolePermissions.Select(rp => rp.Permission.Name), PermissionGrantRules.AssignMessage);
+        }
+
+        /// <summary>
+        /// تعيين كلمة مرور لمستخدم = القدرة على الدخول بحسابه: من ليس مدير النظام لا يعيّنها لمستخدم
+        /// يملك دوره صلاحية لا يملكها هو (PT-01). صلاحيات الهدف من دوره مباشرة، لا من IUserPermissionService
+        /// التي تعيد قائمة فارغة للحساب المعطَّل (وإلا عُيِّنت كلمة مرور حساب معطَّل أوسع ثم فُعِّل في الطلب نفسه).
+        /// </summary>
+        public static async Task EnsureCanSetPasswordAsync(
+            ICurrentUserService currentUserService,
+            IUserPermissionService permissions,
+            IRolePermissionService rolePermissionService,
+            User user)
+        {
+            var me = await currentUserService.GetUserAsync();
+            if (OrganizationRole.IsSystemAdmin(me) || me.Id == user.Id)
+                return;
+
+            PermissionGrantRules.EnsureWithin(await permissions.GetAsync(me.Id),
+                (await rolePermissionService.GetByRoleAsync(user.RoleId)).Select(rp => rp.Permission.Name),
+                PermissionGrantRules.PasswordMessage);
         }
 
         /// <summary>الرقم الذاتي: بلا فراغات وبحروف كبيرة (m201160 = M201160)، والفارغ = null</summary>

@@ -13,6 +13,7 @@ namespace Application.Features.Roles.Commands.Create
         private readonly IPermissionService _permissionService;
         private readonly IRolePermissionService _rolePermissionService;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IUserPermissionService _permissions;
         private readonly IMapper _mapper;
 
         public CreateRoleCommandHandler(
@@ -20,12 +21,14 @@ namespace Application.Features.Roles.Commands.Create
             IPermissionService permissionService,
             IRolePermissionService rolePermissionService,
             ICurrentUserService currentUserService,
+            IUserPermissionService permissions,
             IMapper mapper)
         {
             _roleService = roleService;
             _permissionService = permissionService;
             _rolePermissionService = rolePermissionService;
             _currentUserService = currentUserService;
+            _permissions = permissions;
             _mapper = mapper;
         }
 
@@ -39,8 +42,7 @@ namespace Application.Features.Roles.Commands.Create
                 && request.RoleDto.Name.Equals("SuperAdmin", StringComparison.OrdinalIgnoreCase))
                 throw new UnauthorizedAccessException("فقط SuperAdmin يمكنه إنشاء دور SuperAdmin");
 
-            await EnsureCanGrantPermissions(request.RoleDto.PermissionIds);
-            await EnsurePermissionsExist(request.RoleDto.PermissionIds);
+            await EnsureCanGrantPermissions(request.RoleDto.PermissionIds, new HashSet<string>());
 
             var role = new Role { Name = request.RoleDto.Name };
             await _roleService.AddAsync(role);
@@ -56,28 +58,29 @@ namespace Application.Features.Roles.Commands.Create
             return await BuildResponse(role);
         }
 
-        private async Task EnsurePermissionsExist(IEnumerable<int> permissionIds)
+        /// <summary>
+        /// كل صلاحية موجودة، ومن ليس مدير النظام لا يمنح صلاحيات إدارة الفروع، ولا صلاحية لا يملكها هو
+        /// (إلا ما كان في الدور قبل التعديل: alreadyInRole) — PermissionGrantRules.
+        /// </summary>
+        private async Task EnsureCanGrantPermissions(IEnumerable<int> permissionIds, IReadOnlySet<string> alreadyInRole)
         {
-            foreach (var permissionId in permissionIds.Distinct())
-            {
-                if (await _permissionService.GetByIdAsync(permissionId) == null)
-                    throw new KeyNotFoundException($"الصلاحية رقم {permissionId} غير موجودة");
-            }
-        }
-
-        private async Task EnsureCanGrantPermissions(IEnumerable<int> permissionIds)
-        {
-            if (OrganizationRole.IsSystemAdmin(await _currentUserService.GetUserAsync()))
-                return;
-
+            var names = new List<string>();
             foreach (var permissionId in permissionIds.Distinct())
             {
                 var permission = await _permissionService.GetByIdAsync(permissionId)
                     ?? throw new KeyNotFoundException($"الصلاحية رقم {permissionId} غير موجودة");
-
-                if (AppPermissions.IsBranchManagement(permission.Name))
-                    throw new UnauthorizedAccessException("لا يمكنك منح صلاحية إدارة الفروع");
+                names.Add(permission.Name);
             }
+
+            var me = await _currentUserService.GetUserAsync();
+            if (OrganizationRole.IsSystemAdmin(me))
+                return;
+
+            var added = names.Where(n => !alreadyInRole.Contains(n)).ToList();
+            if (added.Any(AppPermissions.IsBranchManagement))
+                throw new UnauthorizedAccessException("لا يمكنك منح صلاحية إدارة الفروع");
+
+            PermissionGrantRules.EnsureWithin(await _permissions.GetAsync(me.Id), added, PermissionGrantRules.GrantMessage);
         }
 
         private async Task<RoleResponseDto> BuildResponse(Role role)

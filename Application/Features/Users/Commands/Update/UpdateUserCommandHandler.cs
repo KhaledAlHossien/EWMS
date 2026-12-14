@@ -70,10 +70,15 @@ namespace Application.Features.Users.Commands.Update
 
             await UserRules.EnsureCanManageUserAsync(
                 _currentUserService,
+                _permissions,
                 _roleService,
                 _rolePermissionService,
                 placement.BranchId,
-                request.UserDto.RoleId);
+                request.UserDto.RoleId,
+                user.RoleId);
+
+            if (!string.IsNullOrWhiteSpace(request.UserDto.Password))
+                await UserRules.EnsureCanSetPasswordAsync(_currentUserService, _permissions, _rolePermissionService, user);
 
             // تغيير الدور أو المكان أو التعطيل أو كلمة المرور يُنهي جلسات الموظف المفتوحة
             var sensitive = user.RoleId != request.UserDto.RoleId
