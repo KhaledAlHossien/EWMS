@@ -166,6 +166,17 @@ namespace Infrastructure.Persistence.Repositories.Identity
 
                 if (roleHasBranchManagement)
                     return false;
+
+                // لا يُسند دوراً فيه صلاحية لا يملكها هو (PT-01، PermissionGrantRules)
+                var mine = (await _context.RolePermissions
+                    .Where(rp => rp.RoleId == me.RoleId)
+                    .Select(rp => rp.Permission.Name)
+                    .ToListAsync()).ToHashSet();
+                var granted = await _context.RolePermissions
+                    .Where(rp => rp.RoleId == request.RoleId)
+                    .Select(rp => rp.Permission.Name)
+                    .ToListAsync();
+                PermissionGrantRules.EnsureWithin(mine, granted, PermissionGrantRules.AssignMessage);
             }
 
             var user = new User
