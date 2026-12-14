@@ -1,5 +1,5 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.MapLayers;
+using Application.Interfaces.MapLayers;
 using MediatR;
 
 namespace Application.Features.MapLayers.EntryFiles.Queries.GetFileOptions

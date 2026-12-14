@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.Common;
 
 namespace Application.Features.AssignedTasks
 {

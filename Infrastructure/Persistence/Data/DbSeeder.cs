@@ -1,15 +1,13 @@
 ﻿using Application.Common;
-using Domain.Entities;
+using Domain.Entities.Identity;
 using Domain.Entities.Maintenance;
-using Domain.Enums;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Domain.Entities.Vacations;
+using Domain.Enums.DeviceInventory;
+using Domain.Enums.Maintenance;
+using Domain.Enums.Vacations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using BCrypt.Net;
-
 
 namespace Infrastructure.Persistence.Data
 {
@@ -202,7 +200,7 @@ namespace Infrastructure.Persistence.Data
         /// كلمات سر الأجهزة المحفوظة نصاً قبل التشفير (2026-10-05): تُشفَّر مرة واحدة عند التشغيل.
         /// المشفّرة (enc:v1:) تُتخطّى، فالتشغيل المتكرر لا يغيّر شيئاً.
         /// </summary>
-        public static async Task EncryptDevicePasswordsAsync(DataContext context, Application.Interfaces.IDevicePasswordProtector protector)
+        public static async Task EncryptDevicePasswordsAsync(DataContext context, Application.Interfaces.DeviceInventory.IDevicePasswordProtector protector)
         {
             var plain = await context.DeviceSites.Where(ds => ds.Pass != "" && !ds.Pass.StartsWith("enc:v1:")).ToListAsync();
             if (plain.Count == 0) return;
@@ -226,7 +224,7 @@ namespace Infrastructure.Persistence.Data
 
             foreach (var v in legacy)
             {
-                for (var from = v.StartVac.Date; from <= v.EndVac.Date; )
+                for (var from = v.StartVac.Date; from <= v.EndVac.Date;)
                 {
                     var monthEnd = new DateTime(from.Year, from.Month, 1).AddMonths(1).AddDays(-1);
                     var to = monthEnd < v.EndVac.Date ? monthEnd : v.EndVac.Date;
@@ -276,7 +274,7 @@ namespace Infrastructure.Persistence.Data
         /// مرفقات الدراسات المنقولة بالترحيل Study_Diwan_Transactions (كتب الرد المركزي) حُفظت بحجم 0 لأن الجدول القديم لم يحفظه:
         /// يُقرأ الحجم من الملف في مجلد المرفقات عند كل إقلاع للسطور التي ما زالت 0 فقط. الملف الغائب يُترك ويُسجَّل تحذيراً.
         /// </summary>
-        public static async Task BackfillStudyAttachmentSizesAsync(DataContext context, Application.Interfaces.IFileStore files, ILogger logger)
+        public static async Task BackfillStudyAttachmentSizesAsync(DataContext context, Application.Interfaces.Common.IFileStore files, ILogger logger)
         {
             var rows = await context.StudyAttachments.Where(a => a.Size == 0).ToListAsync();
             if (rows.Count == 0) return;

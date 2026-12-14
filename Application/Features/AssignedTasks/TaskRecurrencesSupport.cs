@@ -1,7 +1,9 @@
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Organization;
+using Domain.Entities.AssignedTasks;
+using Domain.Enums.AssignedTasks;
 
 namespace Application.Features.AssignedTasks
 {

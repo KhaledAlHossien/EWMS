@@ -1,4 +1,4 @@
-using Application.Interfaces;
+using Application.Interfaces.Common;
 using Microsoft.AspNetCore.SignalR;
 
 namespace API.Hubs

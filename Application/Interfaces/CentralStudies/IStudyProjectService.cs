@@ -1,12 +1,10 @@
-﻿using Application.DTOs.Request;
-using Domain.Entities;
+﻿using Application.DTOs.Request.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.Notifications;
+using Domain.Enums.CentralStudiesBranch;
 
-namespace Application.Interfaces
+namespace Application.Interfaces.CentralStudies
 {
-    /// <summary>حدّ الفريق الذي يراه المستخدم: صف قسمه، وأعضاء مكتبه فقط أو هو وحده (ProjectScope.TeamLimit)</summary>
-    public sealed record TeamLimit(int DepartmentId, int? OfficeId, int? OnlyUserId);
-
     /// <summary>المشاريع وأقسامها المشاركة وفريقها</summary>
     public interface IStudyProjectService
     {
@@ -14,14 +12,14 @@ namespace Application.Interfaces
         Task<StudyProject?> GetByIdAsync(int id);
         /// <summary>الأقسام المشاركة وأعضاؤها بأسمائهم فقط (إسقاط مباشر بلا تحميل المستخدمين)</summary>
         /// <param name="limit">بلا حدّ = كل الأقسام وأعضائها؛ وإلا صف قسم المستخدم بأعضاء حدّه فقط</param>
-        Task<List<Application.DTOs.Response.ProjectDepartmentDto>> GetTeamAsync(int projectId, TeamLimit? limit = null);
+        Task<List<Application.DTOs.Response.CentralStudies.ProjectDepartmentDto>> GetTeamAsync(int projectId, TeamLimit? limit = null);
         /// <summary>مدير المشروع ورقمه لدراسة (طلب) — لحدّ سجل النشاط؛ null إن لم يُنشأ مشروع بعد</summary>
         Task<(int Id, int? ManagerUserId)?> GetBriefByRequestAsync(int requestId);
         /// <summary>
         /// بحث المشاريع كـ DTO جاهز (الأعلام يضعها المعالج): إسقاطات مسطّحة بالأعمدة المطلوبة فقط بلا تحميل كيانات User ولا المهام
         /// ولا ترتيب لصفوف عريضة في SQL — الاستعلام بـ Include كان يطلب نحو 11 MB ذاكرة تنفيذ حتى لصفحة من 3 مشاريع.
         /// </summary>
-        Task<(List<Application.DTOs.Response.StudyProjectDto> Items, int Total)> SearchAsync(StudyDocumentFilterDto filter, int? branchLimit, int page, int pageSize);
+        Task<(List<Application.DTOs.Response.CentralStudies.StudyProjectDto> Items, int Total)> SearchAsync(StudyDocumentFilterDto filter, int? branchLimit, int page, int pageSize);
         Task<bool> ExistsForStartOrderAsync(int startOrderId);
         /// <summary>للطلب مشروع (بأي حالة) — مشروع واحد لكل طلب</summary>
         Task<bool> ExistsForRequestAsync(int requestId);
@@ -30,14 +28,14 @@ namespace Application.Interfaces
         Task<bool> HasContentAsync(int projectId);
 
         /// <summary>ملفا مخطط التنفيذ الزمني (PDF ثم XML) باسم من رفعهما</summary>
-        Task<List<Application.DTOs.Response.StudyScheduleFileDto>> GetScheduleFilesAsync(int projectId);
+        Task<List<Application.DTOs.Response.CentralStudies.StudyScheduleFileDto>> GetScheduleFilesAsync(int projectId);
         /// <summary>ملف المخطط من نوعه (متتبَّع: الاستبدال يحدّث السطر نفسه)</summary>
         Task<StudyScheduleFile?> GetScheduleFileAsync(int projectId, StudyScheduleFileKind kind);
         /// <summary>يضيف السطر إن كان جديداً ثم يحفظ (ملفان من النوع نفسه في اللحظة نفسها = 400 من الفهرس الفريد)</summary>
         Task SaveScheduleFileAsync(StudyScheduleFile file);
 
         /// <summary>تقارير ضبط الجودة كلها (جولة لكل سطر) باسم من رفعها، الأحدث أولاً</summary>
-        Task<List<Application.DTOs.Response.StudyQualityReportDto>> GetQualityReportsAsync(int projectId);
+        Task<List<Application.DTOs.Response.CentralStudies.StudyQualityReportDto>> GetQualityReportsAsync(int projectId);
         /// <summary>تقرير جولة الجودة (متتبَّع: الاستبدال في الجولة نفسها يحدّث سطرها)</summary>
         Task<StudyQualityReport?> GetQualityReportAsync(int projectId, DateTime referredAt);
         Task<StudyQualityReport?> GetQualityReportByIdAsync(int id);
@@ -67,7 +65,7 @@ namespace Application.Interfaces
         /// <summary>للعضو مهام في المشروع (لا يُزال قبل نقلها)</summary>
         Task<bool> HasTasksForUserAsync(int projectId, int userId);
         /// <summary>مكاتب الأقسام المعطاة (لتفاصيل المشروع: هدف «مكتب» في المهمة)</summary>
-        Task<List<Domain.Entities.Office>> GetOfficesOfDepartmentsAsync(IEnumerable<int> departmentIds);
+        Task<List<Domain.Entities.Organization.Office>> GetOfficesOfDepartmentsAsync(IEnumerable<int> departmentIds);
         Task AddProjectDepartmentAsync(ProjectDepartment projectDepartment);
         Task RemoveProjectDepartmentAsync(ProjectDepartment projectDepartment);
         Task AddMemberAsync(ProjectMember member);

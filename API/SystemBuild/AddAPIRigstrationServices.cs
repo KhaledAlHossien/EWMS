@@ -1,12 +1,14 @@
 ﻿using API.Authorization;
 using API.Hubs;
 using API.Middlewares;
-using Microsoft.AspNetCore.Mvc;
 using Application;
 using Application.Common;
-using Application.Interfaces;
+using Application.Interfaces.Common;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using Infrastructure;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi;
 
 namespace API.SystemBuild

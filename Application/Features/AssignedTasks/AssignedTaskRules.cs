@@ -1,10 +1,14 @@
 using System.Linq.Expressions;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.DTOs.Request.AssignedTasks;
+using Application.DTOs.Response.AssignedTasks;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
+using Domain.Entities.AssignedTasks;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
+using Domain.Enums.AssignedTasks;
+using Domain.Enums.Notifications;
 
 namespace Application.Features.AssignedTasks
 {
@@ -211,15 +215,15 @@ namespace Application.Features.AssignedTasks
 
         public static AssignedTaskActivity Activity(AssignedTask task, User by, AssignedTaskActivityType type, string text,
             AssignedTaskStatus? from = null, AssignedTaskStatus? to = null) => new()
-        {
-            AssignedTaskId = task.Id,
-            UserId = by.Id,
-            Type = type,
-            Text = text,
-            FromStatus = from,
-            ToStatus = to,
-            CreatedAt = DateTime.UtcNow
-        };
+            {
+                AssignedTaskId = task.Id,
+                UserId = by.Id,
+                Type = type,
+                Text = text,
+                FromStatus = from,
+                ToStatus = to,
+                CreatedAt = DateTime.UtcNow
+            };
 
         // ════════════════════ العرض ════════════════════
 

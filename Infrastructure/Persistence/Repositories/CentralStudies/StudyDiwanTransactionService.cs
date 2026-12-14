@@ -1,10 +1,10 @@
-using Application.DTOs.Request;
-using Application.Interfaces;
+using Application.DTOs.Request.CentralStudies;
+using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace Infrastructure.Persistence.Repositories
+namespace Infrastructure.Persistence.Repositories.CentralStudies
 {
     public class StudyDiwanTransactionService : StudyRepositoryBase, IStudyDiwanTransactionService
     {

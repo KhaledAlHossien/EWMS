@@ -1,7 +1,8 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Enums;
+using Application.DTOs.Response.AssignedTasks;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.Identity;
+using Domain.Enums.AssignedTasks;
 using FluentValidation;
 using MediatR;
 
@@ -48,7 +49,8 @@ namespace Application.Features.AssignedTasks.Queries.GetStats
 
             var dto = new TaskStatsDto
             {
-                From = from, To = to.AddDays(-1),
+                From = from,
+                To = to.AddDays(-1),
                 Total = rows.Count,
                 Done = rows.Count(IsDone),
                 Open = rows.Count(r => !IsDone(r)),

@@ -1,6 +1,6 @@
-﻿using Application.DTOs.Response;
+﻿using Application.DTOs.Response.Notifications;
 using AutoMapper;
-using Domain.Entities;
+using Domain.Entities.Notifications;
 
 namespace Application.Helper.Profiles
 {

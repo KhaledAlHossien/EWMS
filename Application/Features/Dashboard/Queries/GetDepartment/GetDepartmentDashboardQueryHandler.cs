@@ -1,6 +1,8 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Dashboard;
+using Application.Interfaces.Dashboard;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Organization;
 using MediatR;
 
 namespace Application.Features.Dashboard.Queries.GetDepartment

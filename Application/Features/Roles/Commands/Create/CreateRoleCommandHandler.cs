@@ -1,8 +1,8 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Identity;
+using Application.Interfaces.Identity;
 using AutoMapper;
-using Domain.Entities;
+using Domain.Entities.Identity;
 using MediatR;
 
 namespace Application.Features.Roles.Commands.Create

@@ -1,6 +1,7 @@
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.MapLayers;
+using Application.Interfaces.Organization;
+using Domain.Entities.MapLayers;
 using static Application.Features.MapLayers.MapLayerRules;
 
 namespace Application.Features.MapLayers.Entries

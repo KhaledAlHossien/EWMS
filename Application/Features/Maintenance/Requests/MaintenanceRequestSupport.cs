@@ -1,8 +1,11 @@
 using Application.Common;
-using Application.DTOs.Request;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Request.Maintenance;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Maintenance;
+using Application.Interfaces.Notifications;
+using Domain.Entities.Identity;
 using Domain.Entities.Maintenance;
+using Domain.Enums.Maintenance;
 
 namespace Application.Features.Maintenance.Requests
 {

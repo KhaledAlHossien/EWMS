@@ -1,6 +1,6 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.Reports;
+using Application.Interfaces.Reports;
+using Domain.Enums.Reports;
 using MediatR;
 
 namespace Application.Features.Reports.Queries.Print

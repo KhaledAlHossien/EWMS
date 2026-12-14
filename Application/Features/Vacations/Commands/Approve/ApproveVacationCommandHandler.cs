@@ -1,10 +1,8 @@
-﻿using Application.Features.Vacations;
-using Application.Interfaces;
-using Domain.Enums;
+﻿using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
+using Application.Interfaces.Vacations;
+using Domain.Enums.Vacations;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 using Application.Common;
 
@@ -139,7 +137,7 @@ namespace Application.Features.Vacations.Commands.Approve
         /// يوزّع أيام العمل على أجزاء مدفوعة/غير مدفوعة: الحد الشهري مشترك بين كل الأنواع المدفوعة،
         /// ويُخصم منه فقط ما اعتُمد نهائياً قبل هذه الإجازة. النوع غير المدفوع → كل الأيام غير مدفوعة.
         /// </summary>
-        private async Task AllocatePaymentAsync(Domain.Entities.Vacation vacation)
+        private async Task AllocatePaymentAsync(Domain.Entities.Vacations.Vacation vacation)
         {
             var type = await _vacationTypes.GetByIdAsync(vacation.VacationTypeId)
                 ?? throw new KeyNotFoundException("نوع الإجازة غير موجود");
@@ -160,7 +158,7 @@ namespace Application.Features.Vacations.Commands.Approve
             vacation.IsPaid = vacation.PaidDays > 0;
         }
 
-        private async Task MarkAsRejectedAsync(Domain.Entities.Vacation vacation, string? reason)
+        private async Task MarkAsRejectedAsync(Domain.Entities.Vacations.Vacation vacation, string? reason)
         {
             // الرفض موقَّع أيضاً: نسخة توقيع الرافض وقتها (أو null إن لم يكن له توقيع)
             vacation.RejectedSignatureId = await _signatures.GetCurrentIdAsync(_userService.UserId);

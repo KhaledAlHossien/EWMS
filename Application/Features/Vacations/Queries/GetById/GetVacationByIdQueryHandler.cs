@@ -1,6 +1,7 @@
 ﻿using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Vacations;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Vacations;
 using AutoMapper;
 using MediatR;
 

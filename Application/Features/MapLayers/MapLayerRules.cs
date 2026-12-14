@@ -2,9 +2,10 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.MapLayers;
+using Application.Interfaces.MapLayers;
+using Domain.Entities.MapLayers;
+using Domain.Enums.MapLayers;
 
 namespace Application.Features.MapLayers
 {
@@ -189,9 +190,16 @@ namespace Application.Features.MapLayers
                 .OrderBy(f => f.SortOrder).ThenBy(f => f.Id)
                 .Select(f => new MapLayerFieldDto
                 {
-                    Id = f.Id, Label = f.Label, Type = (int)f.Type, IsRequired = f.IsRequired,
-                    Options = ParseOptions(f.Options), SortOrder = f.SortOrder, IsHidden = f.IsHidden,
-                    MaxFiles = f.MaxFiles, MaxFileMegabytes = f.MaxFileMegabytes, FileKinds = MapFileRules.ParseKinds(f.FileKinds)
+                    Id = f.Id,
+                    Label = f.Label,
+                    Type = (int)f.Type,
+                    IsRequired = f.IsRequired,
+                    Options = ParseOptions(f.Options),
+                    SortOrder = f.SortOrder,
+                    IsHidden = f.IsHidden,
+                    MaxFiles = f.MaxFiles,
+                    MaxFileMegabytes = f.MaxFileMegabytes,
+                    FileKinds = MapFileRules.ParseKinds(f.FileKinds)
                 }).ToList(),
             RowVersion = layer.RowVersion
         };

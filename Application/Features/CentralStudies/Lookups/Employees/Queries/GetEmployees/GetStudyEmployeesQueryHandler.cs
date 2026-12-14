@@ -1,5 +1,6 @@
-﻿using Application.DTOs.Response;
-using Application.Interfaces;
+﻿using Application.DTOs.Response.CentralStudies;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.Organization;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Lookups.Employees.Queries.GetEmployees

@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Application.Interfaces;
+using Application.DTOs.Request.Maintenance;
+using Application.Interfaces.Maintenance;
 using Domain.Entities.Maintenance;
 
 namespace Application.Features.Maintenance.MaintenanceDevices

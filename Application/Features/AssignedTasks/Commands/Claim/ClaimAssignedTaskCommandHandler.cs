@@ -1,7 +1,10 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Enums;
+using Application.DTOs.Response.AssignedTasks;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
+using Domain.Enums.AssignedTasks;
+using Domain.Enums.Notifications;
 using MediatR;
 
 namespace Application.Features.AssignedTasks.Commands.Claim

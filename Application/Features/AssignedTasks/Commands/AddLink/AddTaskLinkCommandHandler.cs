@@ -1,8 +1,9 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.DTOs.Response.AssignedTasks;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.Identity;
+using Domain.Entities.AssignedTasks;
+using Domain.Enums.AssignedTasks;
 using MediatR;
 
 namespace Application.Features.AssignedTasks.Commands.AddLink
@@ -47,8 +48,11 @@ namespace Application.Features.AssignedTasks.Commands.AddLink
 
             await _planning.AddLinkAsync(new AssignedTaskLink
             {
-                AssignedTaskId = task.Id, EntityType = type, EntityId = entityId,
-                CreatedByUserId = viewer.Id, CreatedAt = DateTime.UtcNow
+                AssignedTaskId = task.Id,
+                EntityType = type,
+                EntityId = entityId,
+                CreatedByUserId = viewer.Id,
+                CreatedAt = DateTime.UtcNow
             });
             await _tasks.AddActivityAsync(AssignedTaskRules.Activity(task, viewer.User, AssignedTaskActivityType.Edited,
                 $"ربط المهمة بـ{TaskLinkResolver.TypeAr(type)}: {described.Label}"));

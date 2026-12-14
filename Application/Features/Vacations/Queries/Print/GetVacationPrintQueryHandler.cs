@@ -1,10 +1,12 @@
 using System.Globalization;
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Vacations;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Vacations;
 using AutoMapper;
-using Domain.Entities;
-using Domain.Enums;
+using Domain.Entities.Identity;
+using Domain.Entities.Vacations;
+using Domain.Enums.Vacations;
 using MediatR;
 
 namespace Application.Features.Vacations.Queries.Print

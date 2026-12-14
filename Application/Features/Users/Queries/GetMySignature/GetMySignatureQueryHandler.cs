@@ -1,4 +1,4 @@
-using Application.Interfaces;
+using Application.Interfaces.Identity;
 using MediatR;
 
 namespace Application.Features.Users.Queries.GetMySignature

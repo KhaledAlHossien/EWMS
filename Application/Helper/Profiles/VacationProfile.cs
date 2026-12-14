@@ -1,11 +1,8 @@
-﻿using Application.DTOs.Response;
-using AutoMapper;
-using Domain.Entities;
-using Domain.Enums;
+﻿using Application.DTOs.Response.Vacations;
 using Application.Features.Vacations;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using AutoMapper;
+using Domain.Entities.Vacations;
+using Domain.Enums.Vacations;
 
 namespace Application.Helper.Profiles
 {

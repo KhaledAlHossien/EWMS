@@ -1,4 +1,4 @@
-using Application.Interfaces;
+using Application.Interfaces.Maintenance;
 using Domain.Entities.Maintenance;
 using MediatR;
 

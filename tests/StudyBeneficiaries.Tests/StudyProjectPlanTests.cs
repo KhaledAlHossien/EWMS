@@ -1,38 +1,45 @@
-﻿using Application.Features.CentralStudies.QualityReports;
-using Application.Features.CentralStudies.QualityReports.Commands.Upload;
-using Application.Features.CentralStudies.Tasks.Commands.Delete;
-using Application.Features.CentralStudies.Tasks.Commands.UpdateProgress;
+﻿using System.Security.Claims;
 using System.Text;
-using Infrastructure.Files;
-using Microsoft.Extensions.Configuration;
-using System.Security.Claims;
 using Application.Common;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Archives;
 using Application.Features.CentralStudies.Archives.Commands.Confirm;
 using Application.Features.CentralStudies.Projects;
 using Application.Features.CentralStudies.Projects.Commands.ApproveQuality;
 using Application.Features.CentralStudies.Projects.Commands.ApproveQualityAsBranchHead;
-using Application.Features.CentralStudies.Projects.Commands.ReturnQualityAsBranchHead;
 using Application.Features.CentralStudies.Projects.Commands.ReferToQuality;
 using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
-using Application.Features.CentralStudies.Schedules;
+using Application.Features.CentralStudies.Projects.Commands.ReturnQualityAsBranchHead;
+using Application.Features.CentralStudies.QualityReports;
+using Application.Features.CentralStudies.QualityReports.Commands.Upload;
 using Application.Features.CentralStudies.Stages;
 using Application.Features.CentralStudies.Stages.Commands.Close;
 using Application.Features.CentralStudies.Stages.Commands.Create;
 using Application.Features.CentralStudies.Stages.Commands.Delete;
 using Application.Features.CentralStudies.Stages.Commands.Update;
+using Application.Features.CentralStudies.Tasks.Commands.Delete;
+using Application.Features.CentralStudies.Tasks.Commands.UpdateProgress;
 using Application.Helper.Profiles;
-using Application.Interfaces;
+using Application.Interfaces.Common;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using AutoMapper;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
+using Infrastructure.Files;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.Identity;
+using Infrastructure.Persistence.Repositories.Notifications;
+using Infrastructure.Persistence.Repositories.Organization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -100,8 +107,12 @@ public sealed class StudyProjectPlanTests : IDisposable
         AddProject(RegionalProject, studyBranchId: 2, manager: CoordinationHead);
         _db.ProjectStages.Add(new ProjectStage
         {
-            Id = DocumentStage, ProjectId = CentralProject, Name = StudyRules.Name(StudyLinkedDocument.Request),
-            LinkedDocument = StudyLinkedDocument.Request, SortOrder = 1, Status = StudyStageStatus.Closed
+            Id = DocumentStage,
+            ProjectId = CentralProject,
+            Name = StudyRules.Name(StudyLinkedDocument.Request),
+            LinkedDocument = StudyLinkedDocument.Request,
+            SortOrder = 1,
+            Status = StudyStageStatus.Closed
         });
         _db.SaveChanges();
     }
@@ -127,8 +138,14 @@ public sealed class StudyProjectPlanTests : IDisposable
         // موظف في مكتب 5 من القسم 1، بلا صلاحية رؤية أو بصلاحية رؤية مكتبه
         Viewer In(params string[] permissions) => new(new User
         {
-            Id = 90, RoleId = 90, Role = new Role { Name = "Emp" }, DepartmentId = 1, OfficeId = 5,
-            FullName = "e", Email = "e@x.invalid", PasswordHash = "x"
+            Id = 90,
+            RoleId = 90,
+            Role = new Role { Name = "Emp" },
+            DepartmentId = 1,
+            OfficeId = 5,
+            FullName = "e",
+            Email = "e@x.invalid",
+            PasswordHash = "x"
         }, permissions.ToHashSet());
         var departmentTask = new StageTask { TargetType = StudyTaskTarget.Department, DepartmentId = 1, Stage = new ProjectStage(), Assignee = new User { RoleId = 1, FullName = "a", Email = "a@x.invalid", PasswordHash = "x" } };   // تُقرأ ملاحتها في الشرط خارج SQL
         var otherDepartment = new StageTask { TargetType = StudyTaskTarget.Department, DepartmentId = 2, Stage = new ProjectStage(), Assignee = new User { RoleId = 1, FullName = "a", Email = "a@x.invalid", PasswordHash = "x" } };
@@ -222,7 +239,9 @@ public sealed class StudyProjectPlanTests : IDisposable
             StagePermissions.Append("CreateStudyTask").ToHashSet());
         var dto = new StudyProjectDto
         {
-            Status = (int)StudyProjectStatus.Running, BranchId = 5, Track = (int)StudyTrack.Coordination,
+            Status = (int)StudyProjectStatus.Running,
+            BranchId = 5,
+            Track = (int)StudyTrack.Coordination,
             QualityPhase = (int)StudyQualityPhase.Execution,
             Stages = [new ProjectStageDto { Status = (int)StudyStageStatus.NotStarted, ResponsibleDepartmentId = Management }]
         };
@@ -304,7 +323,7 @@ public sealed class StudyProjectPlanTests : IDisposable
         Assert.False(pending.CanAddStage || pending.CanApproveQuality || pending.CanReturnFromQuality);
         Assert.False(pending.CanApproveQualityAsBranchHead);
         Assert.False(_db.Notifications.Any(n => n.UserId == Planner));
-        Assert.True(_db.Notifications.Any(n => n.UserId == BranchHead && n.Type == Domain.Enums.NotificationType.StudyApprovalRequested));
+        Assert.True(_db.Notifications.Any(n => n.UserId == BranchHead && n.Type == Domain.Enums.Notifications.NotificationType.StudyApprovalRequested));
         Assert.True((await Detail(BranchHead, CentralProject)).CanApproveQualityAsBranchHead);
         var approved = await BranchHeadApprove(BranchHead, CentralProject);
         Assert.Equal((int)StudyQualityPhase.QualityApproved, approved.QualityPhase);
@@ -602,7 +621,10 @@ public sealed class StudyProjectPlanTests : IDisposable
         var handler = new CreateStudyStageCommandHandler(new StudyStageService(_db), kit, Support(kit));
         return await handler.Handle(new CreateStudyStageCommand(new StudyStageFormDto
         {
-            ProjectId = projectId, Name = name, Weight = 20, ResponsibleDepartmentId = responsible
+            ProjectId = projectId,
+            Name = name,
+            Weight = 20,
+            ResponsibleDepartmentId = responsible
         }), default);
     }
 
@@ -633,14 +655,29 @@ public sealed class StudyProjectPlanTests : IDisposable
     {
         _db.StudyRequests.Add(new StudyRequest
         {
-            Id = id, BranchId = 5, StudyBranchId = studyBranchId, CreatedByUserId = manager, RequestNumber = $"R{id}",
-            RequestDate = DateTime.Today, Status = StudyDocumentStatus.Approved, CreatedAt = DateTime.Now
+            Id = id,
+            BranchId = 5,
+            StudyBranchId = studyBranchId,
+            CreatedByUserId = manager,
+            RequestNumber = $"R{id}",
+            RequestDate = DateTime.Today,
+            Status = StudyDocumentStatus.Approved,
+            CreatedAt = DateTime.Now
         });
         _db.StudyProjects.Add(new StudyProject
         {
-            Id = id, RequestId = id, BranchId = 5, ManagerUserId = manager, CreatedByUserId = manager, Code = $"P{id}",
-            Name = $"مشروع {id}", PlannedStartDate = DateTime.Today, PlannedEndDate = DateTime.Today.AddMonths(3),
-            Status = StudyProjectStatus.Running, QualityPhase = StudyQualityPhase.Execution, CreatedAt = DateTime.Now
+            Id = id,
+            RequestId = id,
+            BranchId = 5,
+            ManagerUserId = manager,
+            CreatedByUserId = manager,
+            Code = $"P{id}",
+            Name = $"مشروع {id}",
+            PlannedStartDate = DateTime.Today,
+            PlannedEndDate = DateTime.Today.AddMonths(3),
+            Status = StudyProjectStatus.Running,
+            QualityPhase = StudyQualityPhase.Execution,
+            CreatedAt = DateTime.Now
         });
     }
 
@@ -649,8 +686,14 @@ public sealed class StudyProjectPlanTests : IDisposable
         _db.Roles.Add(new Role { Id = id, Name = role ?? $"Role-{id}" });
         _db.Users.Add(new User
         {
-            Id = id, RoleId = id, BranchId = departmentId == null ? null : 5, DepartmentId = departmentId, FullName = name,
-            Email = $"user{id}@test.invalid", PasswordHash = "test", IsActive = true
+            Id = id,
+            RoleId = id,
+            BranchId = departmentId == null ? null : 5,
+            DepartmentId = departmentId,
+            FullName = name,
+            Email = $"user{id}@test.invalid",
+            PasswordHash = "test",
+            IsActive = true
         });
         foreach (var permission in permissions)
             _db.RolePermissions.Add(new RolePermission { RoleId = id, PermissionId = _db.Permissions.Local.Single(p => p.Name == permission).Id });

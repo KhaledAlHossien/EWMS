@@ -1,14 +1,15 @@
 using Application.Common;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Projects;
 using Application.Features.CentralStudies.Responses;
 using Application.Features.CentralStudies.StartOrders;
 using Application.Helper.Profiles;
 using AutoMapper;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.Identity;
+using Domain.Enums.CentralStudiesBranch;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -24,21 +25,30 @@ public class StudyExternalManagerTests
 
     private static StudyResponseFormDto ResponseForm(int? managerId, string? name) => new()
     {
-        AssignmentId = 1, ResponseDate = new DateTime(2026, 12, 1), Recommendation = (int)StudyRecommendation.Accept,
-        ProposedManagerUserId = managerId, ProposedExternalManagerName = name
+        AssignmentId = 1,
+        ResponseDate = new DateTime(2026, 12, 1),
+        Recommendation = (int)StudyRecommendation.Accept,
+        ProposedManagerUserId = managerId,
+        ProposedExternalManagerName = name
     };
 
     private static StudyStartOrderFormDto OrderForm(int? managerId, string? name) => new()
     {
-        CompetentDepartmentId = 1, ProjectManagerUserId = managerId,
-        OrderDate = new DateTime(2026, 12, 1), StudyStartDate = new DateTime(2026, 12, 1), StudyDeadline = new DateTime(2027, 1, 1),
+        CompetentDepartmentId = 1,
+        ProjectManagerUserId = managerId,
+        OrderDate = new DateTime(2026, 12, 1),
+        StudyStartDate = new DateTime(2026, 12, 1),
+        StudyDeadline = new DateTime(2027, 1, 1),
         ExternalManagerName = name
     };
 
     private static StudyProjectFormDto ProjectForm(int? managerId, string? name) => new()
     {
-        Name = "مشروع", PlannedStartDate = new DateTime(2026, 12, 1), PlannedEndDate = new DateTime(2027, 1, 1),
-        ManagerUserId = managerId, ExternalManagerName = name
+        Name = "مشروع",
+        PlannedStartDate = new DateTime(2026, 12, 1),
+        PlannedEndDate = new DateTime(2027, 1, 1),
+        ManagerUserId = managerId,
+        ExternalManagerName = name
     };
 
     private static IEnumerable<string> Errors<T>(FluentValidation.IValidator<T> validator, T dto) =>

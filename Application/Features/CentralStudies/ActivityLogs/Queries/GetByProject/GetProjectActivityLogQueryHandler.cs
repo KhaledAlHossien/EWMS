@@ -1,5 +1,6 @@
-﻿using Application.DTOs.Response;
-using Application.Interfaces;
+﻿using Application.DTOs.Response.CentralStudies;
+using Application.DTOs.Response.Common;
+using Application.Interfaces.CentralStudies;
 using MediatR;
 
 namespace Application.Features.CentralStudies.ActivityLogs.Queries.GetByProject

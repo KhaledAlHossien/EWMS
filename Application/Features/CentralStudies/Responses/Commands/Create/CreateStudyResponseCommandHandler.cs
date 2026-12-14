@@ -1,6 +1,7 @@
-﻿using Application.DTOs.Response;
-using Application.Interfaces;
+﻿using Application.DTOs.Response.CentralStudies;
+using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Responses.Commands.Create

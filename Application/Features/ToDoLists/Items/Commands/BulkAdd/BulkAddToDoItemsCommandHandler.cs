@@ -1,6 +1,6 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.ToDoLists;
+using Application.Interfaces.ToDoLists;
+using Domain.Entities.ToDoLists;
 using FluentValidation;
 using MediatR;
 
@@ -28,7 +28,10 @@ namespace Application.Features.ToDoLists.Items.Commands.BulkAdd
             var now = DateTime.UtcNow;
             await _service.AddItemsAsync(titles.Select((t, i) => new ToDoItem
             {
-                ToDoListId = list.Id, Title = t, SortOrder = order + i, CreatedAt = now
+                ToDoListId = list.Id,
+                Title = t,
+                SortOrder = order + i,
+                CreatedAt = now
             }));
             return await _support.ResultAsync(list.Id, viewer);
         }

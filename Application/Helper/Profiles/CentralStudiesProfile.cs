@@ -1,9 +1,10 @@
 ﻿using Application.Common;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
 using AutoMapper;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Helper.Profiles
 {

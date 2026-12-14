@@ -1,8 +1,10 @@
 using Application.Common;
 using Application.Features.Maintenance;
 using Application.Features.Vacations;
-using Application.Interfaces;
-using Domain.Enums;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.Maintenance;
+using Application.Interfaces.Vacations;
+using Domain.Enums.AssignedTasks;
 
 namespace Application.Features.AssignedTasks
 {

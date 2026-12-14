@@ -1,6 +1,7 @@
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Organization;
+using Domain.Entities.Identity;
 
 namespace Application.Features.Users
 {

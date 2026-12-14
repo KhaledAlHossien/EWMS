@@ -1,8 +1,9 @@
 using System.Text.Json;
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.MapLayers;
+using Application.Interfaces.Identity;
+using Application.Interfaces.MapLayers;
+using Domain.Enums.MapLayers;
 using MediatR;
 using static Application.Features.MapLayers.MapLayerRules;
 

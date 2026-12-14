@@ -1,13 +1,19 @@
 using System.Security.Claims;
 using Application.Features.CentralStudies;
 using Application.Helper.Profiles;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using AutoMapper;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
-using Domain.Enums;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
+using Domain.Enums.Notifications;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.Identity;
+using Infrastructure.Persistence.Repositories.Notifications;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -50,7 +56,12 @@ public sealed class StudyNextStepCatchUpTests : IDisposable
 
         _db.StudyAssignmentResponses.Add(new StudyAssignmentResponse
         {
-            Id = 1, ResponseNumber = "RSP-26-0001", AssignmentId = 1, CreatedByUserId = Head, Status = StudyDocumentStatus.Draft, RowVersion = [1]
+            Id = 1,
+            ResponseNumber = "RSP-26-0001",
+            AssignmentId = 1,
+            CreatedByUserId = Head,
+            Status = StudyDocumentStatus.Draft,
+            RowVersion = [1]
         });
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
@@ -118,18 +129,34 @@ public sealed class StudyNextStepCatchUpTests : IDisposable
         _db.StudyBranches.Add(new StudyBranch { Id = 1, BranchId = 1, Code = 0, Name = "المركزية", Track = StudyTrack.Full, IsActive = true });
         _db.StudyRequests.Add(new StudyRequest
         {
-            Id = 1, BranchId = 1, StudyBranchId = 1, CreatedByUserId = BranchHead, Status = StudyDocumentStatus.Approved,
-            MainBeneficiary = "محافظة دمشق", RequestNumber = "222", CreatedAt = approvedAt
+            Id = 1,
+            BranchId = 1,
+            StudyBranchId = 1,
+            CreatedByUserId = BranchHead,
+            Status = StudyDocumentStatus.Approved,
+            MainBeneficiary = "محافظة دمشق",
+            RequestNumber = "222",
+            CreatedAt = approvedAt
         });
         _db.StudyAssignments.Add(new StudyAssignment
         {
-            Id = 1, RequestId = 1, FollowingDepartmentId = 1, CreatedByUserId = BranchHead, Status = StudyDocumentStatus.Approved,
-            AssignmentNumber = "IPA-26-0020", CreatedAt = approvedAt.AddHours(-1), UpdatedAt = approvedAt
+            Id = 1,
+            RequestId = 1,
+            FollowingDepartmentId = 1,
+            CreatedByUserId = BranchHead,
+            Status = StudyDocumentStatus.Approved,
+            AssignmentNumber = "IPA-26-0020",
+            CreatedAt = approvedAt.AddHours(-1),
+            UpdatedAt = approvedAt
         });
         _db.StudyApprovals.Add(new StudyApproval
         {
-            AssignmentId = 1, SignerRole = StudySignerRole.BranchHead, SortOrder = 1, Decision = StudyDecision.Approved,
-            SignerUserId = BranchHead, DecidedAt = approvedAt
+            AssignmentId = 1,
+            SignerRole = StudySignerRole.BranchHead,
+            SortOrder = 1,
+            Decision = StudyDecision.Approved,
+            SignerUserId = BranchHead,
+            DecidedAt = approvedAt
         });
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
@@ -140,8 +167,14 @@ public sealed class StudyNextStepCatchUpTests : IDisposable
         _db.Roles.Add(new Role { Id = id, Name = $"Role-{id}" });
         _db.Users.Add(new User
         {
-            Id = id, RoleId = id, BranchId = 1, DepartmentId = departmentId, FullName = $"User {id}",
-            Email = $"user{id}@test.invalid", PasswordHash = "test", IsActive = true
+            Id = id,
+            RoleId = id,
+            BranchId = 1,
+            DepartmentId = departmentId,
+            FullName = $"User {id}",
+            Email = $"user{id}@test.invalid",
+            PasswordHash = "test",
+            IsActive = true
         });
         _db.RolePermissions.Add(new RolePermission { RoleId = id, PermissionId = 1 });
     }

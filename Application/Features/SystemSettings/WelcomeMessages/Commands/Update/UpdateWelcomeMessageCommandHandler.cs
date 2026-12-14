@@ -1,6 +1,6 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.SystemSettings;
+using Application.Interfaces.SystemSettings;
+using Domain.Entities.SystemSettings;
 using MediatR;
 
 namespace Application.Features.SystemSettings.WelcomeMessages.Commands.Update

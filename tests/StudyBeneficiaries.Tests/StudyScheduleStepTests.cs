@@ -1,9 +1,7 @@
-﻿using Application.Features.CentralStudies.QualityReports;
-using Application.Features.CentralStudies.Projects.Commands.ConfirmHandover;
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using System.Text;
 using Application.Common;
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Archives;
 using Application.Features.CentralStudies.Archives.Commands.Confirm;
@@ -11,6 +9,8 @@ using Application.Features.CentralStudies.Archives.Queries.Get;
 using Application.Features.CentralStudies.Attachments;
 using Application.Features.CentralStudies.Drawings;
 using Application.Features.CentralStudies.Projects;
+using Application.Features.CentralStudies.Projects.Commands.ConfirmHandover;
+using Application.Features.CentralStudies.QualityReports;
 using Application.Features.CentralStudies.Schedules;
 using Application.Features.CentralStudies.Schedules.Commands.Approve;
 using Application.Features.CentralStudies.Schedules.Commands.Return;
@@ -18,14 +18,21 @@ using Application.Features.CentralStudies.Schedules.Commands.Submit;
 using Application.Features.CentralStudies.Schedules.Commands.Upload;
 using Application.Features.CentralStudies.Schedules.Queries.GetTimeline;
 using Application.Helper.Profiles;
-using Application.Interfaces;
+using Application.Interfaces.Common;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using AutoMapper;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
-using Domain.Enums;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
+using Domain.Enums.Notifications;
 using Infrastructure.Files;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.Identity;
+using Infrastructure.Persistence.Repositories.Notifications;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -98,19 +105,39 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         _db.StudyBranches.Add(new StudyBranch { Id = 1, BranchId = 5, Code = 0, Name = "المركزية", Track = StudyTrack.Full, IsActive = true });
         _db.StudyRequests.Add(new StudyRequest
         {
-            Id = Project, BranchId = 5, StudyBranchId = 1, CreatedByUserId = ProjectManager, RequestNumber = "R1",
-            RequestDate = DateTime.Today, Status = StudyDocumentStatus.Approved, CreatedAt = DateTime.Now
+            Id = Project,
+            BranchId = 5,
+            StudyBranchId = 1,
+            CreatedByUserId = ProjectManager,
+            RequestNumber = "R1",
+            RequestDate = DateTime.Today,
+            Status = StudyDocumentStatus.Approved,
+            CreatedAt = DateTime.Now
         });
         _db.StudyProjects.Add(new StudyProject
         {
-            Id = Project, RequestId = Project, BranchId = 5, ManagerUserId = ProjectManager, CreatedByUserId = ProjectManager, Code = "P1",
-            Name = "تأهيل مدرسة", PlannedStartDate = DateTime.Today, PlannedEndDate = DateTime.Today.AddMonths(3),
-            Status = StudyProjectStatus.Running, QualityPhase = StudyQualityPhase.Execution, CreatedAt = DateTime.Now
+            Id = Project,
+            RequestId = Project,
+            BranchId = 5,
+            ManagerUserId = ProjectManager,
+            CreatedByUserId = ProjectManager,
+            Code = "P1",
+            Name = "تأهيل مدرسة",
+            PlannedStartDate = DateTime.Today,
+            PlannedEndDate = DateTime.Today.AddMonths(3),
+            Status = StudyProjectStatus.Running,
+            QualityPhase = StudyQualityPhase.Execution,
+            CreatedAt = DateTime.Now
         });
         // مرحلة عمل مغلقة: المشروع جاهز للإنجاز من جهة المراحل
         _db.ProjectStages.Add(new ProjectStage
         {
-            Id = 10, ProjectId = Project, Name = "المخططات", SortOrder = 1, Weight = 100, Status = StudyStageStatus.Closed,
+            Id = 10,
+            ProjectId = Project,
+            Name = "المخططات",
+            SortOrder = 1,
+            Weight = 100,
+            Status = StudyStageStatus.Closed,
             ResponsibleDepartmentId = Management
         });
         _db.SaveChanges();
@@ -525,13 +552,27 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         _db.ProjectDrawings.AddRange(
             new StructuralDrawing
             {
-                Id = 50, ProjectId = Project, DepartmentId = Architecture, PreparedByUserId = Architect, Name = "الإنشائي",
-                DrawingNumber = "S-01", DrawingDate = DateTime.Today, Status = DrawingStatus.Approved, CreatedAt = DateTime.Now
+                Id = 50,
+                ProjectId = Project,
+                DepartmentId = Architecture,
+                PreparedByUserId = Architect,
+                Name = "الإنشائي",
+                DrawingNumber = "S-01",
+                DrawingDate = DateTime.Today,
+                Status = DrawingStatus.Approved,
+                CreatedAt = DateTime.Now
             },
             new ArchitecturalDrawing
             {
-                Id = 51, ProjectId = Project, DepartmentId = Architecture, PreparedByUserId = Architect, Name = "المعماري",
-                DrawingNumber = "A-01", DrawingDate = DateTime.Today, Status = DrawingStatus.Approved, CreatedAt = DateTime.Now
+                Id = 51,
+                ProjectId = Project,
+                DepartmentId = Architecture,
+                PreparedByUserId = Architect,
+                Name = "المعماري",
+                DrawingNumber = "A-01",
+                DrawingDate = DateTime.Today,
+                Status = DrawingStatus.Approved,
+                CreatedAt = DateTime.Now
             });
         _db.ArchitecturalVersions.AddRange(
             new ArchitecturalVersion { Id = 61, DrawingId = 51, CreatedByUserId = Architect, VersionNumber = 1, VersionDate = DateTime.Today, Status = DrawingStatus.Approved },
@@ -539,8 +580,16 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         var at = DateTime.Now.AddHours(-1);
         StudyAttachment File(int id, string name, string type, int? drawing = null, int? version = null) => new()
         {
-            Id = id, DrawingId = drawing, VersionId = version, AttachmentTypeId = 1, UploadedByUserId = Architect, FileName = name,
-            ContentType = type, Size = 10, StorageKey = $"studies/projects/{Project}/{id:D32}", UploadedAt = at.AddMinutes(id)
+            Id = id,
+            DrawingId = drawing,
+            VersionId = version,
+            AttachmentTypeId = 1,
+            UploadedByUserId = Architect,
+            FileName = name,
+            ContentType = type,
+            Size = 10,
+            StorageKey = $"studies/projects/{Project}/{id:D32}",
+            UploadedAt = at.AddMinutes(id)
         };
         _db.StudyAttachments.AddRange(
             File(1, "إنشائي.pdf", "application/pdf", drawing: 50),
@@ -573,8 +622,14 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         _db.Roles.Add(new Role { Id = id, Name = $"Role-{id}" });
         _db.Users.Add(new User
         {
-            Id = id, RoleId = id, BranchId = 5, DepartmentId = departmentId, FullName = name,
-            Email = $"user{id}@test.invalid", PasswordHash = "test", IsActive = true
+            Id = id,
+            RoleId = id,
+            BranchId = 5,
+            DepartmentId = departmentId,
+            FullName = name,
+            Email = $"user{id}@test.invalid",
+            PasswordHash = "test",
+            IsActive = true
         });
         foreach (var permission in permissions)
             _db.RolePermissions.Add(new RolePermission { RoleId = id, PermissionId = _db.Permissions.Local.Single(p => p.Name == permission).Id });

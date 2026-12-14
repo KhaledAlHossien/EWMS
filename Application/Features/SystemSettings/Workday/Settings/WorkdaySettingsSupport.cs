@@ -1,7 +1,7 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Request.SystemSettings;
+using Application.DTOs.Response.SystemSettings;
+using Application.Interfaces.Identity;
+using Domain.Entities.SystemSettings;
 
 namespace Application.Features.SystemSettings.Workday.Settings
 {

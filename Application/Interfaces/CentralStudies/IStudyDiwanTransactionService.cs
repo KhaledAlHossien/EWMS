@@ -1,7 +1,7 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
 
-namespace Application.Interfaces
+namespace Application.Interfaces.CentralStudies
 {
     /// <summary>معاملات الديوان (DWN) — مستند بين الرد المعتمد وأمر البدء</summary>
     public interface IStudyDiwanTransactionService

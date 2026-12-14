@@ -1,5 +1,5 @@
 using Application.Common;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
 
 namespace Application.Features.AssignedTasks
 {

@@ -1,6 +1,7 @@
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
-namespace Application.Interfaces
+namespace Application.Interfaces.CentralStudies
 {
     /// <summary>سطور التوقيع على مستندات الدراسات</summary>
     public interface IStudyApprovalService

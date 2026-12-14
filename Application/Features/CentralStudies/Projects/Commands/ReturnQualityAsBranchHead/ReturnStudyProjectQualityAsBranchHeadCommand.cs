@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Projects.Commands.ReturnQualityAsBranchHead

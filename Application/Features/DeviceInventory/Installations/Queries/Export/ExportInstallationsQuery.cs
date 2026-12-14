@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.DeviceInventory;
 using MediatR;
 
 namespace Application.Features.DeviceInventory.Installations.Queries.Export

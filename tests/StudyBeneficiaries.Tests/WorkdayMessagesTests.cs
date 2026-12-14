@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.SystemSettings;
 using Application.Features.SystemSettings.WelcomeMessages;
 using Application.Features.SystemSettings.WelcomeMessages.Commands.Delete;
 using Application.Features.SystemSettings.WelcomeMessages.Commands.Update;
@@ -6,11 +6,18 @@ using Application.Features.SystemSettings.Workday;
 using Application.Features.SystemSettings.Workday.Queries.MyDay;
 using Application.Features.SystemSettings.Workday.Settings;
 using Application.Features.SystemSettings.Workday.Settings.Commands.Update;
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.Interfaces.Identity;
+using Domain.Entities.AssignedTasks;
+using Domain.Entities.Identity;
+using Domain.Entities.SystemSettings;
+using Domain.Entities.Vacations;
+using Domain.Enums.AssignedTasks;
+using Domain.Enums.SystemSettings;
+using Domain.Enums.Vacations;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.Identity;
+using Infrastructure.Persistence.Repositories.SystemSettings;
+using Infrastructure.Persistence.Repositories.Vacations;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -164,8 +171,15 @@ public sealed class WorkdayMessagesTests : IDisposable
     {
         var m = new WelcomeMessage
         {
-            Title = "يا {الاسم}", Message = "نص {الاسم}", IsActive = active, Period = period, Category = WelcomeMessageCategory.Greeting,
-            DaysOfWeek = days, Season = season, IsSystem = system, CreatedAt = DateTime.UtcNow
+            Title = "يا {الاسم}",
+            Message = "نص {الاسم}",
+            IsActive = active,
+            Period = period,
+            Category = WelcomeMessageCategory.Greeting,
+            DaysOfWeek = days,
+            Season = season,
+            IsSystem = system,
+            CreatedAt = DateTime.UtcNow
         };
         _db.WelcomeMessages.Add(m);
         _db.SaveChanges();
@@ -266,8 +280,14 @@ public sealed class WorkdayMessagesTests : IDisposable
         if (!_db.VacationType.Any()) _db.VacationType.Add(new VacationType { Id = 1, Name = "إجازة سنوية" });
         _db.Vacation.Add(new Vacation
         {
-            UserId = userId, VacationTypeId = 1, DepartmentId = 1, BranchId = 1, Status = status, VacDayCount = days,
-            StartVac = end.AddDays(-days), EndVac = end,
+            UserId = userId,
+            VacationTypeId = 1,
+            DepartmentId = 1,
+            BranchId = 1,
+            Status = status,
+            VacDayCount = days,
+            StartVac = end.AddDays(-days),
+            EndVac = end,
             Segments = { new VacationSegment { StartDate = end.AddDays(-days), EndDate = end, Days = days } }
         });
         _db.SaveChanges();
@@ -324,7 +344,10 @@ public sealed class WorkdayMessagesTests : IDisposable
         void Task(int? assignee, AssignedTaskStatus status, DateTime? due = null, DateTime? completedLocal = null) =>
             _db.AssignedTasks.Add(new AssignedTask
             {
-                Title = "م", AssigneeUserId = assignee, Status = status, DueDate = due,
+                Title = "م",
+                AssigneeUserId = assignee,
+                Status = status,
+                DueDate = due,
                 CompletedAt = completedLocal == null ? null : DateTime.SpecifyKind(completedLocal.Value, DateTimeKind.Local).ToUniversalTime()
             });
 

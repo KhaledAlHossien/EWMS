@@ -1,15 +1,10 @@
+using Domain.Entities.DeviceInventory;
+using Domain.Entities.Identity;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
+
 namespace Domain.Entities.CentralStudiesBranch
 {
-    /// <summary>المستند الرسمي في سلسلة ما قبل المشروع: حالة + منشئ + توقيت + منع الحفظ المتزامن</summary>
-    public interface IStudyDocument
-    {
-        int Id { get; }
-        StudyDocumentStatus Status { get; set; }
-        int CreatedByUserId { get; set; }
-        DateTime CreatedAt { get; set; }
-        DateTime? UpdatedAt { get; set; }
-    }
-
     /// <summary>
     /// طلب تجهيز دراسة تكاليف — جذر السلسلة: الطلب ← التكليف (IPA) ← الرد ← أمر البدء (PIO) ← المشروع، كلها 1:1.
     /// السجل يتبع فرع الدراسات في النظام (BranchId = فرع «فرع الدراسة» المختار)، وحدّ صلاحيات الدراسات = فرع الطلب.

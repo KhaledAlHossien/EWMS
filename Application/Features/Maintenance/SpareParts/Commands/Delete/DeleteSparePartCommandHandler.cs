@@ -1,5 +1,6 @@
 using Application.Common;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Maintenance;
 using MediatR;
 
 namespace Application.Features.Maintenance.SpareParts.Commands.Delete

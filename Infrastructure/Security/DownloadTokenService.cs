@@ -1,10 +1,9 @@
 using System.Buffers.Text;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Application.Common;
-using Application.Interfaces;
+using Application.Interfaces.Common;
 using Infrastructure.Persistence.Data;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;

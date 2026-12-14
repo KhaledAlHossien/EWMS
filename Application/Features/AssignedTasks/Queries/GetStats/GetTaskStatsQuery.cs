@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.AssignedTasks;
 using MediatR;
 
 namespace Application.Features.AssignedTasks.Queries.GetStats

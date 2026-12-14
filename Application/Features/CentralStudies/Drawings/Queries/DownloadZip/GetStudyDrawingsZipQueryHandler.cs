@@ -1,6 +1,6 @@
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities.CentralStudiesBranch;
+using Application.Interfaces.Common;
+using Domain.Enums.CentralStudiesBranch;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Drawings.Queries.DownloadZip

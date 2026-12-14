@@ -1,7 +1,7 @@
 using Application.Common;
-using Application.DTOs.Response;
+using Application.DTOs.Response.Reports;
 using Application.Features.Reports;
-using Application.Interfaces;
+using Application.Interfaces.Reports;
 using Infrastructure.Persistence.Data;
 using Microsoft.EntityFrameworkCore;
 

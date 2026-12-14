@@ -1,7 +1,7 @@
-﻿using Application.DTOs.Response;
+﻿using Application.DTOs.Response.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
 
-namespace Application.Interfaces
+namespace Application.Interfaces.CentralStudies
 {
     /// <summary>قوائم فرع الدراسات: أفرع الدراسات، أنواع المرفقات، الاختصاصات الهندسية، الجهات المستفيدة</summary>
     public interface IStudyLookupService

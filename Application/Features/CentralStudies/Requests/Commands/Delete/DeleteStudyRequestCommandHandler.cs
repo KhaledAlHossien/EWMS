@@ -1,4 +1,4 @@
-﻿using Application.Interfaces;
+﻿using Application.Interfaces.CentralStudies;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Requests.Commands.Delete

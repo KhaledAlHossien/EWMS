@@ -1,5 +1,5 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.AssignedTasks;
+using Application.Interfaces.AssignedTasks;
 using ClosedXML.Excel;
 
 namespace Infrastructure.Files

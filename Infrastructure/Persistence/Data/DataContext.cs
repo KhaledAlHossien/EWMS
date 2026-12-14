@@ -1,12 +1,17 @@
-﻿using Domain.Entities;
+﻿using Domain.Entities.AssignedTasks;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.DeviceInventory;
+using Domain.Entities.Identity;
 using Domain.Entities.Maintenance;
-using Domain.Enums;
+using Domain.Entities.MapLayers;
+using Domain.Entities.Notifications;
+using Domain.Entities.Organization;
+using Domain.Entities.Reports;
+using Domain.Entities.SystemSettings;
+using Domain.Entities.ToDoLists;
+using Domain.Entities.Vacations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Infrastructure.Persistence.Data
 {
@@ -120,7 +125,7 @@ namespace Infrastructure.Persistence.Data
         public DbSet<VacationSegment> VacationSegments { get; set; }
         public DbSet<PublicHoliday> PublicHolidays { get; set; }
         public DbSet<WelcomeMessage> WelcomeMessages { get; set; }
-        public DbSet<Domain.Entities.WorkdaySettings> WorkdaySettings { get; set; }
+        public DbSet<Domain.Entities.SystemSettings.WorkdaySettings> WorkdaySettings { get; set; }
         public DbSet<VacationAttachment> VacationAttachments { get; set; }
         public DbSet<VacationAttachmentContent> VacationAttachmentContents { get; set; }
         public DbSet<UserToken> UserTokens { get; set; }
@@ -711,8 +716,6 @@ namespace Infrastructure.Persistence.Data
                 entity.Property(v => v.ManagerAccept)
                     .HasDefaultValue(false);
 
-                
-
                 // ⚠ لا HasDefaultValue على خصائص bool: EF يعتبر false "غير محددة" فيحذفها من INSERT
                 // فتكتب قاعدة البيانات الافتراضي بدلها (كانت الإجازة غير المدفوعة تُحفظ مدفوعة —
                 // أصلحته migration Fix_Vacation_Bool_Defaults). القيمة الافتراضية من مُهيّئ الـ Entity.
@@ -725,7 +728,6 @@ namespace Infrastructure.Persistence.Data
 
                 entity.Property(v => v.RejectionReason)
                     .HasMaxLength(500);
-
 
                 // ----- العلاقات -----
 
@@ -752,9 +754,6 @@ namespace Infrastructure.Persistence.Data
                     .WithMany()
                     .HasForeignKey(v => v.BranchId)
                     .OnDelete(DeleteBehavior.Restrict);
-
-
-                
 
                 // علاقة RejectedByUser
                 entity.HasOne(v => v.RejectedByUser)
@@ -866,7 +865,7 @@ namespace Infrastructure.Persistence.Data
             });
 
             // إعدادات الدوام ومواقيت الصلاة: صف واحد (Id = 1 تُدخله الـ migration)، UpdatedByUserId بلا FK
-            builder.Entity<Domain.Entities.WorkdaySettings>(entity =>
+            builder.Entity<Domain.Entities.SystemSettings.WorkdaySettings>(entity =>
             {
                 entity.Property(s => s.Id).ValueGeneratedNever();
                 entity.Property(s => s.City).HasMaxLength(100).IsRequired();

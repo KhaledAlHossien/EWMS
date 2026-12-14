@@ -1,6 +1,6 @@
 ﻿using System.Security.Claims;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Approvals.Commands.Decide;
 using Application.Features.CentralStudies.Responses;
@@ -8,13 +8,19 @@ using Application.Features.CentralStudies.Responses.Commands.Submit;
 using Application.Features.CentralStudies.Responses.Commands.UpdatePlanning;
 using Application.Features.CentralStudies.Responses.Commands.UpdatePlanningOfficeDays;
 using Application.Helper.Profiles;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using AutoMapper;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
-using Domain.Enums;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
+using Domain.Enums.Notifications;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.Identity;
+using Infrastructure.Persistence.Repositories.Notifications;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -111,7 +117,8 @@ public sealed class StudyResponsePartsTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => Decide(Planner, rows[1].Id, StudyDecision.Approved));
         await UpdatePlanning(new StudyResponsePlanningFormDto
         {
-            RequiredDays = 45, StaffEstimates = [new ResponseStaffFormDto { DisciplineId = 1, StaffCount = 2 }]
+            RequiredDays = 45,
+            StaffEstimates = [new ResponseStaffFormDto { DisciplineId = 1, StaffCount = 2 }]
         });
         var ready = await Detail(Planner);
         Assert.Empty(ready.PlanningPartMissing);
@@ -219,8 +226,13 @@ public sealed class StudyResponsePartsTests : IDisposable
     {
         var response = await _db.StudyAssignmentResponses.Include(r => r.Buildings).Include(r => r.CostItems).SingleAsync();
         response.SiteArea = 1500;
-        response.Buildings.Add(new ResponseBuilding { BuildingType = StudyBuildingType.NewConstruction, BuildingCount = 1, BuildingsArea = 200,
-            Details = [new ResponseBuildingDetail { BuildingType = StudyBuildingType.NewConstruction, SortOrder = 1, Code = "M1", Function = "مدرسة", Area = 200 }] });
+        response.Buildings.Add(new ResponseBuilding
+        {
+            BuildingType = StudyBuildingType.NewConstruction,
+            BuildingCount = 1,
+            BuildingsArea = 200,
+            Details = [new ResponseBuildingDetail { BuildingType = StudyBuildingType.NewConstruction, SortOrder = 1, Code = "M1", Function = "مدرسة", Area = 200 }]
+        });
         response.CostItems.Add(new ResponseCostItem { SortOrder = 1, Description = "إنشاء جديد — M1 — مدرسة", Unit = "م²", Quantity = 200, UnitPrice = 80 });
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
@@ -252,7 +264,8 @@ public sealed class StudyResponsePartsTests : IDisposable
         {
             var dto = new StudyResponsePlanningOfficeDaysFormDto
             {
-                PlanningOfficeDays = days, RowVersion = (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).RowVersion
+                PlanningOfficeDays = days,
+                RowVersion = (await _db.StudyAssignmentResponses.AsNoTracking().SingleAsync()).RowVersion
             };
             await new UpdateStudyResponsePlanningOfficeDaysCommandHandler(new StudyResponseService(_db), new StudyApprovalService(_db), kit, Support(user, kit))
                 .Handle(new(1, dto), default);
@@ -313,8 +326,14 @@ public sealed class StudyResponsePartsTests : IDisposable
         _db.StudyAssignments.Add(new StudyAssignment { Id = 1, RequestId = 1, FollowingDepartmentId = 1, CreatedByUserId = Planner, Status = StudyDocumentStatus.Approved, AssignmentNumber = "IPA-26-0001" });
         _db.StudyAssignmentResponses.Add(new StudyAssignmentResponse
         {
-            Id = 1, ResponseNumber = "RSP-26-0001", AssignmentId = 1, ResponseDate = new DateTime(2026, 12, 3),
-            CreatedByUserId = Following, Status = StudyDocumentStatus.Draft, Recommendation = recommendation, RowVersion = [1]
+            Id = 1,
+            ResponseNumber = "RSP-26-0001",
+            AssignmentId = 1,
+            ResponseDate = new DateTime(2026, 12, 3),
+            CreatedByUserId = Following,
+            Status = StudyDocumentStatus.Draft,
+            Recommendation = recommendation,
+            RowVersion = [1]
         });
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
@@ -325,8 +344,14 @@ public sealed class StudyResponsePartsTests : IDisposable
         _db.Roles.Add(new Role { Id = id, Name = $"Role-{id}" });
         _db.Users.Add(new User
         {
-            Id = id, RoleId = id, BranchId = 1, DepartmentId = departmentId, FullName = $"User {id}",
-            Email = $"user{id}@test.invalid", PasswordHash = "test", IsActive = true
+            Id = id,
+            RoleId = id,
+            BranchId = 1,
+            DepartmentId = departmentId,
+            FullName = $"User {id}",
+            Email = $"user{id}@test.invalid",
+            PasswordHash = "test",
+            IsActive = true
         });
         _db.RolePermissions.AddRange(permissions.Select(p => new RolePermission { RoleId = id, PermissionId = p }));
     }

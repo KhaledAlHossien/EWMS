@@ -1,4 +1,4 @@
-﻿using Application.DTOs.Response;
+﻿using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies.Drawings;
 using MediatR;
 

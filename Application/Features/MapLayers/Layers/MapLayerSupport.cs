@@ -1,9 +1,10 @@
 using System.Text.Json;
 using Application.Common;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Request.MapLayers;
+using Application.DTOs.Response.MapLayers;
+using Application.Interfaces.MapLayers;
+using Domain.Entities.MapLayers;
+using Domain.Enums.MapLayers;
 using static Application.Features.MapLayers.MapLayerRules;
 
 namespace Application.Features.MapLayers.Layers

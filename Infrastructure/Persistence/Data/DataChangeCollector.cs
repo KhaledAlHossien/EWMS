@@ -1,4 +1,4 @@
-using Application.Interfaces;
+using Application.Interfaces.Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 

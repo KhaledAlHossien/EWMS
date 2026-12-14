@@ -1,24 +1,12 @@
 using System.Linq.Expressions;
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.CentralStudies;
+using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies
 {
-    /// <summary>مستوى ما يراه المستخدم من تفاصيل مشروع (الأوسع أولاً)</summary>
-    public enum StudyViewLevel
-    {
-        /// <summary>كل شيء (ViewFullStudyProject، أو مدير المشروع، أو مدير النظام)</summary>
-        Full = 1,
-        /// <summary>مهام قسمه ومراحله وفريقه (ViewDepartmentStudyTasks)</summary>
-        Department = 2,
-        /// <summary>مهام مكتبه وموظفيه وفريق مكتبه (ViewOfficeStudyTasks)</summary>
-        Office = 3,
-        /// <summary>مهامه فقط (المسندة إليه أو إلى مكتبه أو قسمه) وزملاء مكتبه</summary>
-        Mine = 4
-    }
-
     /// <summary>
     /// حدّ رؤية مشروع دراسة (2026-11-10): القاعدة الوحيدة لتفاصيل المشروع (المراحل والمهام والمخطط الزمني والفريق والتواقيع
     /// والمرفقات وسجل النشاط). حدّ الفرع يُفحص قبلها (EnsureInScope)، وهي تحدّد ما يراه المستخدم داخل مشاريع فرعه.
@@ -88,18 +76,18 @@ namespace Application.Features.CentralStudies
                 case StudyViewLevel.Full:
                     return null;
                 case StudyViewLevel.Department:
-                {
-                    var d = DepartmentId!.Value;
-                    return t => t.Stage.ResponsibleDepartmentId == d || t.DepartmentId == d
-                                || t.Office!.DepartmentId == d || t.Assignee!.DepartmentId == d;
-                }
+                    {
+                        var d = DepartmentId!.Value;
+                        return t => t.Stage.ResponsibleDepartmentId == d || t.DepartmentId == d
+                                    || t.Office!.DepartmentId == d || t.Assignee!.DepartmentId == d;
+                    }
                 case StudyViewLevel.Office:
-                {
-                    var o = OfficeId!.Value;
-                    var d = DepartmentId;
-                    return t => t.OfficeId == o || t.Assignee!.OfficeId == o || t.AssigneeUserId == u
-                                || (d != null && t.TargetType == StudyTaskTarget.Department && t.DepartmentId == d);
-                }
+                    {
+                        var o = OfficeId!.Value;
+                        var d = DepartmentId;
+                        return t => t.OfficeId == o || t.Assignee!.OfficeId == o || t.AssigneeUserId == u
+                                    || (d != null && t.TargetType == StudyTaskTarget.Department && t.DepartmentId == d);
+                    }
                 default:
                     if (OfficeId is int office)
                     {

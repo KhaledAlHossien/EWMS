@@ -1,9 +1,9 @@
-﻿using Domain.Entities.CentralStudiesBranch;
+﻿using Domain.Enums.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace Infrastructure.Persistence.Repositories
+namespace Infrastructure.Persistence.Repositories.CentralStudies
 {
     /// <summary>
     /// أساس مستودعات فرع الدراسات: الحفظ مع تحويل أخطاء قاعدة البيانات المتوقعة إلى رسائل عربية واضحة

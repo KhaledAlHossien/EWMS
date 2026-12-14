@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
 using Application.Common;
-using Application.Interfaces;
+using Application.Interfaces.Common;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 

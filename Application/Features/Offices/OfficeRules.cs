@@ -1,5 +1,6 @@
 using Application.Common;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Organization;
 
 namespace Application.Features.Offices
 {

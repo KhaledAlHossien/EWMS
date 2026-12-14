@@ -1,7 +1,7 @@
-﻿using Application.DTOs.Response;
-using Application.Interfaces;
+﻿using Application.DTOs.Response.Vacations;
+using Application.Interfaces.Vacations;
 using AutoMapper;
-using Domain.Entities;
+using Domain.Entities.Vacations;
 using MediatR;
 
 namespace Application.Features.VacationTypes.Commands.Create

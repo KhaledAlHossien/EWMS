@@ -1,5 +1,8 @@
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.Identity;
+using Application.Interfaces.MapLayers;
+using Domain.Enums.DeviceInventory;
 using MediatR;
 using static Application.Features.DeviceInventory.DeviceInventoryRules;
 

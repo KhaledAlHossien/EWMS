@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.SystemSettings;
 using Application.Features.SystemSettings.Workday;
 using FluentValidation;
 
