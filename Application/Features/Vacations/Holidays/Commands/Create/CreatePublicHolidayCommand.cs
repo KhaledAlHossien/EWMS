@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.Vacations;
+using Application.DTOs.Response.Vacations;
 using MediatR;
 
 namespace Application.Features.Vacations.Holidays.Commands.Create

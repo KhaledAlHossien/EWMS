@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 
 namespace Application.Features.CentralStudies.Schedules
 {

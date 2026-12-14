@@ -1,5 +1,5 @@
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.Vacations;
+using Domain.Entities.Vacations;
 using MediatR;
 
 namespace Application.Features.Vacations.Holidays.Commands.Delete

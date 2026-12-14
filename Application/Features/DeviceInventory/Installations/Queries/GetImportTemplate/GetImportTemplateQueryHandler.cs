@@ -1,4 +1,4 @@
-using Application.Interfaces;
+using Application.Interfaces.DeviceInventory;
 using MediatR;
 
 namespace Application.Features.DeviceInventory.Installations.Queries.GetImportTemplate

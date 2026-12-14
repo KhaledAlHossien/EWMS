@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.Vacations;
 using FluentValidation;
 
 namespace Application.Features.Vacations.Holidays

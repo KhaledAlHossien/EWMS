@@ -1,5 +1,5 @@
 using Application.Common;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
 using Infrastructure.Persistence.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;

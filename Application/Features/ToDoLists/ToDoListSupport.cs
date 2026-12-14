@@ -1,6 +1,6 @@
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.ToDoLists;
+using Domain.Entities.ToDoLists;
 
 namespace Application.Features.ToDoLists
 {

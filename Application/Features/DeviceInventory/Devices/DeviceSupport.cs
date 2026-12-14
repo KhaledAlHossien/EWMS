@@ -1,5 +1,6 @@
-using Application.DTOs.Request;
-using Domain.Entities;
+using Application.DTOs.Request.DeviceInventory;
+using Domain.Entities.DeviceInventory;
+
 using static Application.Features.DeviceInventory.DeviceInventoryRules;
 
 namespace Application.Features.DeviceInventory.Devices

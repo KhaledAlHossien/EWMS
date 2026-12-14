@@ -1,7 +1,9 @@
 ﻿using Application.Features.CentralStudies.Responses;
 using Application.Features.CentralStudies.Schedules;
-using Application.Interfaces;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.Identity;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Approvals
 {

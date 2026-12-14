@@ -1,7 +1,8 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.Maintenance;
+using Application.Interfaces.Maintenance;
+using Domain.Entities.Identity;
 using Domain.Entities.Maintenance;
+using Domain.Enums.Maintenance;
 
 namespace Application.Features.Maintenance.Transfers
 {
@@ -47,7 +48,11 @@ namespace Application.Features.Maintenance.Transfers
         public Task LogAsync(int requestId, User actor, MaintenanceActivityType type, string text) =>
             _requests.AddActivityAsync(new MaintenanceRequestActivity
             {
-                MaintenanceRequestId = requestId, UserId = actor.Id, Type = type, Text = text, CreatedAt = DateTime.UtcNow
+                MaintenanceRequestId = requestId,
+                UserId = actor.Id,
+                Type = type,
+                Text = text,
+                CreatedAt = DateTime.UtcNow
             });
     }
 }

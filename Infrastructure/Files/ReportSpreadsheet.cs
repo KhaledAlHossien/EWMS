@@ -1,5 +1,5 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Reports;
+using Application.Interfaces.Reports;
 using ClosedXML.Excel;
 
 namespace Infrastructure.Files

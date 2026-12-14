@@ -1,5 +1,5 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.SystemSettings;
+using Application.Interfaces.SystemSettings;
 using MediatR;
 
 namespace Application.Features.SystemSettings.WelcomeMessages.Queries.GetAll

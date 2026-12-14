@@ -1,5 +1,5 @@
-﻿using Application.DTOs.Response;
-using Application.Interfaces;
+﻿using Application.DTOs.Response.CentralStudies;
+using Application.Interfaces.Common;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Attachments.Commands.Upload

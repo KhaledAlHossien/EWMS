@@ -1,6 +1,7 @@
 ﻿using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
-namespace Application.Interfaces
+namespace Application.Interfaces.CentralStudies
 {
     /// <summary>المخططات (جدول واحد TPH) ونسخ المعماري واعتماد المخططات الأولي (CDA)</summary>
     public interface IStudyDrawingService

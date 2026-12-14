@@ -1,7 +1,7 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
-using Domain.Entities;
-using Domain.Enums;
+using Application.DTOs.Request.SystemSettings;
+using Application.DTOs.Response.SystemSettings;
+using Domain.Entities.SystemSettings;
+using Domain.Enums.SystemSettings;
 
 namespace Application.Features.SystemSettings.WelcomeMessages
 {

@@ -1,6 +1,6 @@
 ﻿using Domain.Entities.CentralStudiesBranch;
 
-namespace Application.Interfaces
+namespace Application.Interfaces.CentralStudies
 {
     /// <summary>مراحل المشاريع ومهامها</summary>
     public interface IStudyStageService

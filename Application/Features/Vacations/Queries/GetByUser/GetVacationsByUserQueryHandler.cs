@@ -1,11 +1,9 @@
 ﻿using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Vacations;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Vacations;
 using AutoMapper;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Application.Features.Vacations.Queries.GetByUser
 {

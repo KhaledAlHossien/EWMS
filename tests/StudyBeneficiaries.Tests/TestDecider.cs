@@ -1,10 +1,11 @@
-﻿using Application.Features.CentralStudies.QualityReports;
-using Application.Features.CentralStudies;
+﻿using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Approvals;
 using Application.Features.CentralStudies.Projects;
+using Application.Features.CentralStudies.QualityReports;
 using Application.Features.CentralStudies.Schedules;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.Identity;
 
 namespace StudyBeneficiaries.Tests;
 

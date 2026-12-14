@@ -1,6 +1,6 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.ToDoLists;
 using Application.Features.ToDoLists.Items;
-using Application.Interfaces;
+using Application.Interfaces.ToDoLists;
 using MediatR;
 
 namespace Application.Features.ToDoLists.Commands.SetArchived

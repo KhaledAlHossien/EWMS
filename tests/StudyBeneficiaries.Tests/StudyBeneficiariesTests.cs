@@ -1,7 +1,7 @@
 using System.Reflection;
-using API.Controllers;
+using API.Controllers.CentralStudies;
 using Application.Common;
-using Application.DTOs.Request;
+using Application.DTOs.Request.CentralStudies;
 using Application.Features.CentralStudies.Lookups;
 using Application.Features.CentralStudies.Lookups.Catalogs.Commands.Create;
 using Application.Features.CentralStudies.Lookups.Catalogs.Commands.Delete;
@@ -12,7 +12,7 @@ using Application.Helper.Profiles;
 using AutoMapper;
 using Domain.Entities.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -43,7 +43,9 @@ public class StudyBeneficiariesTests : IDisposable
         var beneficiary = await Add();
         var request = _mapper.Map<StudyRequest>(new StudyRequestFormDto
         {
-            MainBeneficiaryId = beneficiary.Id, MainBeneficiary = "اسم مرسل من العميل", EntityCode = "FORGED"
+            MainBeneficiaryId = beneficiary.Id,
+            MainBeneficiary = "اسم مرسل من العميل",
+            EntityCode = "FORGED"
         });
         Assert.Null(request.EntityCode);
         var selected = await Support.BeneficiaryAsync(request.MainBeneficiaryId);

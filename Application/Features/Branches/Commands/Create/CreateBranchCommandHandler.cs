@@ -1,7 +1,7 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Organization;
+using Application.Interfaces.Organization;
 using AutoMapper;
-using Domain.Entities;
+using Domain.Entities.Organization;
 using MediatR;
 
 namespace Application.Features.Branches.Commands.Create

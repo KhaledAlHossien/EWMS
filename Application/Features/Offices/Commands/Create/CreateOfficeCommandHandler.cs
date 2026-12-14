@@ -1,9 +1,9 @@
-﻿using Application.DTOs.Response;
-using Application.Features.Offices;
-using Application.Interfaces;
+﻿using Application.DTOs.Response.Organization;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Organization;
 using AutoMapper;
 using MediatR;
-using OfficeEntity = Domain.Entities.Office;
+using OfficeEntity = Domain.Entities.Organization.Office;
 
 namespace Application.Features.Offices.Commands.Create
 {

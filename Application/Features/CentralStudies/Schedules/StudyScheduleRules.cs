@@ -1,5 +1,6 @@
 ﻿using Application.Common;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Schedules
 {

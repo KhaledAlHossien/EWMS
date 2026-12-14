@@ -1,7 +1,8 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.Maintenance;
+using Application.DTOs.Response.Maintenance;
 using AutoMapper;
 using Domain.Entities.Maintenance;
+using Domain.Enums.Maintenance;
 
 namespace Application.Helper.Profiles
 {

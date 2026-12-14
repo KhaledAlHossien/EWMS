@@ -1,8 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.MapLayers;
+using Domain.Entities.MapLayers;
+using Domain.Enums.MapLayers;
 
 namespace Application.Features.MapLayers.EntryFiles
 {

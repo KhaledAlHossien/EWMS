@@ -1,9 +1,7 @@
-﻿using Application.DTOs.Request;
-using Application.DTOs.Response;
+﻿using Application.DTOs.Request.Common;
+using Application.DTOs.Request.Vacations;
+using Application.DTOs.Response.Vacations;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Application.Features.Vacations.Commands.Create
 {

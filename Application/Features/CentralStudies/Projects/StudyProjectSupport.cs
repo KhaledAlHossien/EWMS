@@ -1,9 +1,10 @@
-﻿using Application.Features.CentralStudies.Archives;
-using Application.Common;
-using Application.DTOs.Response;
+﻿using Application.Common;
+using Application.DTOs.Response.CentralStudies;
+using Application.Features.CentralStudies.Archives;
 using Application.Features.CentralStudies.Schedules;
-using Application.Interfaces;
+using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using FluentValidation;
 
 namespace Application.Features.CentralStudies.Projects
@@ -36,7 +37,7 @@ namespace Application.Features.CentralStudies.Projects
         /// مدير مشروع الفرع الجغرافي = رئيس قسم التنسيق والارتباط (StudyKit.CoordinationHeadsAsync). المختار يجب أن يكون منهم؛
         /// بلا اختيار: من يحيل إن كان منهم، وإلا الرئيس الوحيد في الفرع، وإن تعدّدوا يُطلب الاختيار.
         /// </summary>
-        public async Task<Domain.Entities.User> CoordinationManagerAsync(int branchId, int? chosenId, Viewer viewer)
+        public async Task<Domain.Entities.Identity.User> CoordinationManagerAsync(int branchId, int? chosenId, Viewer viewer)
         {
             var heads = await _kit.CoordinationHeadsAsync(branchId);
             if (chosenId is int id)

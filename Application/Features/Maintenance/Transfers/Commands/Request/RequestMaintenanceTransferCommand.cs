@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.Maintenance;
+using Application.DTOs.Response.Maintenance;
 using MediatR;
 
 namespace Application.Features.Maintenance.Transfers.Commands.Request

@@ -1,4 +1,4 @@
-﻿using Application.DTOs.Response;
+﻿using Application.DTOs.Response.Vacations;
 using MediatR;
 
 namespace Application.Features.Vacations.Queries.GetById

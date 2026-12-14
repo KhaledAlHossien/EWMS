@@ -1,5 +1,5 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.ToDoLists;
+using Application.Interfaces.ToDoLists;
 using AutoMapper;
 using MediatR;
 

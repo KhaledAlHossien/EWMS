@@ -1,11 +1,8 @@
-﻿using Application.DTOs.Response;
+﻿using Application.DTOs.Response.Vacations;
 using Application.Features.VacationTypes.Commands.Create;
 using Application.Features.VacationTypes.Commands.Update;
 using AutoMapper;
-using Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Domain.Entities.Vacations;
 
 namespace Application.Helper.Profiles
 {

@@ -1,15 +1,21 @@
 using System.Security.Claims;
-using Application.DTOs.Request;
+using Application.DTOs.Request.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Requests;
 using Application.Features.CentralStudies.Requests.Commands.SetOfficialNumber;
 using Application.Helper.Profiles;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using AutoMapper;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.Identity;
+using Infrastructure.Persistence.Repositories.Notifications;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -40,8 +46,13 @@ public sealed class StudyVerbalRequestTests : IDisposable
         _db.RolePermissions.Add(new RolePermission { RoleId = Clerk, PermissionId = 1 });
         _db.Users.Add(new User
         {
-            Id = Clerk, RoleId = Clerk, BranchId = Branch, FullName = "موظف الديوان", Email = "clerk@test.invalid",
-            PasswordHash = "test", IsActive = true
+            Id = Clerk,
+            RoleId = Clerk,
+            BranchId = Branch,
+            FullName = "موظف الديوان",
+            Email = "clerk@test.invalid",
+            PasswordHash = "test",
+            IsActive = true
         });
         _db.SaveChanges();
     }
@@ -109,9 +120,16 @@ public sealed class StudyVerbalRequestTests : IDisposable
         var request = await AddRequestAsync(1, verbal: true);
         _db.StudyAssignments.Add(new StudyAssignment
         {
-            Id = 1, RequestId = 1, FollowingDepartmentId = 70, CreatedByUserId = Clerk, AssignmentNumber = "IPA-26-0001",
-            AssignmentDate = new DateTime(2026, 11, 20), ProjectCode = "0-26-N-XXX-77", ScopeSummary = "نطاق",
-            Status = StudyDocumentStatus.Approved, CreatedAt = DateTime.Now
+            Id = 1,
+            RequestId = 1,
+            FollowingDepartmentId = 70,
+            CreatedByUserId = Clerk,
+            AssignmentNumber = "IPA-26-0001",
+            AssignmentDate = new DateTime(2026, 11, 20),
+            ProjectCode = "0-26-N-XXX-77",
+            ScopeSummary = "نطاق",
+            Status = StudyDocumentStatus.Approved,
+            CreatedAt = DateTime.Now
         });
         _db.StudyProjects.Add(Project(1, 1, "0-26-N-XXX-77"));
         await _db.SaveChangesAsync();
@@ -180,10 +198,19 @@ public sealed class StudyVerbalRequestTests : IDisposable
     {
         var request = new StudyRequest
         {
-            Id = id, BranchId = Branch, StudyBranchId = studyBranchId, CreatedByUserId = Clerk, IsVerbal = verbal,
-            RequestNumber = verbal ? StudyRules.VerbalRequestNumber : number!, RequestDate = new DateTime(2026, 11, 18),
-            Urgency = StudyUrgency.Normal, WorkType = work, MainBeneficiary = "الجهة", GovernorateCode = "SY02",
-            Status = status, CreatedAt = DateTime.Now
+            Id = id,
+            BranchId = Branch,
+            StudyBranchId = studyBranchId,
+            CreatedByUserId = Clerk,
+            IsVerbal = verbal,
+            RequestNumber = verbal ? StudyRules.VerbalRequestNumber : number!,
+            RequestDate = new DateTime(2026, 11, 18),
+            Urgency = StudyUrgency.Normal,
+            WorkType = work,
+            MainBeneficiary = "الجهة",
+            GovernorateCode = "SY02",
+            Status = status,
+            CreatedAt = DateTime.Now
         };
         _db.StudyRequests.Add(request);
         await _db.SaveChangesAsync();
@@ -192,14 +219,27 @@ public sealed class StudyVerbalRequestTests : IDisposable
 
     private static StudyProject Project(int id, int requestId, string code) => new()
     {
-        Id = id, RequestId = requestId, BranchId = Branch, ManagerUserId = Clerk, CreatedByUserId = Clerk, Code = code,
-        Name = "مشروع " + id, Status = StudyProjectStatus.Running, CreatedAt = DateTime.Now
+        Id = id,
+        RequestId = requestId,
+        BranchId = Branch,
+        ManagerUserId = Clerk,
+        CreatedByUserId = Clerk,
+        Code = code,
+        Name = "مشروع " + id,
+        Status = StudyProjectStatus.Running,
+        CreatedAt = DateTime.Now
     };
 
     private static StudyRequestFormDto Form(bool isVerbal, string number) => new()
     {
-        IsVerbal = isVerbal, RequestNumber = number, RequestDate = new DateTime(2026, 11, 18),
-        Urgency = 2, WorkType = 1, MainBeneficiaryId = 7, GovernorateCode = "SY02", StudyBranchId = 1
+        IsVerbal = isVerbal,
+        RequestNumber = number,
+        RequestDate = new DateTime(2026, 11, 18),
+        Urgency = 2,
+        WorkType = 1,
+        MainBeneficiaryId = 7,
+        GovernorateCode = "SY02",
+        StudyBranchId = 1
     };
 
     private static SetStudyRequestOfficialNumberCommand Command(int id, string number) =>
@@ -215,7 +255,7 @@ public sealed class StudyVerbalRequestTests : IDisposable
 
     private sealed class SupportProbe(StudyVerbalRequestTests test)
     {
-        public async Task<Application.DTOs.Response.StudyRequestDto> ToDtoAsync(int id)
+        public async Task<Application.DTOs.Response.CentralStudies.StudyRequestDto> ToDtoAsync(int id)
         {
             var kit = test.Kit();
             var support = new StudyRequestSupport(new StudyRequestService(test._db), null!, kit, null!);

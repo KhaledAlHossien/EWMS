@@ -1,3 +1,6 @@
+using Domain.Entities.Identity;
+using Domain.Entities.Organization;
+
 namespace Domain.Entities.Maintenance
 {
     public class MaintenanceRequest //طلب صيانة

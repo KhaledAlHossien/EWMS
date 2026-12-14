@@ -1,4 +1,7 @@
-﻿using Application.Interfaces;
+﻿using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Organization;
 using MediatR;
 
 namespace Application.Features.Offices.Commands.Delete

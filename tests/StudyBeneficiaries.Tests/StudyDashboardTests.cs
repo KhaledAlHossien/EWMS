@@ -1,12 +1,12 @@
 using Application.Features.Dashboard;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.Organization;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.Dashboard;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
-using S = Domain.Entities.CentralStudiesBranch.StudyDocumentStatus;
-using P = Domain.Entities.CentralStudiesBranch.StudyProjectStatus;
+using P = Domain.Enums.CentralStudiesBranch.StudyProjectStatus;
+using S = Domain.Enums.CentralStudiesBranch.StudyDocumentStatus;
 
 namespace StudyBeneficiaries.Tests;
 
@@ -81,14 +81,18 @@ public sealed class StudyDashboardTests : IDisposable
 
     private static StudyAssignmentResponse Response(bool usd, decimal? rate) => new()
     {
-        Status = S.Approved, CostsInUsd = usd, UsdToSypRate = rate,
+        Status = S.Approved,
+        CostsInUsd = usd,
+        UsdToSypRate = rate,
         CostItems = [new() { Quantity = 2, UnitPrice = 100, Repetitions = 3 }]
     };
 
     private void Add(StudyBranch studyBranch, S status, StudyAssignmentResponse? response = null) =>
         _db.StudyRequests.Add(new StudyRequest
         {
-            Branch = studyBranch.Branch, StudyBranch = studyBranch, Status = status,
+            Branch = studyBranch.Branch,
+            StudyBranch = studyBranch,
+            Status = status,
             Assignment = response == null ? null : new StudyAssignment { Status = S.Approved, Response = response }
         });
 }

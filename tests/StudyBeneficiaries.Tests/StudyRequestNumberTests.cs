@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.CentralStudies;
 using Application.Features.CentralStudies.Requests;
 using Application.Features.CentralStudies.Requests.Commands.Create;
 using Application.Features.CentralStudies.Requests.Commands.Update;
@@ -6,7 +6,7 @@ using Application.Helper.Profiles;
 using AutoMapper;
 using Domain.Entities.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -117,8 +117,11 @@ public class StudyRequestNumberTests
     {
         var dto = new StudyDiwanTransactionFormDto
         {
-            ResponseId = 1, DispatchNumber = dispatch, DispatchDate = new DateTime(2026, 11, 20),
-            ReplyNumber = reply, ReplyDate = reply == null ? null : new DateTime(2026, 11, 25)
+            ResponseId = 1,
+            DispatchNumber = dispatch,
+            DispatchDate = new DateTime(2026, 11, 20),
+            ReplyNumber = reply,
+            ReplyDate = reply == null ? null : new DateTime(2026, 11, 25)
         };
         var errors = new Application.Features.CentralStudies.DiwanTransactions.StudyDiwanTransactionFormValidator().Validate(dto).Errors;
         Assert.Equal(valid, errors.Count == 0);
@@ -137,7 +140,12 @@ public class StudyRequestNumberTests
 
     private static StudyRequestFormDto ValidRequest() => new()
     {
-        RequestNumber = "001/2026", RequestDate = new DateTime(2026, 11, 18),
-        Urgency = 2, WorkType = 1, MainBeneficiaryId = 7, GovernorateCode = "SY02", StudyBranchId = 1
+        RequestNumber = "001/2026",
+        RequestDate = new DateTime(2026, 11, 18),
+        Urgency = 2,
+        WorkType = 1,
+        MainBeneficiaryId = 7,
+        GovernorateCode = "SY02",
+        StudyBranchId = 1
     };
 }

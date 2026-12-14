@@ -1,6 +1,6 @@
 ﻿using Application.Features.CentralStudies.Drawings;
-using Application.Interfaces;
-using Domain.Entities.CentralStudiesBranch;
+using Application.Interfaces.CentralStudies;
+using Domain.Enums.CentralStudiesBranch;
 using MediatR;
 
 namespace Application.Features.CentralStudies.DesignApprovals.Commands.Delete

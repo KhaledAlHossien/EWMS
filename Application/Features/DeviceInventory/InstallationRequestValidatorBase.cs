@@ -1,6 +1,6 @@
 using Application.Common;
-using Application.DTOs.Request;
-using Domain.Entities;
+using Application.DTOs.Request.DeviceInventory;
+using Domain.Enums.DeviceInventory;
 using FluentValidation;
 
 namespace Application.Features.DeviceInventory

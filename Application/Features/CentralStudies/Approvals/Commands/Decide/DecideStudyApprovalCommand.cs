@@ -1,5 +1,5 @@
-﻿using Application.DTOs.Request;
-using Application.DTOs.Response;
+﻿using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Approvals.Commands.Decide

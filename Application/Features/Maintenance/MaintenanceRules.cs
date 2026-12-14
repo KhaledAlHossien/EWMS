@@ -1,9 +1,9 @@
 using System.Linq.Expressions;
-using System.Text.RegularExpressions;
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.Identity;
+using Domain.Entities.Identity;
 using Domain.Entities.Maintenance;
+using Domain.Enums.Maintenance;
 
 namespace Application.Features.Maintenance
 {
@@ -44,7 +44,8 @@ namespace Application.Features.Maintenance
             var viewer = await ViewerAsync(users, permissions);
             return ScopesFor(viewer,
                 "ViewMaintenanceRequests", "EditMaintenanceRequest", "DeleteMaintenanceRequest", "AssignMaintenanceRequest", AppPermissions.ChangeMaintenanceStatus)
-                with { Transfer = viewer.Has("RequestMaintenanceTransfer") ? new Boundary(viewer.Id, null, false) : null };
+                with
+            { Transfer = viewer.Has("RequestMaintenanceTransfer") ? new Boundary(viewer.Id, null, false) : null };
         }
 
         public static async Task<Scopes> TaskScopesAsync(IUserService users, IUserPermissionService permissions) =>

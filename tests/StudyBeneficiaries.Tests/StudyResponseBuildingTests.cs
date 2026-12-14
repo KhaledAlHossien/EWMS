@@ -1,11 +1,12 @@
 using System.Text.Json;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Responses;
 using Application.Helper.Profiles;
 using AutoMapper;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -21,7 +22,9 @@ public class StudyResponseBuildingTests
         var response = new StudyAssignmentResponse();
         var building = new ResponseBuildingFormDto
         {
-            BuildingType = 1, BuildingCount = 2, BuildingsArea = 10,
+            BuildingType = 1,
+            BuildingCount = 2,
+            BuildingsArea = 10,
             Details = [
                 new() { Code = "  A-01 ", Function = " إدارة ", Area = 123.45m },
                 new() { Code = "A-02", Function = "مختبر", Area = 0.55m }
@@ -91,7 +94,9 @@ public class StudyResponseBuildingTests
         var response = new StudyAssignmentResponse();
         var group = new ResponseBuildingFormDto
         {
-            BuildingType = 1, BuildingCount = 2, Details = [
+            BuildingType = 1,
+            BuildingCount = 2,
+            Details = [
                 new() { Code = "A-01", Function = "إدارة", Area = 10m },
                 new() { Code = "A-02", Function = "مختبر", Area = 15m }
             ]
@@ -212,17 +217,23 @@ public class StudyResponseBuildingTests
     /// <summary>نموذج بالشكل الموحّد: بند تكلفة لكل سطر تفاصيل، بالترتيب نفسه</summary>
     private static StudyResponseFormDto Form(params ResponseBuildingFormDto[] buildings) => new()
     {
-        ResponseDate = new DateTime(2026, 11, 18), Recommendation = 1, Buildings = buildings.ToList(),
+        ResponseDate = new DateTime(2026, 11, 18),
+        Recommendation = 1,
+        Buildings = buildings.ToList(),
         CostItems = buildings.OrderBy(b => b.BuildingType).SelectMany(b => b.Details.Select(d => new ResponseCostItemFormDto
         {
             Description = StudyResponseBuildings.Description((StudyBuildingType)b.BuildingType, d.Code, d.Function),
-            Unit = StudyResponseBuildings.Unit, Quantity = d.Area, UnitPrice = 10m, Repetitions = d.Repetitions
+            Unit = StudyResponseBuildings.Unit,
+            Quantity = d.Area,
+            UnitPrice = 10m,
+            Repetitions = d.Repetitions
         })).ToList()
     };
 
     private static ResponseBuildingFormDto Group(int type, params (string Code, string Function, decimal Area)[] rows) => new()
     {
-        BuildingType = type, BuildingCount = rows.Length,
+        BuildingType = type,
+        BuildingCount = rows.Length,
         Details = rows.Select(r => new ResponseBuildingDetailFormDto { Code = r.Code, Function = r.Function, Area = r.Area }).ToList()
     };
 }

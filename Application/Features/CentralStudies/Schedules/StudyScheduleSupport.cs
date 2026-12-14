@@ -1,7 +1,8 @@
 ﻿using Application.Common;
 using Application.Features.CentralStudies.Projects;
-using Application.Interfaces;
+using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Schedules
 {

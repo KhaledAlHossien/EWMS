@@ -1,4 +1,4 @@
-﻿using Application.DTOs.Response;
+﻿using Application.DTOs.Response.Notifications;
 using MediatR;
 
 namespace Application.Features.Notifications.Queries.GetMy

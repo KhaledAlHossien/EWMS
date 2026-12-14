@@ -1,8 +1,9 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.ToDoLists;
+using Application.Interfaces.Identity;
+using Application.Interfaces.ToDoLists;
 using AutoMapper;
-using Domain.Entities;
+using Domain.Entities.ToDoLists;
 
 namespace Application.Features.ToDoLists.Items
 {

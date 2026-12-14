@@ -1,6 +1,7 @@
-﻿using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities.CentralStudiesBranch;
+﻿using Application.DTOs.Response.CentralStudies;
+using Application.DTOs.Response.Common;
+using Application.Interfaces.CentralStudies;
+using Domain.Enums.CentralStudiesBranch;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Projects.Queries.Search

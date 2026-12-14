@@ -1,3 +1,7 @@
+using Domain.Entities.Identity;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
+
 namespace Domain.Entities.CentralStudiesBranch
 {
     /// <summary>
@@ -42,25 +46,5 @@ namespace Domain.Entities.CentralStudiesBranch
         public List<StartOrderResource> Resources { get; set; } = [];
 
         public StudyProject? Project { get; set; }
-    }
-
-    /// <summary>مهندس مخصص للدراسة (المهندس مرة واحدة لكل أمر)</summary>
-    public class StartOrderEngineer
-    {
-        public int StartOrderId { get; set; }
-        public int EngineerUserId { get; set; }
-        public User Engineer { get; set; } = null!;
-        public int DisciplineId { get; set; }
-        public EngineeringDiscipline Discipline { get; set; } = null!;
-    }
-
-    /// <summary>مورد مخصص للدراسة</summary>
-    public class StartOrderResource
-    {
-        public int Id { get; set; }
-        public int StartOrderId { get; set; }
-        public string Item { get; set; } = string.Empty;
-        public decimal Quantity { get; set; }
-        public string? Note { get; set; }
     }
 }

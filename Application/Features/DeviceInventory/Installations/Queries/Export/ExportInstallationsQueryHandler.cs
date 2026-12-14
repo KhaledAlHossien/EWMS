@@ -1,7 +1,10 @@
 using Application.Common;
-using Application.DTOs.Request;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Request.DeviceInventory;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Reports;
+using Domain.Enums.DeviceInventory;
+using Domain.Enums.Reports;
 using MediatR;
 using static Application.Features.DeviceInventory.DeviceInventoryRules;
 

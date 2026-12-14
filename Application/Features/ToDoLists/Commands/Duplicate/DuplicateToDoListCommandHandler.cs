@@ -1,7 +1,7 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.ToDoLists;
 using Application.Features.ToDoLists.Items;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.ToDoLists;
+using Domain.Entities.ToDoLists;
 using MediatR;
 
 namespace Application.Features.ToDoLists.Commands.Duplicate
@@ -29,10 +29,19 @@ namespace Application.Features.ToDoLists.Commands.Duplicate
             var now = DateTime.UtcNow;
             var copy = new ToDoList
             {
-                UserId = source.UserId, Name = name, Description = source.Description, Color = source.Color, Icon = source.Icon,
+                UserId = source.UserId,
+                Name = name,
+                Description = source.Description,
+                Color = source.Color,
+                Icon = source.Icon,
                 Items = source.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select((i, index) => new ToDoItem
                 {
-                    Title = i.Title, Note = i.Note, IsImportant = i.IsImportant, Color = i.Color, SortOrder = index, CreatedAt = now
+                    Title = i.Title,
+                    Note = i.Note,
+                    IsImportant = i.IsImportant,
+                    Color = i.Color,
+                    SortOrder = index,
+                    CreatedAt = now
                 }).ToList()
             };
             var created = await _service.AddAsync(copy);

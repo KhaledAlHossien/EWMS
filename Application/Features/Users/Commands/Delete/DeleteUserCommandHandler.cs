@@ -1,4 +1,11 @@
-using Application.Interfaces;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Maintenance;
+using Application.Interfaces.MapLayers;
+using Application.Interfaces.Reports;
+using Application.Interfaces.Vacations;
 using MediatR;
 
 namespace Application.Features.Users.Commands.Delete
@@ -81,7 +88,6 @@ namespace Application.Features.Users.Commands.Delete
 
             if (await _studies.ExistsForUserAsync(user.Id))
                 throw new InvalidOperationException("لا يمكن حذف موظف له سجلات في فرع الدراسات (مستندات أو تواقيع أو فرق ومهام مشاريع) — عطّل حسابه بدلاً من ذلك");
-
 
             return await _userService.DeleteAsync(user);
         }

@@ -1,4 +1,5 @@
-﻿using Application.Interfaces;
+﻿using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using MediatR;
 
 namespace Application.Features.Notifications.Queries.GetUnreadCount

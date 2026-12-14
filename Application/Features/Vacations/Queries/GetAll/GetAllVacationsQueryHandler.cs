@@ -1,6 +1,7 @@
 ﻿using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Vacations;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Vacations;
 using AutoMapper;
 using MediatR;
 
@@ -34,7 +35,7 @@ namespace Application.Features.Vacations.Queries.GetAll
             var viewer = await Viewer.CurrentAsync(_userService, _permissions);
             var user = viewer.User;
 
-            List<Domain.Entities.Vacation> list;
+            List<Domain.Entities.Vacations.Vacation> list;
             if (viewer.IsSuperAdmin)
             {
                 list = await _service.GetAllAsync();

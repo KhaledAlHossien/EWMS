@@ -1,4 +1,4 @@
-using Domain.Enums;
+using Domain.Enums.AssignedTasks;
 using FluentValidation;
 
 namespace Application.Features.AssignedTasks.Commands.ChangeStatus

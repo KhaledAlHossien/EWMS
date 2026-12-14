@@ -1,6 +1,7 @@
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -69,14 +70,20 @@ public sealed class StudyChainQualityFlagTests : IDisposable
         Assert.False(chain.ProjectQualityReturned);
     }
 
-    private async Task<Application.DTOs.Response.StudyChainDto> ChainAsync(
+    private async Task<Application.DTOs.Response.CentralStudies.StudyChainDto> ChainAsync(
         StudyQualityPhase phase, DateTime? referredAt, DateTime? returnedAt, string? reason)
     {
         var request = new StudyRequest { BranchId = 1, StudyBranch = new StudyBranch { Name = "المركزية", Code = 0, Track = StudyTrack.Full } };
         request.Project = new StudyProject
         {
-            BranchId = 1, Code = "0-26-N-1-1", ManagerUserId = 1, Status = StudyProjectStatus.Running,
-            QualityPhase = phase, QualityReferredAt = referredAt, QualityReturnedAt = returnedAt, QualityReturnReason = reason
+            BranchId = 1,
+            Code = "0-26-N-1-1",
+            ManagerUserId = 1,
+            Status = StudyProjectStatus.Running,
+            QualityPhase = phase,
+            QualityReferredAt = referredAt,
+            QualityReturnedAt = returnedAt,
+            QualityReturnReason = reason
         };
         _db.StudyRequests.Add(request);
         await _db.SaveChangesAsync();

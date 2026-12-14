@@ -1,7 +1,9 @@
 using Application.Common;
-using Application.DTOs.Request;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Request.DeviceInventory;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.Organization;
+using Domain.Entities.DeviceInventory;
+using Domain.Enums.DeviceInventory;
 using static Application.Features.DeviceInventory.DeviceInventoryRules;
 
 namespace Application.Features.DeviceInventory.Installations

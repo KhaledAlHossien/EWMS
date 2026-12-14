@@ -1,4 +1,4 @@
-using Application.Interfaces;
+using Application.Interfaces.AssignedTasks;
 using MediatR;
 
 namespace Application.Features.AssignedTasks.Commands.DeleteRecurrence

@@ -1,9 +1,11 @@
 using System.Globalization;
 using Application.Common;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Request.DeviceInventory;
+using Application.DTOs.Response.DeviceInventory;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.Identity;
+using Domain.Entities.DeviceInventory;
+using Domain.Enums.DeviceInventory;
 using FluentValidation;
 using MediatR;
 using static Application.Features.DeviceInventory.DeviceInventoryRules;
@@ -83,10 +85,22 @@ namespace Application.Features.DeviceInventory.Installations.Commands.Import
 
                 var dto = new InstallationRequestDto
                 {
-                    DeviceId = 1, SiteId = 1,   // يُتحقق منهما أعلاه وأدناه
-                    Ip = row.Ip, SubnetMask = row.SubnetMask, Gateway = row.Gateway, UserName = row.UserName, Pass = row.Pass,
-                    Note = row.Note, SN = row.SN, InstallLocation = row.InstallLocation, MacAddress = row.MacAddress, Port = row.Port,
-                    Vlan = vlan, Firmware = row.Firmware, InstallDate = installDate, Status = (int)(status ?? InstallationStatus.Active)
+                    DeviceId = 1,
+                    SiteId = 1,   // يُتحقق منهما أعلاه وأدناه
+                    Ip = row.Ip,
+                    SubnetMask = row.SubnetMask,
+                    Gateway = row.Gateway,
+                    UserName = row.UserName,
+                    Pass = row.Pass,
+                    Note = row.Note,
+                    SN = row.SN,
+                    InstallLocation = row.InstallLocation,
+                    MacAddress = row.MacAddress,
+                    Port = row.Port,
+                    Vlan = vlan,
+                    Firmware = row.Firmware,
+                    InstallDate = installDate,
+                    Status = (int)(status ?? InstallationStatus.Active)
                 };
                 errors.AddRange((await validator.ValidateAsync(dto, ct)).Errors.Select(e => e.ErrorMessage));
 

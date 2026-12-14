@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 using Application.Common;
-using Domain.Entities;
+using Domain.Entities.Vacations;
 
 namespace Application.Features.Vacations
 {

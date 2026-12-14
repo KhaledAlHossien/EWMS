@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.CentralStudies;
 using Application.Features.CentralStudies.Responses;
 using Domain.Entities.CentralStudiesBranch;
 using Xunit;
@@ -17,7 +17,8 @@ public class StudyResponsePricingTests
     {
         var form = new StudyResponseFormDto
         {
-            ResponseDate = new DateTime(2026, 11, 18), Recommendation = 1,
+            ResponseDate = new DateTime(2026, 11, 18),
+            Recommendation = 1,
             UsdToSypRate = rate == null ? null : decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture)
         };
         Assert.Equal(valid, new StudyResponseFormValidator().Validate(form).IsValid);
@@ -34,7 +35,9 @@ public class StudyResponsePricingTests
 
         StudyResponseSupport.Apply(new StudyResponseFormDto
         {
-            CostsInUsd = true, InitialCost = 10m, UsdToSypRate = 150m,
+            CostsInUsd = true,
+            InitialCost = 10m,
+            UsdToSypRate = 150m,
             Buildings = [new() { BuildingType = 1, BuildingCount = 1, Details = [new() { Code = "A", Function = "مستودع", Area = 2 }] }],
             CostItems = [new() { Description = "إعادة تأهيل — A — مستودع", Unit = "م²", Quantity = 2, UnitPrice = 12.5m }]
         }, response);

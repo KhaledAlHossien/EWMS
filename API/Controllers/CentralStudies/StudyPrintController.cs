@@ -1,11 +1,11 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies.Print.Queries.GetPrint;
-using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace API.Controllers
+namespace API.Controllers.CentralStudies
 {
     /// <summary>
     /// طباعة نماذج الدراسات الورقية (الطلب، التكليف، الرد، أمر البدء، CDA). صلاحية PrintStudyDocuments مع صلاحية عرض المستند،

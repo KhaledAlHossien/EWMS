@@ -1,4 +1,4 @@
-﻿using Application.DTOs.Response;
+﻿using Application.DTOs.Response.CentralStudies;
 
 namespace Application.Features.CentralStudies.Tasks.Queries.GetByProject
 {

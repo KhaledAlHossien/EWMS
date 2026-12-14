@@ -1,6 +1,7 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.SystemSettings;
 using Application.Features.SystemSettings.Workday;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
+using Application.Interfaces.SystemSettings;
 using MediatR;
 
 namespace Application.Features.SystemSettings.WelcomeMessages.Queries.Today

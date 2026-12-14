@@ -1,6 +1,7 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.AssignedTasks;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.Identity;
 using MediatR;
 
 namespace Application.Features.AssignedTasks.Commands.UpdateChecklistItem

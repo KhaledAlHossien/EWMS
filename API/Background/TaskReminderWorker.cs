@@ -1,7 +1,12 @@
 using Application.Features.AssignedTasks;
 using Application.Features.MapLayers.EntryFiles;
 using Application.Features.ToDoLists;
-using Application.Interfaces;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.Common;
+using Application.Interfaces.Identity;
+using Application.Interfaces.MapLayers;
+using Application.Interfaces.Notifications;
+using Application.Interfaces.ToDoLists;
 
 namespace API.Background
 {

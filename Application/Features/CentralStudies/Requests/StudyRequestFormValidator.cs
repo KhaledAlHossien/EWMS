@@ -1,6 +1,6 @@
 ﻿using Application.Common;
-using Application.DTOs.Request;
-using Domain.Entities.CentralStudiesBranch;
+using Application.DTOs.Request.CentralStudies;
+using Domain.Enums.CentralStudiesBranch;
 using FluentValidation;
 
 namespace Application.Features.CentralStudies.Requests

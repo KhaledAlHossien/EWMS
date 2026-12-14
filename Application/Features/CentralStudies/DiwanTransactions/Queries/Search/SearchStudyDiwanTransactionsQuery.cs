@@ -1,5 +1,6 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
+using Application.DTOs.Response.Common;
 using MediatR;
 
 namespace Application.Features.CentralStudies.DiwanTransactions.Queries.Search

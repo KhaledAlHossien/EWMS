@@ -1,5 +1,7 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Common;
+using Application.DTOs.Response.Notifications;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using AutoMapper;
 using MediatR;
 
@@ -26,7 +28,9 @@ namespace Application.Features.Notifications.Queries.GetPage
             return new PagedResultDto<NotificationResponseDto>
             {
                 Items = _mapper.Map<List<NotificationResponseDto>>(items),
-                TotalCount = total, Page = page, PageSize = size
+                TotalCount = total,
+                Page = page,
+                PageSize = size
             };
         }
 

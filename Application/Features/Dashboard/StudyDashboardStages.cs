@@ -1,10 +1,7 @@
-using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Features.Dashboard
 {
-    /// <summary>مرحلة الدراسة في لوحة المؤشرات — لكل دراسة مرحلة واحدة</summary>
-    public enum StudyDashboardStage { AwaitingAssignment, Assigned, Responded, StartOrdered, Delivered, Cancelled }
-
     public static class StudyDashboardStages
     {
         /// <summary>

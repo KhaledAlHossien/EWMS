@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Domain.Entities;
+using Application.DTOs.Request.MapLayers;
+using Domain.Enums.MapLayers;
 using FluentValidation;
 using static Application.Features.MapLayers.MapLayerRules;
 

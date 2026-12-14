@@ -1,6 +1,6 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies.Approvals;
-using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Projects.Commands.ApproveQualityAsBranchHead

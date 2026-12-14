@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.DeviceInventory;
 using MediatR;
 
 namespace Application.Features.DeviceInventory.Installations.Commands.Verify

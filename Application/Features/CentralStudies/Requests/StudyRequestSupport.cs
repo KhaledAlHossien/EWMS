@@ -1,7 +1,9 @@
 ﻿using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.CentralStudies;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.DeviceInventory;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Requests
 {

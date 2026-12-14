@@ -1,4 +1,4 @@
-﻿using Application.DTOs.Request;
+﻿using Application.DTOs.Request.CentralStudies;
 using FluentValidation;
 
 namespace Application.Features.CentralStudies.Lookups.Catalogs

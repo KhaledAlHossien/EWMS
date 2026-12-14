@@ -1,12 +1,15 @@
 using Application.Common;
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Projects;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
-using Domain.Enums;
+using Domain.Entities.Identity;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
+using Domain.Enums.Notifications;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.Identity;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -30,7 +33,8 @@ public class StudyProjectReactivationTests
             hasPermission ? new HashSet<string> { StudyPermissions.CancelDocuments } : new HashSet<string>());
         var dto = new StudyProjectDto
         {
-            Status = (int)status, BranchId = 1,
+            Status = (int)status,
+            BranchId = 1,
             StartOrderStatus = (int)(approvedOrder ? StudyDocumentStatus.Approved : StudyDocumentStatus.Cancelled)
         };
 
@@ -64,7 +68,11 @@ public class StudyProjectReactivationTests
 
         var project = new StudyProject
         {
-            Id = 1, BranchId = 1, Code = "P-1", ManagerUserId = 1, Status = StudyProjectStatus.Cancelled,
+            Id = 1,
+            BranchId = 1,
+            Code = "P-1",
+            ManagerUserId = 1,
+            Status = StudyProjectStatus.Cancelled,
             Departments = [new() { DepartmentId = 1 }, new() { DepartmentId = 2 }, new() { DepartmentId = 3 }],
             Stages = [new ProjectStage
             {
@@ -106,7 +114,13 @@ public class StudyProjectReactivationTests
 
     private static User Employee(int id, int role = 1, int? department = null, int branch = 1, bool active = true) => new()
     {
-        Id = id, FullName = $"User {id}", Email = $"user{id}@example.invalid", PasswordHash = "test",
-        RoleId = role, DepartmentId = department, BranchId = branch, IsActive = active
+        Id = id,
+        FullName = $"User {id}",
+        Email = $"user{id}@example.invalid",
+        PasswordHash = "test",
+        RoleId = role,
+        DepartmentId = department,
+        BranchId = branch,
+        IsActive = active
     };
 }

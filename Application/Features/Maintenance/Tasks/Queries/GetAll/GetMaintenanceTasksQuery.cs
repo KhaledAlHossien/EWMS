@@ -1,4 +1,5 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.Common;
+using Application.DTOs.Response.Maintenance;
 using MediatR;
 
 namespace Application.Features.Maintenance.Tasks.Queries.GetAll

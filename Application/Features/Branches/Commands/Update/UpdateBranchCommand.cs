@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.Organization;
+using Application.DTOs.Response.Organization;
 using MediatR;
 
 namespace Application.Features.Branches.Commands.Update

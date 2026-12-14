@@ -1,6 +1,6 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.Identity;
 using AutoMapper;
-using Domain.Entities;
+using Domain.Entities.Identity;
 
 namespace Application.Helper.Profiles
 {

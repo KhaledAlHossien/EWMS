@@ -1,7 +1,9 @@
-﻿using Application.DTOs.Response;
+﻿using Application.DTOs.Response.CentralStudies;
 using Application.Features.MapLayers;
-using Application.Interfaces;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.Common;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Attachments.Commands.Upload

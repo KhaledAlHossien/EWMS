@@ -1,7 +1,9 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.MapLayers;
+using Application.Interfaces.Identity;
+using Application.Interfaces.MapLayers;
+using Application.Interfaces.Organization;
+using Domain.Entities.MapLayers;
 using MediatR;
 
 namespace Application.Features.MapLayers.Layers.Commands.Create

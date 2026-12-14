@@ -1,5 +1,5 @@
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.Identity;
+using Domain.Entities.Identity;
 
 namespace Application.Common;
 

@@ -1,7 +1,7 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies.Approvals;
 using Application.Features.CentralStudies.Projects;
-using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Schedules.Commands.Approve

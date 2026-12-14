@@ -1,18 +1,14 @@
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
+using Application.Interfaces.Organization;
+using Domain.Entities.AssignedTasks;
+using Domain.Enums.AssignedTasks;
+using Domain.Enums.Notifications;
 
 namespace Application.Features.AssignedTasks
 {
-    /// <summary>طلب إنشاء مهمة (من النموذج، أو من قالب، أو من العامل الدوري)</summary>
-    public sealed record NewTaskSpec(
-        string Title, string Description, int Priority, DateTime? DueDate,
-        string? TargetType, int TargetId, int? ParentTaskId,
-        IReadOnlyList<string>? Checklist = null,
-        /// <summary>غير null = مهمة دورية: يُكتب في السجل والإشعار بدل «أنشأ المهمة»</summary>
-        string? RecurringName = null);
-
     /// <summary>
     /// المصدر الوحيد لإنشاء مهمة مُسندة: يتحقق من صلاحية المُسنِد وحدّ الجهة (أقسام فرعه / مكاتب قسمه / موظفو مكتبه، أو ضمن وحدة الأصل عند التفويض)
     /// ثم يحفظ المهمة وسجلها ويُشعر المنفِّذين. يستعمله معالج الإنشاء ومعالج المهام الدورية بـ Viewer صاحب التكرار وقت التنفيذ.

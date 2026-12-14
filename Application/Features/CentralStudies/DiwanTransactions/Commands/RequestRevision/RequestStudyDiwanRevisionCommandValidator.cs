@@ -1,4 +1,4 @@
-using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using FluentValidation;
 
 namespace Application.Features.CentralStudies.DiwanTransactions.Commands.RequestRevision

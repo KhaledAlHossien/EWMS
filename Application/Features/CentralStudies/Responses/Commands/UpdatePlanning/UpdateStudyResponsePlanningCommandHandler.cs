@@ -1,7 +1,8 @@
-﻿using Application.DTOs.Request;
-using Application.DTOs.Response;
-using Application.Interfaces;
+﻿using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
+using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Responses.Commands.UpdatePlanning
