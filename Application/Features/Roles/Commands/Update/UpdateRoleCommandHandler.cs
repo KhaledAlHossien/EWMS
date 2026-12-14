@@ -13,6 +13,7 @@ namespace Application.Features.Roles.Commands.Update
         private readonly IPermissionService _permissionService;
         private readonly IRolePermissionService _rolePermissionService;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IUserPermissionService _permissions;
         private readonly IMapper _mapper;
 
         public UpdateRoleCommandHandler(
@@ -20,12 +21,14 @@ namespace Application.Features.Roles.Commands.Update
             IPermissionService permissionService,
             IRolePermissionService rolePermissionService,
             ICurrentUserService currentUserService,
+            IUserPermissionService permissions,
             IMapper mapper)
         {
             _roleService = roleService;
             _permissionService = permissionService;
             _rolePermissionService = rolePermissionService;
             _currentUserService = currentUserService;
+            _permissions = permissions;
             _mapper = mapper;
         }
 
@@ -49,8 +52,9 @@ namespace Application.Features.Roles.Commands.Update
             if (await _roleService.ExistsAsync(request.RoleDto.Name, request.Id))
                 throw new InvalidOperationException("يوجد دور آخر بنفس الاسم");
 
-            await EnsureCanGrantPermissions(request.RoleDto.PermissionIds);
-            await EnsurePermissionsExist(request.RoleDto.PermissionIds);
+            // الصلاحيات الموجودة في الدور قبل التعديل تبقى ولو لم يملكها المعدِّل؛ المضافة وحدها تُفحص
+            var current = (await _rolePermissionService.GetByRoleAsync(role.Id)).Select(rp => rp.Permission.Name).ToHashSet();
+            await EnsureCanGrantPermissions(request.RoleDto.PermissionIds, current);
 
             role.Name = request.RoleDto.Name;
             await _roleService.UpdateAsync(role);
@@ -69,28 +73,29 @@ namespace Application.Features.Roles.Commands.Update
             return response;
         }
 
-        private async Task EnsurePermissionsExist(IEnumerable<int> permissionIds)
+        /// <summary>
+        /// كل صلاحية موجودة، ومن ليس مدير النظام لا يمنح صلاحيات إدارة الفروع، ولا صلاحية لا يملكها هو
+        /// (إلا ما كان في الدور قبل التعديل: alreadyInRole) — PermissionGrantRules.
+        /// </summary>
+        private async Task EnsureCanGrantPermissions(IEnumerable<int> permissionIds, IReadOnlySet<string> alreadyInRole)
         {
-            foreach (var permissionId in permissionIds.Distinct())
-            {
-                if (await _permissionService.GetByIdAsync(permissionId) == null)
-                    throw new KeyNotFoundException($"الصلاحية رقم {permissionId} غير موجودة");
-            }
-        }
-
-        private async Task EnsureCanGrantPermissions(IEnumerable<int> permissionIds)
-        {
-            if (OrganizationRole.IsSystemAdmin(await _currentUserService.GetUserAsync()))
-                return;
-
+            var names = new List<string>();
             foreach (var permissionId in permissionIds.Distinct())
             {
                 var permission = await _permissionService.GetByIdAsync(permissionId)
                     ?? throw new KeyNotFoundException($"الصلاحية رقم {permissionId} غير موجودة");
-
-                if (AppPermissions.IsBranchManagement(permission.Name))
-                    throw new UnauthorizedAccessException("لا يمكنك منح صلاحية إدارة الفروع");
+                names.Add(permission.Name);
             }
+
+            var me = await _currentUserService.GetUserAsync();
+            if (OrganizationRole.IsSystemAdmin(me))
+                return;
+
+            var added = names.Where(n => !alreadyInRole.Contains(n)).ToList();
+            if (added.Any(AppPermissions.IsBranchManagement))
+                throw new UnauthorizedAccessException("لا يمكنك منح صلاحية إدارة الفروع");
+
+            PermissionGrantRules.EnsureWithin(await _permissions.GetAsync(me.Id), added, PermissionGrantRules.GrantMessage);
         }
     }
 }
