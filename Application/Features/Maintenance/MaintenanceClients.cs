@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Application.Features.Users;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.Identity;
+using Domain.Entities.Identity;
 
 namespace Application.Features.Maintenance
 {

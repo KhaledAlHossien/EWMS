@@ -1,6 +1,7 @@
 ﻿using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
-namespace Application.Interfaces
+namespace Application.Interfaces.CentralStudies
 {
     public interface IStudyAttachmentService
     {
@@ -10,7 +11,7 @@ namespace Application.Interfaces
         /// مرفقات عدة مخططات ونسخ معمارية دفعة واحدة (صفحة الطباعة والأرشفة) كـ DTO جاهز: إسقاط مسطّح باسم النوع ومن رفع فقط،
         /// بلا تحميل المستخدمين. OwnerType/OwnerId = المخطط (8) أو النسخة (9)، وCanDelete = false (الصفحة للعرض فقط).
         /// </summary>
-        Task<List<Application.DTOs.Response.StudyAttachmentDto>> GetForDrawingsAsync(IReadOnlyCollection<int> drawingIds, IReadOnlyCollection<int> versionIds);
+        Task<List<Application.DTOs.Response.CentralStudies.StudyAttachmentDto>> GetForDrawingsAsync(IReadOnlyCollection<int> drawingIds, IReadOnlyCollection<int> versionIds);
         /// <summary>
         /// ملفات عدة مخططات ونسخ معمارية للتنزيل المضغوط: المفتاح والاسم والحجم فقط، بإسقاط مسطّح بلا ترتيب في SQL.
         /// </summary>
@@ -23,7 +24,4 @@ namespace Application.Interfaces
         Task AddAsync(StudyAttachment attachment);
         Task DeleteAsync(StudyAttachment attachment);
     }
-
-    /// <summary>ملف مخطط (DrawingId) أو نسخة معمارية (VersionId) كما يحتاجه أرشيف ZIP</summary>
-    public sealed record StudyDrawingFileRow(int Id, int? DrawingId, int? VersionId, string FileName, string StorageKey, long Size, DateTime UploadedAt);
 }

@@ -1,4 +1,4 @@
-using Application.Interfaces;
+using Application.Interfaces.DeviceInventory;
 using ClosedXML.Excel;
 
 namespace Infrastructure.Files

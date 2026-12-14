@@ -1,7 +1,8 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.Vacations;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Vacations;
+using Domain.Entities.Vacations;
 using MediatR;
 
 namespace Application.Features.Vacations.Queries.ApprovalContext

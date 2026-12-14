@@ -1,9 +1,10 @@
 ﻿using Application.Common;
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Projects;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.Identity;
+using Domain.Enums.CentralStudiesBranch;
 using Xunit;
 
 namespace StudyBeneficiaries.Tests;
@@ -70,8 +71,12 @@ public class StudyTrackTests
             new HashSet<string> { StudyPermissions.CancelDocuments });
         var dto = new StudyProjectDto
         {
-            Status = (int)StudyProjectStatus.Cancelled, BranchId = 1, Track = (int)StudyTrack.Coordination,
-            StartOrderId = null, StartOrderStatus = 0, RequestStatus = (int)requestStatus
+            Status = (int)StudyProjectStatus.Cancelled,
+            BranchId = 1,
+            Track = (int)StudyTrack.Coordination,
+            StartOrderId = null,
+            StartOrderStatus = 0,
+            RequestStatus = (int)requestStatus
         };
 
         StudyProjectSupport.ApplyFlags(dto, viewer, new StudyRules.PlanAccess(true, true));

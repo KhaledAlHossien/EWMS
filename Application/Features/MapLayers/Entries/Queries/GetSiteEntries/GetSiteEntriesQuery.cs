@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.MapLayers;
 using MediatR;
 
 namespace Application.Features.MapLayers.Entries.Queries.GetSiteEntries

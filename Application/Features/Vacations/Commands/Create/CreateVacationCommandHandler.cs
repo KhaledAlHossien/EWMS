@@ -1,9 +1,11 @@
-using Application.DTOs.Response;
-using Application.Features.Vacations;
-using Application.Interfaces;
+using Application.DTOs.Response.Vacations;
+using Application.Interfaces.Common;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
+using Application.Interfaces.Vacations;
 using AutoMapper;
-using Domain.Entities;
-using Domain.Enums;
+using Domain.Entities.Vacations;
+using Domain.Enums.Vacations;
 using MediatR;
 
 namespace Application.Features.Vacations.Commands.Create

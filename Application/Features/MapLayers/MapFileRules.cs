@@ -1,9 +1,9 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
-using Domain.Entities;
+using Application.DTOs.Request.Common;
+using Application.DTOs.Response.MapLayers;
+using Domain.Entities.MapLayers;
 
 namespace Application.Features.MapLayers
 {

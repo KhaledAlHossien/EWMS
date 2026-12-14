@@ -19,7 +19,7 @@ public static class StructureScope
         viewer.IsOrganizationWide || viewer.User.DepartmentId is not > 0 ? null : viewer.User.DepartmentId;
 
     /// <summary>المكتب ضمن ما يراه المستخدم: فرعه، ثم قسمه إن كان له قسم</summary>
-    public static bool IncludesOffice(Viewer viewer, Domain.Entities.Office office) =>
+    public static bool IncludesOffice(Viewer viewer, Domain.Entities.Organization.Office office) =>
         Includes(viewer, office.Department?.BranchId) && (DepartmentOf(viewer) is not int department || office.DepartmentId == department);
 
     public static bool Includes(Viewer viewer, int? branchId)

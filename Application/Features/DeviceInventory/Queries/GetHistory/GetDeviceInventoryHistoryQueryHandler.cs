@@ -1,8 +1,10 @@
 using Application.Common;
-using Application.DTOs.Response;
+using Application.DTOs.Response.Common;
+using Application.DTOs.Response.DeviceInventory;
 using Application.Features.DeviceInventory.Installations;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.Identity;
+using Domain.Enums.DeviceInventory;
 using MediatR;
 using static Application.Features.DeviceInventory.DeviceInventoryRules;
 

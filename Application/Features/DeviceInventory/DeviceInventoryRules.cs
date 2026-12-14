@@ -1,8 +1,9 @@
 using System.Globalization;
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.DeviceInventory;
+using Application.Interfaces.DeviceInventory;
+using Domain.Entities.DeviceInventory;
+using Domain.Enums.DeviceInventory;
 
 namespace Application.Features.DeviceInventory
 {

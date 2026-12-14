@@ -1,8 +1,8 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.DTOs.Response.AssignedTasks;
+using Application.Interfaces.AssignedTasks;
+using Domain.Entities.AssignedTasks;
+using Domain.Enums.AssignedTasks;
 
 namespace Application.Features.AssignedTasks
 {

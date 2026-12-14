@@ -1,15 +1,22 @@
-﻿using Application.Features.CentralStudies.QualityReports;
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Assignments;
 using Application.Features.CentralStudies.Projects;
+using Application.Features.CentralStudies.QualityReports;
 using Application.Helper.Profiles;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using AutoMapper;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.Identity;
+using Infrastructure.Persistence.Repositories.Notifications;
+using Infrastructure.Persistence.Repositories.Organization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -134,8 +141,14 @@ public sealed class StudyRegionalManagerTests : IDisposable
         _db.Roles.Add(new Role { Id = id, Name = role ?? $"Role-{id}" });
         _db.Users.Add(new User
         {
-            Id = id, RoleId = id, BranchId = branchId, DepartmentId = departmentId, FullName = name,
-            Email = $"user{id}@test.invalid", PasswordHash = "test", IsActive = true
+            Id = id,
+            RoleId = id,
+            BranchId = branchId,
+            DepartmentId = departmentId,
+            FullName = name,
+            Email = $"user{id}@test.invalid",
+            PasswordHash = "test",
+            IsActive = true
         });
         if (coordination) _db.RolePermissions.Add(new RolePermission { RoleId = id, PermissionId = 1 });
     }

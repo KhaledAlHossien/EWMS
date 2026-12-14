@@ -1,8 +1,8 @@
-using Application.Common;
-using Application.Interfaces;
-using Microsoft.AspNetCore.SignalR;
 using System.Collections.Concurrent;
 using System.Security.Claims;
+using Application.Common;
+using Application.Interfaces.Identity;
+using Microsoft.AspNetCore.SignalR;
 
 namespace API.Hubs
 {

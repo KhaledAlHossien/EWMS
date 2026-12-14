@@ -1,6 +1,7 @@
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.Interfaces.Notifications;
+using Application.Interfaces.ToDoLists;
+using Domain.Entities.Notifications;
+using Domain.Enums.Notifications;
 
 namespace Application.Features.ToDoLists
 {

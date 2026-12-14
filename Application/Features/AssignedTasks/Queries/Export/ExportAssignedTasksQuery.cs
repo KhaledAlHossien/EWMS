@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.AssignedTasks;
 using MediatR;
 
 namespace Application.Features.AssignedTasks.Queries.Export

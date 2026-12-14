@@ -1,7 +1,9 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.DeviceInventory;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.Identity;
+using Domain.Entities.DeviceInventory;
+using Domain.Enums.DeviceInventory;
 using MediatR;
 using static Application.Features.DeviceInventory.DeviceInventoryRules;
 
@@ -30,8 +32,14 @@ namespace Application.Features.DeviceInventory.Sites.Commands.Update
 
             var before = new Site
             {
-                Name = site.Name, Description = site.Description, Latitude = site.Latitude, Longitude = site.Longitude,
-                GovernorateCode = site.GovernorateCode, ContactName = site.ContactName, ContactPhone = site.ContactPhone, ResponsibleParty = site.ResponsibleParty
+                Name = site.Name,
+                Description = site.Description,
+                Latitude = site.Latitude,
+                Longitude = site.Longitude,
+                GovernorateCode = site.GovernorateCode,
+                ContactName = site.ContactName,
+                ContactPhone = site.ContactPhone,
+                ResponsibleParty = site.ResponsibleParty
             };
             SiteSupport.Apply(request.Dto, site);
             await _sites.UpdateAsync(site, request.Dto.RowVersion);

@@ -1,5 +1,5 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.DeviceInventory;
+using Application.Interfaces.DeviceInventory;
 using MediatR;
 using static Application.Features.DeviceInventory.DeviceInventoryRules;
 

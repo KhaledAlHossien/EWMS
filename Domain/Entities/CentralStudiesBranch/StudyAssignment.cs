@@ -1,3 +1,7 @@
+using Domain.Entities.Identity;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
+
 namespace Domain.Entities.CentralStudiesBranch
 {
     /// <summary>

@@ -1,6 +1,6 @@
-using Application.Interfaces;
-using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using Application.Interfaces.Identity;
+using Microsoft.AspNetCore.Authorization;
 
 namespace API.Authorization
 {

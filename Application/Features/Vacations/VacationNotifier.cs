@@ -1,7 +1,10 @@
 ﻿using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
+using Domain.Entities.Notifications;
+using Domain.Entities.Vacations;
+using Domain.Enums.Notifications;
+using Domain.Enums.Vacations;
 
 namespace Application.Features.Vacations
 {

@@ -1,7 +1,10 @@
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
+using Domain.Entities.AssignedTasks;
+using Domain.Entities.Notifications;
+using Domain.Enums.Notifications;
 
 namespace Application.Features.AssignedTasks
 {

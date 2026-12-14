@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.Maintenance;
 using MediatR;
 
 namespace Application.Features.Maintenance.Requests.Commands.ChangeStatus

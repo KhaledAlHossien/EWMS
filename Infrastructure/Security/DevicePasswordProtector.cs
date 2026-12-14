@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Application.Interfaces;
+using Application.Interfaces.DeviceInventory;
 using Microsoft.Extensions.Configuration;
 
 namespace Infrastructure.Security

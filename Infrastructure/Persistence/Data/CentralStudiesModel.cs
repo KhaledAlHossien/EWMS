@@ -1,4 +1,5 @@
 ﻿using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Data

@@ -1,10 +1,7 @@
-﻿using Application.DTOs.Request;
-using Application.DTOs.Response;
+﻿using Application.DTOs.Request.Organization;
+using Application.DTOs.Response.Organization;
 using AutoMapper;
-using Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Domain.Entities.Organization;
 
 namespace Application.Helper.Profiles
 {

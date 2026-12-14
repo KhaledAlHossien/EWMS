@@ -1,8 +1,10 @@
 using Application.Common;
-using Application.DTOs.Request;
-using Application.Interfaces;
-using Domain.Entities;
-using Domain.Enums;
+using Application.DTOs.Request.AssignedTasks;
+using Application.Interfaces.AssignedTasks;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Reports;
+using Domain.Enums.AssignedTasks;
+using Domain.Enums.Reports;
 using MediatR;
 
 namespace Application.Features.AssignedTasks.Queries.Export

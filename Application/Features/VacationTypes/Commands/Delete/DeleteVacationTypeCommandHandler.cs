@@ -1,4 +1,4 @@
-﻿using Application.Interfaces;
+﻿using Application.Interfaces.Vacations;
 using MediatR;
 
 namespace Application.Features.VacationTypes.Commands.Delete

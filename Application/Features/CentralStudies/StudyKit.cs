@@ -1,86 +1,18 @@
 ﻿using Application.Common;
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies.Archives;
-using Application.Interfaces;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using AutoMapper;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
-using Domain.Enums;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
+using Domain.Enums.CentralStudiesBranch;
+using Domain.Enums.Notifications;
 
 namespace Application.Features.CentralStudies
 {
-    /// <summary>
-    /// مستند يُعتمد بالتواقيع كما يراه سير الاعتماد: الفرع، القسم المعني بصفته (المتابع/المختص/المرسل)، وهل ينتظر التواقيع.
-    /// </summary>
-    public sealed record ApprovalOwner(
-        StudyEntityType Type, int Id, int RequestId, int BranchId, int? RoleDepartmentId,
-        bool Pending, string Number, int CreatedByUserId)
-    {
-        public static ApprovalOwner Of(StudyAssignment a) =>
-            new(StudyEntityType.Assignment, a.Id, a.RequestId, a.Request.BranchId, null,
-                a.Status == StudyDocumentStatus.PendingApproval, a.AssignmentNumber, a.CreatedByUserId);
-
-        public static ApprovalOwner Of(StudyAssignmentResponse r) =>
-            new(StudyEntityType.Response, r.Id, r.Assignment.RequestId, r.Assignment.Request.BranchId, r.Assignment.FollowingDepartmentId,
-                r.Status == StudyDocumentStatus.PendingApproval, $"رد على {r.Assignment.AssignmentNumber}", r.CreatedByUserId);
-
-        public static ApprovalOwner Of(StudyStartOrder o) =>
-            new(StudyEntityType.StartOrder, o.Id, o.Response.Assignment.RequestId, o.Response.Assignment.Request.BranchId, o.CompetentDepartmentId,
-                o.Status == StudyDocumentStatus.PendingApproval, o.OrderNumber, o.CreatedByUserId);
-
-        public static ApprovalOwner Of(StudyDiwanTransaction t) =>
-            new(StudyEntityType.DiwanTransaction, t.Id, t.Response.Assignment.RequestId, t.Response.Assignment.Request.BranchId, null,
-                t.Status == StudyDocumentStatus.PendingApproval, t.TransactionNumber, t.CreatedByUserId);
-
-        public static ApprovalOwner Of(DesignApproval d, int requestId) =>
-            new(StudyEntityType.DesignApproval, d.Id, requestId, d.Version.Drawing.Project.BranchId, d.Version.Drawing.DepartmentId,
-                d.Decision == StudyDecision.Pending, d.CdaNumber, d.CreatedByUserId);
-
-        /// <summary>المشروع «ينتظر» ما دام جارياً أو معلّقاً (تأكيد الطباعة والأرشفة يُنشئ سطور توقيع تسليم المشروع)</summary>
-        public static ApprovalOwner Of(StudyProject p, int requestId) =>
-            new(StudyEntityType.Project, p.Id, requestId, p.BranchId, null,
-                p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended, p.Code, p.CreatedByUserId);
-
-        /// <summary>
-        /// مخطط التنفيذ الزمني للمشروع (2026-12-10): «ينتظر» بعد تأكيد رفعه (الخطوة 4) حتى يكتمل اعتماده؛ والمنشئ = من أكّده
-        /// </summary>
-        public static ApprovalOwner OfSchedule(StudyProject p) =>
-            new(StudyEntityType.ExecutionSchedule, p.Id, p.RequestId, p.BranchId, null,
-                p.Status == StudyProjectStatus.Running && p.QualityPhase == StudyQualityPhase.ScheduleUploaded && p.ScheduleApprovedAt == null,
-                p.Code, p.ScheduleSubmittedByUserId ?? p.CreatedByUserId);
-
-        /// <summary>
-        /// اعتماد خطوة ضبط الجودة (2026-12-12): «ينتظر» بعد اعتماد قسم الجودة (الخطوة 2 مع QualityApprovedAt) حتى يوقّع رئيس الفرع؛
-        /// والمنشئ = من اعتمد الجودة
-        /// </summary>
-        public static ApprovalOwner OfQuality(StudyProject p) =>
-            new(StudyEntityType.QualityApproval, p.Id, p.RequestId, p.BranchId, null,
-                p.Status == StudyProjectStatus.Running && StudyRules.AwaitingBranchHeadQuality(p),
-                p.Code, p.QualityApprovedByUserId ?? p.CreatedByUserId);
-
-        /// <summary>من سطر محمَّل مع مستنده (IStudyApprovalService.GetWithOwnerAsync / GetPendingAsync)</summary>
-        public static ApprovalOwner Of(StudyApproval row) =>
-            row.Assignment != null ? Of(row.Assignment)
-            : row.Response != null ? Of(row.Response)
-            : row.StartOrder != null ? Of(row.StartOrder)
-            : row.DesignApproval != null ? Of(row.DesignApproval, row.DesignApproval.Version.Drawing.Project.RequestId)
-            : row.Project != null ? Of(row.Project, row.Project.RequestId)
-            : row.DiwanTransaction != null ? Of(row.DiwanTransaction)
-            : row.ScheduleProject != null ? OfSchedule(row.ScheduleProject)
-            : row.QualityProject != null ? OfQuality(row.QualityProject)
-            : throw new InvalidOperationException("سطر توقيع بلا مستند");
-    }
-
-    /// <summary>
-    /// صاحب مرفق: حدوده وصلاحيتا العرض والتعديل عليه. AltViewPermission: صلاحية ثانية تكفي للعرض
-    /// (ملفات المخططات ونسخها لمكتب الطباعة والأرشفة)
-    /// </summary>
-    public sealed record AttachmentOwner(
-        StudyEntityType Type, int Id, int RequestId, int BranchId,
-        string ViewPermission, string EditPermission, bool Closed, int? EditDepartmentId, int? ProjectManagerUserId = null,
-        int? ProjectId = null, string? ClosedReason = null, DateTime? LockedBefore = null, string? AltViewPermission = null,
-        string? KeepLastFileReason = null);   // غير فارغ = لا يُحذف آخر مرفق (مخطط بانتظار المراجعة)
-
     /// <summary>
     /// أدوات مشتركة لمعالجات فرع الدراسات (خدمة لكل طلب HTTP): المستخدم الحالي وصلاحياته، سجل الدراسة،
     /// سطور التواقيع مع «يستطيع التوقيع الآن»، إشعارات الموقّعين والمنشئ، وحلّ صاحب المرفق.
@@ -608,7 +540,11 @@ namespace Application.Features.CentralStudies
                 .OrderBy(u => u.FullName).ToList();
             var shown = people.Take(MaxShownPeople).Select(u => new StudyPersonDto
             {
-                Id = u.Id, FullName = u.FullName, DepartmentId = u.DepartmentId, DepartmentName = u.Department?.Name, JobTitle = u.Role?.Name
+                Id = u.Id,
+                FullName = u.FullName,
+                DepartmentId = u.DepartmentId,
+                DepartmentName = u.Department?.Name,
+                JobTitle = u.Role?.Name
             }).ToList();
             return (shown, people.Count);
         }
@@ -708,68 +644,68 @@ namespace Application.Features.CentralStudies
             switch (type)
             {
                 case StudyEntityType.Request:
-                {
-                    var r = await _requests.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
-                    return new(type, id, r.Id, r.BranchId, StudyPermissions.ViewRequests, StudyPermissions.EditRequest,
-                        r.Status == StudyDocumentStatus.Cancelled, null);
-                }
+                    {
+                        var r = await _requests.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
+                        return new(type, id, r.Id, r.BranchId, StudyPermissions.ViewRequests, StudyPermissions.EditRequest,
+                            r.Status == StudyDocumentStatus.Cancelled, null);
+                    }
                 case StudyEntityType.Assignment:
-                {
-                    var a = await _assignments.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
-                    return new(type, id, a.RequestId, a.Request.BranchId, StudyPermissions.ViewAssignments, StudyPermissions.EditAssignment,
-                        a.Status == StudyDocumentStatus.Cancelled, null);
-                }
+                    {
+                        var a = await _assignments.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
+                        return new(type, id, a.RequestId, a.Request.BranchId, StudyPermissions.ViewAssignments, StudyPermissions.EditAssignment,
+                            a.Status == StudyDocumentStatus.Cancelled, null);
+                    }
                 case StudyEntityType.Response:
-                {
-                    var r = await _responses.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
-                    return new(type, id, r.Assignment.RequestId, r.Assignment.Request.BranchId, StudyPermissions.ViewResponses, StudyPermissions.EditResponse,
-                        r.Status == StudyDocumentStatus.Cancelled, null);
-                }
+                    {
+                        var r = await _responses.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
+                        return new(type, id, r.Assignment.RequestId, r.Assignment.Request.BranchId, StudyPermissions.ViewResponses, StudyPermissions.EditResponse,
+                            r.Status == StudyDocumentStatus.Cancelled, null);
+                    }
                 case StudyEntityType.StartOrder:
-                {
-                    var o = await _startOrders.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
-                    return new(type, id, o.Response.Assignment.RequestId, o.Response.Assignment.Request.BranchId,
-                        StudyPermissions.ViewStartOrders, StudyPermissions.EditStartOrder, o.Status == StudyDocumentStatus.Cancelled, null);
-                }
+                    {
+                        var o = await _startOrders.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
+                        return new(type, id, o.Response.Assignment.RequestId, o.Response.Assignment.Request.BranchId,
+                            StudyPermissions.ViewStartOrders, StudyPermissions.EditStartOrder, o.Status == StudyDocumentStatus.Cancelled, null);
+                    }
                 case StudyEntityType.DiwanTransaction:
-                {
-                    var t = await _diwan.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
-                    // تُضاف المرفقات وتُحذف والمعاملة لدى الديوان فقط، وكتب الجولات السابقة لا تُحذف
-                    var cancelled = t.Status == StudyDocumentStatus.Cancelled;
-                    var locked = cancelled || !StudyRules.AtDiwan(t.Stage);
-                    return new(type, id, t.Response.Assignment.RequestId, t.Response.Assignment.Request.BranchId,
-                        StudyPermissions.ViewDiwan, StudyPermissions.EditDiwan, locked, null,
-                        ClosedReason: locked && !cancelled ? $"مرفقات المعاملة تُضاف وتُحذف وهي لدى الديوان فقط (الآن: {StudyRules.Name(t.Stage)})" : null,
-                        LockedBefore: StudyRules.LastRound(t)?.ReferredAt);
-                }
+                    {
+                        var t = await _diwan.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
+                        // تُضاف المرفقات وتُحذف والمعاملة لدى الديوان فقط، وكتب الجولات السابقة لا تُحذف
+                        var cancelled = t.Status == StudyDocumentStatus.Cancelled;
+                        var locked = cancelled || !StudyRules.AtDiwan(t.Stage);
+                        return new(type, id, t.Response.Assignment.RequestId, t.Response.Assignment.Request.BranchId,
+                            StudyPermissions.ViewDiwan, StudyPermissions.EditDiwan, locked, null,
+                            ClosedReason: locked && !cancelled ? $"مرفقات المعاملة تُضاف وتُحذف وهي لدى الديوان فقط (الآن: {StudyRules.Name(t.Stage)})" : null,
+                            LockedBefore: StudyRules.LastRound(t)?.ReferredAt);
+                    }
                 case StudyEntityType.Project:
-                {
-                    var p = await _projects.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
-                    return new(type, id, p.RequestId, p.BranchId, StudyPermissions.ViewProjects, StudyPermissions.EditProject,
-                        p.Status == StudyProjectStatus.Cancelled, null, p.ManagerUserId, p.Id);
-                }
+                    {
+                        var p = await _projects.GetByIdAsync(id) ?? throw new KeyNotFoundException(missing);
+                        return new(type, id, p.RequestId, p.BranchId, StudyPermissions.ViewProjects, StudyPermissions.EditProject,
+                            p.Status == StudyProjectStatus.Cancelled, null, p.ManagerUserId, p.Id);
+                    }
                 case StudyEntityType.Drawing:
-                {
-                    var d = await _drawings.GetDrawingAsync(id) ?? throw new KeyNotFoundException(missing);
-                    var archived = StudyArchiveRules.DrawingsLocked(d.Project);
-                    // المسار يُقرأ فقط لمخطط بانتظار المراجعة (حالة نادرة) — الجغرافي لا يُراجع
-                    var keepLast = d.Status == DrawingStatus.PendingReview
-                        && Drawings.StudyDrawingRules.KeepsLastFile(d.Kind, await _projects.GetTrackAsync(d.ProjectId) == StudyTrack.Coordination, d.Status);
-                    return new(type, id, await _projects.GetRequestIdAsync(d.ProjectId), d.Project.BranchId,
-                        StudyPermissions.ViewDrawings, StudyPermissions.EditDrawing, d.Project.Status == StudyProjectStatus.Cancelled || archived,
-                        d.DepartmentId, null, d.ProjectId, archived ? StudyArchiveRules.DrawingsArchived : null,
-                        AltViewPermission: StudyPermissions.ArchiveDrawings,
-                        KeepLastFileReason: keepLast ? Drawings.StudyDrawingRules.LastFileInReview : null);
-                }
+                    {
+                        var d = await _drawings.GetDrawingAsync(id) ?? throw new KeyNotFoundException(missing);
+                        var archived = StudyArchiveRules.DrawingsLocked(d.Project);
+                        // المسار يُقرأ فقط لمخطط بانتظار المراجعة (حالة نادرة) — الجغرافي لا يُراجع
+                        var keepLast = d.Status == DrawingStatus.PendingReview
+                            && Drawings.StudyDrawingRules.KeepsLastFile(d.Kind, await _projects.GetTrackAsync(d.ProjectId) == StudyTrack.Coordination, d.Status);
+                        return new(type, id, await _projects.GetRequestIdAsync(d.ProjectId), d.Project.BranchId,
+                            StudyPermissions.ViewDrawings, StudyPermissions.EditDrawing, d.Project.Status == StudyProjectStatus.Cancelled || archived,
+                            d.DepartmentId, null, d.ProjectId, archived ? StudyArchiveRules.DrawingsArchived : null,
+                            AltViewPermission: StudyPermissions.ArchiveDrawings,
+                            KeepLastFileReason: keepLast ? Drawings.StudyDrawingRules.LastFileInReview : null);
+                    }
                 case StudyEntityType.Version:
-                {
-                    var v = await _drawings.GetVersionAsync(id) ?? throw new KeyNotFoundException(missing);
-                    var archived = StudyArchiveRules.DrawingsLocked(v.Drawing.Project);
-                    return new(type, id, await _projects.GetRequestIdAsync(v.Drawing.ProjectId), v.Drawing.Project.BranchId,
-                        StudyPermissions.ViewDrawings, StudyPermissions.EditVersion, v.Drawing.Project.Status == StudyProjectStatus.Cancelled || archived,
-                        v.Drawing.DepartmentId, null, v.Drawing.ProjectId, archived ? StudyArchiveRules.DrawingsArchived : null,
-                        AltViewPermission: StudyPermissions.ArchiveDrawings);
-                }
+                    {
+                        var v = await _drawings.GetVersionAsync(id) ?? throw new KeyNotFoundException(missing);
+                        var archived = StudyArchiveRules.DrawingsLocked(v.Drawing.Project);
+                        return new(type, id, await _projects.GetRequestIdAsync(v.Drawing.ProjectId), v.Drawing.Project.BranchId,
+                            StudyPermissions.ViewDrawings, StudyPermissions.EditVersion, v.Drawing.Project.Status == StudyProjectStatus.Cancelled || archived,
+                            v.Drawing.DepartmentId, null, v.Drawing.ProjectId, archived ? StudyArchiveRules.DrawingsArchived : null,
+                            AltViewPermission: StudyPermissions.ArchiveDrawings);
+                    }
                 default:
                     throw new ArgumentException("نوع صاحب المرفق غير مدعوم");
             }

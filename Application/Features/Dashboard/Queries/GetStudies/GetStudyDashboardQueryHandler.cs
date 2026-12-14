@@ -1,7 +1,8 @@
 using Application.Common;
-using Application.DTOs.Response;
+using Application.DTOs.Response.Dashboard;
 using Application.Features.CentralStudies;
-using Application.Interfaces;
+using Application.Interfaces.Dashboard;
+using Application.Interfaces.Identity;
 using MediatR;
 
 namespace Application.Features.Dashboard.Queries.GetStudies

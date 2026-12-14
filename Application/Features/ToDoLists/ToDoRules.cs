@@ -1,8 +1,9 @@
 using Application.Common;
-using Application.DTOs.Response;
+using Application.DTOs.Response.ToDoLists;
 using Application.Features.AssignedTasks;
-using Domain.Entities;
-using Domain.Enums;
+using Domain.Entities.AssignedTasks;
+using Domain.Entities.ToDoLists;
+using Domain.Enums.AssignedTasks;
 
 namespace Application.Features.ToDoLists
 {
@@ -80,8 +81,11 @@ namespace Application.Features.ToDoLists
             AssignedTaskRules.CanView(task, viewer)
                 ? new ToDoLinkedTaskDto
                 {
-                    Id = task.Id, Available = true, Title = task.Title,
-                    Status = task.Status.ToString(), StatusAr = AssignedTaskRules.StatusAr(task.Status),
+                    Id = task.Id,
+                    Available = true,
+                    Title = task.Title,
+                    Status = task.Status.ToString(),
+                    StatusAr = AssignedTaskRules.StatusAr(task.Status),
                     IsOverdue = task.Status != AssignedTaskStatus.Done && task.DueDate != null && task.DueDate.Value.Date < today.Date
                 }
                 : new ToDoLinkedTaskDto { Id = task.Id, Available = false };

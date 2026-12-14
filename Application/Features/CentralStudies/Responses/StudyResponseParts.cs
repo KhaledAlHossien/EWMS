@@ -1,4 +1,5 @@
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Responses
 {

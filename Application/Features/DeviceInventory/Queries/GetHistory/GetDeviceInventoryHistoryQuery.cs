@@ -1,5 +1,6 @@
-using Application.DTOs.Response;
-using Domain.Entities;
+using Application.DTOs.Response.Common;
+using Application.DTOs.Response.DeviceInventory;
+using Domain.Enums.DeviceInventory;
 using MediatR;
 
 namespace Application.Features.DeviceInventory.Queries.GetHistory

@@ -1,6 +1,6 @@
 ﻿using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.CentralStudies;
+using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.QualityReports

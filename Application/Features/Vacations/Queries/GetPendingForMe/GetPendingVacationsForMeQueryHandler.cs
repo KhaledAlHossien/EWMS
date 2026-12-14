@@ -1,8 +1,9 @@
 ﻿using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Vacations;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Vacations;
 using AutoMapper;
-using Domain.Enums;
+using Domain.Enums.Vacations;
 using MediatR;
 
 namespace Application.Features.Vacations.Queries.GetPendingForMe
@@ -45,7 +46,7 @@ namespace Application.Features.Vacations.Queries.GetPendingForMe
             if (viewer.User.BranchId is not int branchId)
                 throw new InvalidOperationException("حسابك غير مرتبط بفرع");
 
-            var list = new List<Domain.Entities.Vacation>();
+            var list = new List<Domain.Entities.Vacations.Vacation>();
             if (viewer.Has(AppPermissions.ApproveVacationFirst))
                 list.AddRange(await _service.GetPendingInBranchAsync(VacationStatus.PendingManager, branchId));
             if (viewer.Has(AppPermissions.ApproveVacationFinal))

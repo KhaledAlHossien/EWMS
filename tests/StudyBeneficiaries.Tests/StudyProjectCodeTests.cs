@@ -1,5 +1,6 @@
 using Application.Features.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using Xunit;
 
 namespace StudyBeneficiaries.Tests;
@@ -11,7 +12,9 @@ public class StudyProjectCodeTests
         // BranchId (فرع النظام) لا يدخل في الكود: الرقم الأول رمز فرع الدراسة
         BranchId = 42,
         StudyBranch = new StudyBranch { Code = studyBranchCode, Name = "فرع", Track = StudyTrack.Full },
-        RequestNumber = number, WorkType = workType, AdminArchiveNumber = archive
+        RequestNumber = number,
+        WorkType = workType,
+        AdminArchiveNumber = archive
     };
 
     [Theory]

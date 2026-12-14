@@ -1,7 +1,7 @@
 using Application.Common;
 using Application.Features.CentralStudies;
-using Domain.Entities;
-using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.Identity;
+using Domain.Enums.CentralStudiesBranch;
 using Xunit;
 
 namespace StudyBeneficiaries.Tests;
@@ -46,9 +46,15 @@ public class StudyStartOrderSignersTests
 
     private static Viewer Viewer(int id, int? departmentId, params string[] permissions) =>
         new(new User
-            {
-                Id = id, FullName = "موظف " + id, Email = $"u{id}@test.local", PasswordHash = "x", RoleId = 2,
-                BranchId = Branch, DepartmentId = departmentId, Role = new Role { Name = "موظف" }
-            },
+        {
+            Id = id,
+            FullName = "موظف " + id,
+            Email = $"u{id}@test.local",
+            PasswordHash = "x",
+            RoleId = 2,
+            BranchId = Branch,
+            DepartmentId = departmentId,
+            Role = new Role { Name = "موظف" }
+        },
             permissions.ToHashSet());
 }

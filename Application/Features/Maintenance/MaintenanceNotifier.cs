@@ -1,8 +1,10 @@
 using Application.Common;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
+using Domain.Entities.Identity;
 using Domain.Entities.Maintenance;
-using Domain.Enums;
+using Domain.Entities.Notifications;
+using Domain.Enums.Notifications;
 
 namespace Application.Features.Maintenance
 {

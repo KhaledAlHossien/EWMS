@@ -1,7 +1,7 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Notifications;
+using Application.Interfaces.Notifications;
 using AutoMapper;
-using Domain.Entities;
+using Domain.Entities.Notifications;
 using Microsoft.AspNetCore.SignalR;
 
 namespace API.Hubs

@@ -1,5 +1,5 @@
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.SystemSettings;
+using Domain.Entities.SystemSettings;
 using MediatR;
 
 namespace Application.Features.SystemSettings.WelcomeMessages.Commands.Delete

@@ -1,6 +1,6 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.Vacations;
+using Application.Interfaces.Vacations;
+using Domain.Entities.Vacations;
 
 namespace Application.Features.Vacations.Holidays
 {

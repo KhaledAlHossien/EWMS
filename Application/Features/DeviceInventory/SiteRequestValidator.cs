@@ -1,5 +1,5 @@
 using Application.Common;
-using Application.DTOs.Request;
+using Application.DTOs.Request.DeviceInventory;
 using FluentValidation;
 
 namespace Application.Features.DeviceInventory

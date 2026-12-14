@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.Common;
+using Application.DTOs.Response.AssignedTasks;
 using MediatR;
 
 namespace Application.Features.AssignedTasks.Commands.UploadAttachments

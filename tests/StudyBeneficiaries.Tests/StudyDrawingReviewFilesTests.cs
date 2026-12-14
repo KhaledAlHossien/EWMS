@@ -1,5 +1,5 @@
 using Application.Features.CentralStudies.Drawings;
-using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using Xunit;
 
 namespace StudyBeneficiaries.Tests;

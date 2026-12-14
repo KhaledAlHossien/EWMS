@@ -1,5 +1,5 @@
 using Application.Common;
-using Application.Interfaces;
+using Application.Interfaces.Common;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Drawings.Queries.DownloadZip

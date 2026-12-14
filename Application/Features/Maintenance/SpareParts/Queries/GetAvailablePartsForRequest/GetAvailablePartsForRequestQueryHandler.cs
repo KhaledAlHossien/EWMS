@@ -1,5 +1,5 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Maintenance;
+using Application.Interfaces.Maintenance;
 using Domain.Entities.Maintenance;
 using MediatR;
 

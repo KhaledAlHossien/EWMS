@@ -1,6 +1,6 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.ToDoLists;
+using Application.Interfaces.ToDoLists;
+using Domain.Entities.ToDoLists;
 using MediatR;
 
 namespace Application.Features.ToDoLists.Items.Commands.Add

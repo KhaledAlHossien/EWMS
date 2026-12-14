@@ -1,5 +1,5 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Identity;
+using Application.Interfaces.Identity;
 using MediatR;
 
 namespace Application.Features.Users.Queries.GetMyPermissions

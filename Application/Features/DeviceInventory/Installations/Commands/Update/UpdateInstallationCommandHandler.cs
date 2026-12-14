@@ -1,7 +1,9 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Response.DeviceInventory;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.Identity;
+using Domain.Entities.DeviceInventory;
+using Domain.Enums.DeviceInventory;
 using MediatR;
 using static Application.Features.DeviceInventory.DeviceInventoryRules;
 
@@ -45,10 +47,21 @@ namespace Application.Features.DeviceInventory.Installations.Commands.Update
             }
             var before = new DeviceSite
             {
-                DeviceId = installation.DeviceId, SiteId = installation.SiteId, Ip = installation.Ip, SubnetMask = installation.SubnetMask,
-                Gateway = installation.Gateway, UserName = installation.UserName, Note = installation.Note, SN = installation.SN,
-                InstallLocation = installation.InstallLocation, MacAddress = installation.MacAddress, Port = installation.Port, Vlan = installation.Vlan,
-                Firmware = installation.Firmware, InstallDate = installation.InstallDate, Status = installation.Status
+                DeviceId = installation.DeviceId,
+                SiteId = installation.SiteId,
+                Ip = installation.Ip,
+                SubnetMask = installation.SubnetMask,
+                Gateway = installation.Gateway,
+                UserName = installation.UserName,
+                Note = installation.Note,
+                SN = installation.SN,
+                InstallLocation = installation.InstallLocation,
+                MacAddress = installation.MacAddress,
+                Port = installation.Port,
+                Vlan = installation.Vlan,
+                Firmware = installation.Firmware,
+                InstallDate = installation.InstallDate,
+                Status = installation.Status
             };
 
             InstallationSupport.Apply(request.Dto, installation);

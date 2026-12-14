@@ -1,4 +1,7 @@
-using Application.Interfaces;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.MapLayers;
+using Application.Interfaces.Organization;
 using MediatR;
 
 namespace Application.Features.Branches.Commands.Delete

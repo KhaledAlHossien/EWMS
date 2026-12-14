@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.SystemSettings;
 using MediatR;
 
 namespace Application.Features.SystemSettings.WelcomeMessages.Queries.GetById

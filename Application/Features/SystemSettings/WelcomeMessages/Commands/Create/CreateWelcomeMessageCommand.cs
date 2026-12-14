@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.SystemSettings;
+using Application.DTOs.Response.SystemSettings;
 using MediatR;
 
 namespace Application.Features.SystemSettings.WelcomeMessages.Commands.Create

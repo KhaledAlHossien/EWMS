@@ -1,9 +1,10 @@
-﻿using Application.Interfaces;
+﻿using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Enums.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace Infrastructure.Persistence.Repositories
+namespace Infrastructure.Persistence.Repositories.CentralStudies
 {
     public class StudyDrawingService : StudyRepositoryBase, IStudyDrawingService
     {

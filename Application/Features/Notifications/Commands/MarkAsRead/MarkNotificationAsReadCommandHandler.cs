@@ -1,7 +1,6 @@
-﻿using Application.Interfaces;
+﻿using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using MediatR;
-using System;
-using System.Collections.Generic;
 
 namespace Application.Features.Notifications.Commands.MarkAsRead
 {

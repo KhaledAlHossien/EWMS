@@ -1,5 +1,6 @@
-﻿using Application.DTOs.Request;
-using Application.DTOs.Response;
+﻿using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
+using Application.Features.CentralStudies.Lookups;
 using Application.Features.CentralStudies.Lookups.Catalogs.Commands.Create;
 using Application.Features.CentralStudies.Lookups.Catalogs.Commands.Delete;
 using Application.Features.CentralStudies.Lookups.Catalogs.Commands.Update;
@@ -15,12 +16,11 @@ using Application.Features.CentralStudies.Lookups.SubBeneficiaries.Commands.Crea
 using Application.Features.CentralStudies.Lookups.SubBeneficiaries.Commands.Delete;
 using Application.Features.CentralStudies.Lookups.SubBeneficiaries.Commands.Update;
 using Application.Features.CentralStudies.Lookups.SubBeneficiaries.Queries.GetAll;
-using Application.Features.CentralStudies.Lookups;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace API.Controllers
+namespace API.Controllers.CentralStudies
 {
     /// <summary>
     /// فرع الدراسات — القوائم: أنواع المراحل، أنواع المرفقات، الاختصاصات الهندسية، الجهات المستفيدة، وقيم التعدادات للواجهة.

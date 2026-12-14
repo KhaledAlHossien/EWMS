@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Domain.Entities.CentralStudiesBranch;
+using Application.DTOs.Request.CentralStudies;
+using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Responses
 {

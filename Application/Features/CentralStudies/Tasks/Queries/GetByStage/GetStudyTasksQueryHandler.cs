@@ -1,6 +1,6 @@
-﻿using Application.DTOs.Response;
+﻿using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies.Stages;
-using Application.Interfaces;
+using Application.Interfaces.CentralStudies;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Tasks.Queries.GetByStage

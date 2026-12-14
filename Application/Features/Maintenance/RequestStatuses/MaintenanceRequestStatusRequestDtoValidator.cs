@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Domain.Entities.Maintenance;
+using Application.DTOs.Request.Maintenance;
+using Domain.Enums.Maintenance;
 using FluentValidation;
 
 namespace Application.Features.Maintenance.RequestStatuses

@@ -1,5 +1,5 @@
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.CentralStudies;
+using Application.Interfaces.CentralStudies;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Lookups.StudyBranches.Queries.GetAll

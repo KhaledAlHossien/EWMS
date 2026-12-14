@@ -1,9 +1,10 @@
-using Xunit;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.Interfaces.Common;
 using Domain.Entities.CentralStudiesBranch;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
 using Infrastructure.Persistence.Data;
 using Microsoft.EntityFrameworkCore;
+using Xunit;
 
 namespace StudyBeneficiaries.Tests;
 
@@ -40,7 +41,9 @@ public class DataChangeBroadcastTests
         {
             seed.StudyProjects.Add(new StudyProject
             {
-                Id = 7, BranchId = 1, Code = "P-7",
+                Id = 7,
+                BranchId = 1,
+                Code = "P-7",
                 Stages = [new ProjectStage { Id = 5, Name = "التصميم", Tasks = [new StageTask { Id = 9, Title = "مهمة" }] }]
             });
             await seed.SaveChangesAsync();

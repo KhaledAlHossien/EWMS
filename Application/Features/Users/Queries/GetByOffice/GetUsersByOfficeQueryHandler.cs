@@ -1,6 +1,7 @@
 using Application.Common;
-using Application.DTOs.Response;
-using Application.Interfaces;
+using Application.DTOs.Response.Identity;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Organization;
 using AutoMapper;
 using MediatR;
 

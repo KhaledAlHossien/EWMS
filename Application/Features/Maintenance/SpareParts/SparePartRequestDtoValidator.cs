@@ -1,4 +1,4 @@
-using Application.DTOs.Request;
+using Application.DTOs.Request.Maintenance;
 using FluentValidation;
 
 namespace Application.Features.Maintenance.SpareParts

@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.CentralStudies;
 using MediatR;
 
 namespace Application.Features.CentralStudies.Lookups.CoordinationHeads.Queries.GetCoordinationHeads
@@ -17,7 +17,11 @@ namespace Application.Features.CentralStudies.Lookups.CoordinationHeads.Queries.
             StudyRules.EnsureInScope(viewer, branchId);
             return (await _kit.CoordinationHeadsAsync(branchId)).Select(u => new StudyPersonDto
             {
-                Id = u.Id, FullName = u.FullName, DepartmentId = u.DepartmentId, DepartmentName = u.Department?.Name, JobTitle = u.Role?.Name
+                Id = u.Id,
+                FullName = u.FullName,
+                DepartmentId = u.DepartmentId,
+                DepartmentName = u.Department?.Name,
+                JobTitle = u.Role?.Name
             }).ToList();
         }
     }

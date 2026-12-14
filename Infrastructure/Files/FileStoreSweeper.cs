@@ -1,4 +1,4 @@
-﻿using Application.Interfaces;
+﻿using Application.Interfaces.Common;
 using Infrastructure.Persistence.Data;
 using Microsoft.EntityFrameworkCore;
 

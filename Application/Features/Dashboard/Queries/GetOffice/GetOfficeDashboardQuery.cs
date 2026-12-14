@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.Dashboard;
 using MediatR;
 
 namespace Application.Features.Dashboard.Queries.GetOffice

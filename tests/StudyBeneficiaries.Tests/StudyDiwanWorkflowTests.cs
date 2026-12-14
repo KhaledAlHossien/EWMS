@@ -1,6 +1,6 @@
 ﻿using System.Security.Claims;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.CentralStudies;
+using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Approvals.Commands.Decide;
 using Application.Features.CentralStudies.Attachments;
@@ -18,14 +18,23 @@ using Application.Features.CentralStudies.Responses.Commands.Submit;
 using Application.Features.CentralStudies.StartOrders;
 using Application.Features.CentralStudies.StartOrders.Commands.Create;
 using Application.Helper.Profiles;
-using Application.Interfaces;
+using Application.Interfaces.CentralStudies;
+using Application.Interfaces.Common;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Notifications;
 using AutoMapper;
-using Domain.Entities;
 using Domain.Entities.CentralStudiesBranch;
-using Domain.Enums;
+using Domain.Entities.Identity;
+using Domain.Entities.Notifications;
+using Domain.Entities.Organization;
+using Domain.Enums.CentralStudiesBranch;
+using Domain.Enums.Notifications;
 using Infrastructure.Files;
 using Infrastructure.Persistence.Data;
-using Infrastructure.Persistence.Repositories;
+using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.Identity;
+using Infrastructure.Persistence.Repositories.Notifications;
+using Infrastructure.Persistence.Repositories.Organization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -284,7 +293,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
     public async Task A_committed_letter_is_removed_when_its_record_is_not_saved()
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-            { ["FileStorage:Root"] = _filesRoot }).Build();
+        { ["FileStorage:Root"] = _filesRoot }).Build();
         var store = new FileStore(new FileStorageSettings(config));
         await using var staged = await store.StageAsync(FileAreas.Studies, "documents/1",
             (stream, ct) => stream.WriteAsync("%PDF-1.7\n"u8.ToArray(), ct).AsTask());
@@ -354,7 +363,11 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         {
             return await new UpdateStudyDiwanTransactionCommandHandler(new StudyDiwanTransactionService(_db), kit, Support(kit)).Handle(new(id, new StudyDiwanTransactionFormDto
             {
-                DispatchNumber = dispatch, DispatchDate = Date, ReplyNumber = reply, ReplyDate = Date.AddDays(5), RowVersion = current.RowVersion
+                DispatchNumber = dispatch,
+                DispatchDate = Date,
+                ReplyNumber = reply,
+                ReplyDate = Date.AddDays(5),
+                RowVersion = current.RowVersion
             }), default);
         }
         finally { _db.ChangeTracker.Clear(); }
@@ -444,8 +457,12 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         {
             return await handler.Handle(new(new StudyStartOrderFormDto
             {
-                DiwanTransactionId = transactionId, CompetentDepartmentId = 1, ProjectManagerUserId = ProjectManager,
-                OrderDate = Date, StudyStartDate = Date, StudyDeadline = Date.AddDays(7)
+                DiwanTransactionId = transactionId,
+                CompetentDepartmentId = 1,
+                ProjectManagerUserId = ProjectManager,
+                OrderDate = Date,
+                StudyStartDate = Date,
+                StudyDeadline = Date.AddDays(7)
             }), default);
         }
         finally { _db.ChangeTracker.Clear(); }
@@ -456,8 +473,14 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
     {
         _db.StudyAttachments.Add(new StudyAttachment
         {
-            DiwanTransactionId = transactionId, AttachmentTypeId = 1, UploadedByUserId = Clerk, FileName = "reply.pdf",
-            ContentType = "application/pdf", Size = 9, StorageKey = "studies/documents/1/" + Guid.NewGuid().ToString("N"), UploadedAt = DateTime.Now
+            DiwanTransactionId = transactionId,
+            AttachmentTypeId = 1,
+            UploadedByUserId = Clerk,
+            FileName = "reply.pdf",
+            ContentType = "application/pdf",
+            Size = 9,
+            StorageKey = "studies/documents/1/" + Guid.NewGuid().ToString("N"),
+            UploadedAt = DateTime.Now
         });
         _db.SaveChanges();
         _db.ChangeTracker.Clear();
@@ -514,10 +537,15 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         _db.StudyAssignments.Add(new StudyAssignment { Id = 1, RequestId = 1, FollowingDepartmentId = 1, CreatedByUserId = Clerk, Status = StudyDocumentStatus.Approved, AssignmentNumber = "IPA-26-0001" });
         _db.StudyAssignmentResponses.Add(new StudyAssignmentResponse
         {
-            Id = 1, ResponseNumber = "RSP-26-0014", AssignmentId = 1,
-            CreatedByUserId = FollowingEditor, Status = StudyDocumentStatus.Approved, Recommendation = recommendation,
+            Id = 1,
+            ResponseNumber = "RSP-26-0014",
+            AssignmentId = 1,
+            CreatedByUserId = FollowingEditor,
+            Status = StudyDocumentStatus.Approved,
+            Recommendation = recommendation,
             // الجزءان مكتملان (StudyResponseParts): الموقع والمبنى بسعره، والمدة والكادر
-            SiteArea = 1200, RequiredDays = 30,
+            SiteArea = 1200,
+            RequiredDays = 30,
             Buildings = [new ResponseBuilding { BuildingType = StudyBuildingType.NewConstruction, BuildingCount = 1, BuildingsArea = 100,
                 Details = [new ResponseBuildingDetail { BuildingType = StudyBuildingType.NewConstruction, SortOrder = 1, Code = "M1", Function = "إدارة", Area = 100 }] }],
             CostItems = [new ResponseCostItem { SortOrder = 1, Description = "إنشاء جديد — M1 — إدارة", Unit = "م²", Quantity = 100, UnitPrice = 50 }],
@@ -525,10 +553,24 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         });
         // الرد المعتمد وقّعه القسم المتابع ثم التخطيط
         _db.StudyApprovals.AddRange(
-            new StudyApproval { ResponseId = 1, SignerRole = StudySignerRole.FollowingDepartment, SortOrder = 1, Decision = StudyDecision.Approved,
-                SignerUserId = FollowingEditor, DecidedAt = Date },
-            new StudyApproval { ResponseId = 1, SignerRole = StudySignerRole.PlanningAndProjects, SortOrder = 2, Decision = StudyDecision.Approved,
-                SignerUserId = ProjectManager, DecidedAt = Date });
+            new StudyApproval
+            {
+                ResponseId = 1,
+                SignerRole = StudySignerRole.FollowingDepartment,
+                SortOrder = 1,
+                Decision = StudyDecision.Approved,
+                SignerUserId = FollowingEditor,
+                DecidedAt = Date
+            },
+            new StudyApproval
+            {
+                ResponseId = 1,
+                SignerRole = StudySignerRole.PlanningAndProjects,
+                SortOrder = 2,
+                Decision = StudyDecision.Approved,
+                SignerUserId = ProjectManager,
+                DecidedAt = Date
+            });
         await _db.SaveChangesAsync();
         _db.ChangeTracker.Clear();
     }
@@ -546,8 +588,14 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         _db.Roles.Add(new Role { Id = id, Name = role ?? $"Role-{id}" });
         _db.Users.Add(new User
         {
-            Id = id, RoleId = id, BranchId = branchId, DepartmentId = departmentId, FullName = $"User {id}",
-            Email = $"user{id}@test.invalid", PasswordHash = "test", IsActive = true
+            Id = id,
+            RoleId = id,
+            BranchId = branchId,
+            DepartmentId = departmentId,
+            FullName = $"User {id}",
+            Email = $"user{id}@test.invalid",
+            PasswordHash = "test",
+            IsActive = true
         });
         _db.RolePermissions.AddRange(permissions.Select(p => new RolePermission { RoleId = id, PermissionId = p }));
     }

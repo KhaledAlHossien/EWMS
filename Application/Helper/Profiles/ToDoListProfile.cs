@@ -1,8 +1,8 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
-using AutoMapper;
+using Application.DTOs.Request.ToDoLists;
+using Application.DTOs.Response.ToDoLists;
 using Application.Features.ToDoLists;
-using Domain.Entities;
+using AutoMapper;
+using Domain.Entities.ToDoLists;
 
 namespace Application.Helper.Profiles
 {

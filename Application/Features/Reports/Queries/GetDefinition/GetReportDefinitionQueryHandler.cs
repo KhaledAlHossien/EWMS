@@ -1,4 +1,4 @@
-using Application.DTOs.Response;
+using Application.DTOs.Response.Reports;
 using MediatR;
 
 namespace Application.Features.Reports.Queries.GetDefinition

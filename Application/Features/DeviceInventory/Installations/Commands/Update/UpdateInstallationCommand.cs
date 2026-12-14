@@ -1,5 +1,5 @@
-using Application.DTOs.Request;
-using Application.DTOs.Response;
+using Application.DTOs.Request.DeviceInventory;
+using Application.DTOs.Response.DeviceInventory;
 using MediatR;
 
 namespace Application.Features.DeviceInventory.Installations.Commands.Update

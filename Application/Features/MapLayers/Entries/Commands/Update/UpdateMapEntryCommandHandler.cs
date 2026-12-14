@@ -1,7 +1,8 @@
 using Application.Common;
-using Application.DTOs.Response;
+using Application.DTOs.Response.MapLayers;
 using Application.Features.MapLayers.EntryFiles;
-using Application.Interfaces;
+using Application.Interfaces.Identity;
+using Application.Interfaces.MapLayers;
 using MediatR;
 using static Application.Features.MapLayers.MapLayerRules;
 

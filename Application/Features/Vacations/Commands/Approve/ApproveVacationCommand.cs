@@ -1,8 +1,5 @@
-﻿using Application.DTOs.Request;
+﻿using Application.DTOs.Request.Vacations;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Application.Features.Vacations.Commands.Approve
 {

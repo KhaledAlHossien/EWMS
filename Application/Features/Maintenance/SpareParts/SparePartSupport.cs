@@ -1,9 +1,11 @@
 using Application.Common;
-using Application.DTOs.Request;
-using Application.DTOs.Response;
-using Application.Interfaces;
-using Domain.Entities;
+using Application.DTOs.Request.Maintenance;
+using Application.DTOs.Response.Maintenance;
+using Application.Interfaces.Identity;
+using Application.Interfaces.Maintenance;
+using Domain.Entities.Identity;
 using Domain.Entities.Maintenance;
+using Domain.Enums.Maintenance;
 
 namespace Application.Features.Maintenance.SpareParts
 {

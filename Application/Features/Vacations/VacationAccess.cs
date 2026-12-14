@@ -1,6 +1,7 @@
 using Application.Common;
-using Domain.Entities;
-using Domain.Enums;
+using Domain.Entities.Identity;
+using Domain.Entities.Vacations;
+using Domain.Enums.Vacations;
 
 namespace Application.Features.Vacations
 {
