@@ -62,7 +62,7 @@ public class StudyExternalManagerTests
         Assert.DoesNotContain(StudyRules.ProposedManagerBoth, Errors(validator, ResponseForm(null, "م. سامر")));
         Assert.DoesNotContain(StudyRules.ProposedManagerBoth, Errors(validator, ResponseForm(null, null)));
         Assert.Contains(StudyRules.ProposedManagerBoth, Errors(validator, ResponseForm(5, "م. سامر")));
-        Assert.Contains("اسم مدير المشروع المقترح لا يتجاوز 200 حرف", Errors(validator, ResponseForm(null, new string('أ', 201))));
+        Assert.Contains("اسم منسق المشروع المقترح لا يتجاوز 200 حرف", Errors(validator, ResponseForm(null, new string('أ', 201))));
 
         var outside = new StudyAssignmentResponse { ProposedManagerUserId = 9 };
         StudyResponseSupport.Apply(ResponseForm(null, "  م. سامر  "), outside);
@@ -84,7 +84,7 @@ public class StudyExternalManagerTests
         Assert.Contains(StudyRules.ManagerBoth, Errors(validator, OrderForm(3, "م. سامر")));
         Assert.True(validator.Validate(OrderForm(3, null)).IsValid);
         Assert.True(validator.Validate(OrderForm(null, "م. سامر")).IsValid);
-        Assert.Contains("اسم مدير المشروع الخارجي لا يتجاوز 200 حرف", Errors(validator, OrderForm(null, new string('أ', 201))));
+        Assert.Contains("اسم منسق المشروع الخارجي لا يتجاوز 200 حرف", Errors(validator, OrderForm(null, new string('أ', 201))));
         Assert.True(validator.Validate(OrderForm(null, "  " + new string('أ', 200) + "  ")).IsValid);
     }
 
@@ -116,7 +116,7 @@ public class StudyExternalManagerTests
         // الإنشاء يهمل الحقلين، فالاثنان معاً يُرفضان في معالج التعديل لا في المحقّق المشترك
         Assert.True(validator.Validate(ProjectForm(4, "م. سامر")).IsValid);
         Assert.Equal((4, "م. سامر"), StudyRules.ManagerChoice(4, " م. سامر "));
-        Assert.Equal(["اسم مدير المشروع الخارجي لا يتجاوز 200 حرف"], Errors(validator, ProjectForm(null, new string('أ', 201))));
+        Assert.Equal(["اسم منسق المشروع الخارجي لا يتجاوز 200 حرف"], Errors(validator, ProjectForm(null, new string('أ', 201))));
 
         Assert.Equal((null, null), StudyRules.ManagerChoice(0, "  "));
         Assert.Equal((4, null), StudyRules.ManagerChoice(4, null));
@@ -127,8 +127,8 @@ public class StudyExternalManagerTests
     {
         Assert.Null(StudyRules.ManagerChange(3, null, 3, null, "موظف"));
         Assert.Null(StudyRules.ManagerChange(null, "س", null, "س", null));
-        Assert.Equal("مدير المشروع: س (من خارج النظام)", StudyRules.ManagerChange(3, null, null, "س", null));
-        Assert.Equal("مدير المشروع: موظف", StudyRules.ManagerChange(null, "س", 3, null, "موظف"));
+        Assert.Equal("منسق المشروع: س (من خارج النظام)", StudyRules.ManagerChange(3, null, null, "س", null));
+        Assert.Equal("منسق المشروع: موظف", StudyRules.ManagerChange(null, "س", 3, null, "موظف"));
     }
 
     [Fact]

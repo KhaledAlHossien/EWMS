@@ -13,7 +13,7 @@ namespace Application.Features.CentralStudies.Projects
             RuleFor(x => x.Code).MaximumLength(50).WithMessage("كود المشروع لا يتجاوز 50 حرفاً");
             // «موظف أو اسم، لا الاثنان» يُفحص في التعديل وحده (UpdateStudyProjectCommandHandler): الإنشاء يهمل الحقلين وينسخ المدير من أمر البدء
             RuleFor(x => x.ExternalManagerName).Must(v => v == null || v.Trim().Length <= StudyRules.ExternalManagerMaxLength)
-                .WithMessage("اسم مدير المشروع الخارجي لا يتجاوز 200 حرف");
+                .WithMessage("اسم منسق المشروع الخارجي لا يتجاوز 200 حرف");
             RuleFor(x => x.PlannedStartDate).NotEmpty().WithMessage("تاريخ البدء المخطط مطلوب");
             RuleFor(x => x.PlannedEndDate).NotEmpty().WithMessage("تاريخ الانتهاء المخطط مطلوب")
                 .GreaterThanOrEqualTo(x => x.PlannedStartDate).WithMessage("الانتهاء المخطط لا يسبق البدء");

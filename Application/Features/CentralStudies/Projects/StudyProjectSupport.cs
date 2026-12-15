@@ -34,7 +34,7 @@ namespace Application.Features.CentralStudies.Projects
         }
 
         /// <summary>
-        /// مدير مشروع الفرع الجغرافي = رئيس قسم التنسيق والارتباط (StudyKit.CoordinationHeadsAsync). المختار يجب أن يكون منهم؛
+        /// منسق مشروع الفرع الجغرافي = رئيس قسم التنسيق والارتباط (StudyKit.CoordinationHeadsAsync). المختار يجب أن يكون منهم؛
         /// بلا اختيار: من يحيل إن كان منهم، وإلا الرئيس الوحيد في الفرع، وإن تعدّدوا يُطلب الاختيار.
         /// </summary>
         public async Task<Domain.Entities.Identity.User> CoordinationManagerAsync(int branchId, int? chosenId, Viewer viewer)
@@ -42,7 +42,7 @@ namespace Application.Features.CentralStudies.Projects
             var heads = await _kit.CoordinationHeadsAsync(branchId);
             if (chosenId is int id)
                 return heads.FirstOrDefault(u => u.Id == id) ?? throw new InvalidOperationException(
-                    "مدير مشروع الفرع الجغرافي هو رئيس قسم التنسيق والارتباط: من يملك صلاحية «التوقيع بصفة التنسيق والارتباط» في فرع الدراسة");
+                    "منسق مشروع الفرع الجغرافي هو رئيس قسم التنسيق والارتباط: من يملك صلاحية «التوقيع بصفة التنسيق والارتباط» في فرع الدراسة");
             if (heads.FirstOrDefault(u => u.Id == viewer.Id) is { } self) return self;
             return heads.Count switch
             {
@@ -50,7 +50,7 @@ namespace Application.Features.CentralStudies.Projects
                 0 => throw new InvalidOperationException(
                     "لا رئيس لقسم التنسيق والارتباط في فرع الدراسة — امنح رئيس القسم صلاحية «التوقيع بصفة التنسيق والارتباط» أولاً"),
                 _ => throw new InvalidOperationException(
-                    $"حدد مدير المشروع من رؤساء التنسيق والارتباط: {string.Join("، ", heads.Select(u => u.FullName))}")
+                    $"حدد منسق المشروع من رؤساء التنسيق والارتباط: {string.Join("، ", heads.Select(u => u.FullName))}")
             };
         }
 
@@ -146,7 +146,7 @@ namespace Application.Features.CentralStudies.Projects
 
         /// <summary>
         /// إشعار من يدير مراحل العمل (حاملو EditStudyProject: في الفرع للمركزية، وفي القسم المختص — التنسيق والارتباط — للفرع الجغرافي)
-        /// ومدير المشروع
+        /// ومنسق المشروع
         /// </summary>
         public async Task NotifyPlanManagersAsync(StudyProject project, string title, string message)
         {
