@@ -28,6 +28,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.Update
             StudyProjectSupport.EnsureOpen(entity);
             // المدير: موظف (يُمسح الاسم) أو اسم من خارج النظام (يُمسح الموظف)؛ الاثنان فارغان = بلا تغيير. لا يمسّ أمر البدء
             var (oldManager, oldName) = (entity.ManagerUserId, entity.ExternalManagerName);
+            var oldStatus = entity.Status;
             string? employeeName = null;
             var (managerId, outsideName) = StudyRules.ManagerChoice(request.Dto.ManagerUserId, request.Dto.ExternalManagerName);
             if (managerId != null && outsideName != null) throw new InvalidOperationException(StudyRules.ManagerBoth);
@@ -57,6 +58,12 @@ namespace Application.Features.CentralStudies.Projects.Commands.Update
             await _kit.LogAsync(entity.RequestId, StudyEntityType.Project, entity.Id, StudyLogAction.Edited,
                 $"عدّل المشروع {entity.Code}",
                 $"الحالة: {StudyRules.Name(entity.Status)}" + (externalChange == null ? string.Empty : "\n" + externalChange));
+            // المتابعة: تغيّر الحالة (إيقاف/استئناف) أو منسق المشروع فقط، لا تعديل الاسم والتواريخ
+            if (entity.Status != oldStatus)
+                await _kit.NotifyProjectFollowersAsync(entity, "تغيّرت حالة مشروع دراسات",
+                    $"{StudyRules.Name(oldStatus)} ← {StudyRules.Name(entity.Status)}");
+            if (externalChange != null)
+                await _kit.NotifyProjectFollowersAsync(entity, "تغيّر منسق مشروع دراسات", externalChange);
             return await _support.DetailAsync(entity.Id, viewer);
         }
     }

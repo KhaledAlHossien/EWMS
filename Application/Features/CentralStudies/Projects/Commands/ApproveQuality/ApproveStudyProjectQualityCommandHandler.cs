@@ -60,6 +60,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
             await _approval.NotifyBranchHeadAsync(project);
             await _support.NotifyPlanManagersAsync(project, "اعتمد ضبط الجودة المشروع",
                 $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: بانتظار توقيع رئيس الفرع، ثم رفع الجدول الزمني لتنفيذ المشروع");
+            await _kit.NotifyProjectFollowersAsync(project, "اعتمد ضبط الجودة المشروع", "بانتظار توقيع رئيس الفرع");
             return await _support.DetailAsync(project.Id, viewer);
         }
     }

@@ -126,6 +126,64 @@ namespace Application.Features.CentralStudies
         /// <summary>صفحة الطباعة والأرشفة في الواجهة (/studies/projects/:id/archive)</summary>
         public const string ArchiveNotice = "StudyProjectArchive";
 
+        // ─────────── متابعة المشروع: إدارة المشاريع تُعلَم بكل محطة (2026-12-15) ───────────
+
+        /// <summary>
+        /// من وصله في هذا الطلب إشعار عن مشروع (صفحة المشروع أو تسليمه أو أرشفته)، ليُستثنى من إشعار المتابعة فلا يصله الحدث مرتين.
+        /// StudyKit مسجّل scoped، فالقائمة تخص الطلب الحالي وحده.
+        /// </summary>
+        private readonly Dictionary<int, HashSet<int>> _projectRecipients = [];
+
+        private static bool IsProjectNotice(string? type) =>
+            type == RelatedType(StudyEntityType.Project) || type == HandoverNotice || type == ArchiveNotice;
+
+        /// <summary>كل إشعار يرسله StudyKit يمرّ من هنا، فيُعرف من أُعلم بالمشروع قبل إشعار المتابعة</summary>
+        private async Task AddNotesAsync(List<Notification> notes)
+        {
+            await _notifications.AddRangeAsync(notes);
+            foreach (var n in notes.Where(n => n.RelatedEntityId != null && IsProjectNotice(n.RelatedEntityType)))
+            {
+                var projectId = n.RelatedEntityId!.Value;
+                if (!_projectRecipients.TryGetValue(projectId, out var set)) _projectRecipients[projectId] = set = [];
+                set.Add(n.UserId);
+            }
+        }
+
+        /// <summary>
+        /// محطة في مشروع: لحاملي FollowStudyProjects في فرعه (إدارة المشاريع، المساران)، بلا من نفّذها ولا من أُعلم بها في هذا الطلب.
+        /// يُستدعى بعد إشعارات الخطوة نفسها (آخر الـ handler).
+        /// </summary>
+        public Task NotifyProjectFollowersAsync(StudyProject project, string title, string message, string? relatedEntityType = null) =>
+            NotifyProjectFollowersAsync(project.Id, project.BranchId, $"{project.Code} — {project.Name}", title, message, relatedEntityType);
+
+        public async Task NotifyProjectFollowersAsync(int projectId, int branchId, string projectLabel, string title, string message,
+            string? relatedEntityType = null)
+        {
+            var already = _projectRecipients.TryGetValue(projectId, out var set) ? set : [];
+            var now = DateTime.Now;
+            var notes = (await ProjectFollowersAsync(branchId)).Where(id => !already.Contains(id)).Select(id => new Notification
+            {
+                UserId = id,
+                Title = title,
+                Message = $"{projectLabel}: {message}",
+                Type = NotificationType.StudyProjectProgress,
+                RelatedEntityType = relatedEntityType ?? RelatedType(StudyEntityType.Project),
+                RelatedEntityId = projectId,
+                CreatedAt = now
+            }).ToList();
+            if (notes.Count > 0) await AddNotesAsync(notes);
+        }
+
+        /// <summary>متابعو مشاريع الفرع (حاملو FollowStudyProjects)، بلا من نفّذ الإجراء</summary>
+        public async Task<List<int>> ProjectFollowersAsync(int branchId)
+        {
+            var viewer = await ViewerAsync();
+            return (await FollowerIdsAsync(branchId)).Where(id => id != viewer.Id).ToList();
+        }
+
+        private async Task<List<int>> FollowerIdsAsync(int branchId) =>
+            (await _permissions.GetUsersWithPermissionAsync(StudyPermissions.FollowProjects, branchId: branchId)).Select(u => u.Id).Distinct().ToList();
+
         // ─────────── من يوقّع الآن ومن يصدر التالي: مصدر واحد للإشعار وللعرض في المستند ───────────
 
         /// <summary>أول صفة لم توقّع بعد ومن يملك صلاحيتها ضمن حدّها (الفرع أو القسم المعني)، بلا من وقّع هذا المستند</summary>
@@ -170,7 +228,7 @@ namespace Application.Features.CentralStudies
                 RelatedEntityId = owner.Id,
                 CreatedAt = now
             }).ToList();
-            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+            if (notes.Count > 0) await AddNotesAsync(notes);
         }
 
         /// <summary>
@@ -192,7 +250,7 @@ namespace Application.Features.CentralStudies
                 RelatedEntityId = project.Id,
                 CreatedAt = now
             }).ToList();
-            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+            if (notes.Count > 0) await AddNotesAsync(notes);
         }
 
         /// <summary>
@@ -214,7 +272,7 @@ namespace Application.Features.CentralStudies
                 RelatedEntityId = project.Id,
                 CreatedAt = now
             }).ToList();
-            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+            if (notes.Count > 0) await AddNotesAsync(notes);
         }
 
         public async Task<IReadOnlyCollection<Notification>> ProjectReactivationNotificationsAsync(StudyProject project, int requestId, CancellationToken ct)
@@ -233,6 +291,7 @@ namespace Application.Features.CentralStudies
             var (_, holders) = await NextSignerHoldersAsync(owner);
             var signers = holders.Select(u => u.Id).ToHashSet();
             recipients.UnionWith(signers);
+            recipients.UnionWith(await FollowerIdsAsync(project.BranchId));   // إدارة المشاريع تتابع المشروع (المستلمون هنا لا يُستثنى منهم المنفّذ)
 
             var now = DateTime.Now;
             var projectLabel = $"{project.Code} — {project.Name}";
@@ -430,7 +489,7 @@ namespace Application.Features.CentralStudies
                 RelatedEntityId = relatedId,
                 CreatedAt = now
             }).ToList();
-            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+            if (notes.Count > 0) await AddNotesAsync(notes);
         }
 
         /// <summary>
@@ -480,7 +539,7 @@ namespace Application.Features.CentralStudies
             var viewer = await ViewerAsync();
             var recipients = (await IssuersOfAsync(target)).Where(u => u.Id != viewer.Id).Select(u => u.Id);
             var notes = NextStepNotes(target, approvedType, docId, recipients);
-            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+            if (notes.Count > 0) await AddNotesAsync(notes);
         }
 
         private static List<Notification> NextStepNotes(NextStepTarget target, StudyEntityType approvedType, int docId, IEnumerable<int> recipients)
@@ -591,7 +650,7 @@ namespace Application.Features.CentralStudies
             var viewer = await ViewerAsync();
             if (owner.CreatedByUserId == viewer.Id) return;
             var handover = owner.Type == StudyEntityType.Project;
-            await _notifications.AddAsync(new Notification
+            await AddNotesAsync([new Notification
             {
                 UserId = owner.CreatedByUserId,
                 Title = handover ? (approved ? "سُلِّم مشروع دراسات" : "رُفض تسليم مشروع دراسات")
@@ -602,7 +661,7 @@ namespace Application.Features.CentralStudies
                 RelatedEntityType = RelatedType(owner.Type),
                 RelatedEntityId = owner.Id,
                 CreatedAt = DateTime.Now
-            });
+            }]);
         }
 
         /// <summary>مهمة مرحلة جديدة: للموظف المسند إليه، أو لمن يحدّث إنجاز المهام في المكتب/القسم</summary>
@@ -629,7 +688,7 @@ namespace Application.Features.CentralStudies
                 RelatedEntityId = task.Id,
                 CreatedAt = now
             }).ToList();
-            if (notes.Count > 0) await _notifications.AddRangeAsync(notes);
+            if (notes.Count > 0) await AddNotesAsync(notes);
         }
 
         // ════════════════════ صاحب المرفق ════════════════════

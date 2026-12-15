@@ -66,6 +66,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
     private const int Designer = 32;
     private const int Design = 33;
     private const int Project = 1;
+    private const int Follower = 36;
 
     private static readonly string[] ManagerPermissions =
         ["ViewStudyProjects", "EditStudyProject", "CreateStudyStage", "EditStudyStage", "DeleteStudyStage", "CloseStudyStage", "CreateStudyTask"];
@@ -89,7 +90,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
             new Department { Id = Coordination, BranchId = 5, Name = "التنسيق والارتباط" });
         var names = ManagerPermissions.Append(StudyPermissions.UploadSchedule).Append(StudyPermissions.ArchiveDrawings)
             .Append("SignStudyAsProjectManagement").Append(StudyPermissions.SignAsDesignManagement)
-            .Append("SignStudyAsBranchHead").Append(StudyPermissions.SignAsQualityControl).Append("SignStudyAsCoordination").Append(StudyPermissions.ConfirmHandover).ToArray();
+            .Append("SignStudyAsBranchHead").Append(StudyPermissions.SignAsQualityControl).Append("SignStudyAsCoordination").Append(StudyPermissions.ConfirmHandover).Append(StudyPermissions.FollowProjects).ToArray();
         for (var i = 0; i < names.Length; i++) _db.Permissions.Add(new Permission { Id = i + 1, Name = names[i] });
         AddUser(ProjectManager, Management, "مدير المشروع", ManagerPermissions);
         AddUser(Planner, Management, "التخطيط", ["ViewStudyProjects", StudyPermissions.UploadSchedule]);
@@ -101,6 +102,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         AddUser(CoordinationSigner, Coordination, "التنسيق والارتباط", ["ViewStudyProjects", "SignStudyAsCoordination"]);
         AddUser(Designer, Design, "إدارة التصميم", ["ViewStudyProjects", StudyPermissions.SignAsDesignManagement]);
         AddUser(DiwanClerk, Management, "الديوان", ["ViewStudyProjects", StudyPermissions.ConfirmHandover]);
+        AddUser(Follower, Management, "متابع إدارة المشاريع", ["ViewStudyProjects", StudyPermissions.FollowProjects]);
 
         _db.StudyBranches.Add(new StudyBranch { Id = 1, BranchId = 5, Code = 0, Name = "المركزية", Track = StudyTrack.Full, IsActive = true });
         _db.StudyRequests.Add(new StudyRequest

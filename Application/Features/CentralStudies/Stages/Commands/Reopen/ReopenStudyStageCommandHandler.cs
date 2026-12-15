@@ -37,6 +37,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Reopen
             stage.ActualEndDate = null;
             await _service.UpdateStageAsync(stage);
             await _support.LogAsync(stage.ProjectId, StudyEntityType.Stage, stage.Id, StudyLogAction.Reopened, $"أعاد فتح المرحلة «{stage.Name}»");
+            await _kit.NotifyProjectFollowersAsync(stage.Project, "أُعيد فتح مرحلة في مشروع دراسات", $"أعاد {viewer.User.FullName} فتح المرحلة «{stage.Name}»");
             return await _support.StageDetailAsync(stage.Id, viewer);
         }
     }

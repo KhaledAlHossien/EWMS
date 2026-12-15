@@ -50,6 +50,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ConfirmHandover
                 $"أكّد تسليم المشروع {project.Code} — اكتمل المشروع");
             await _projects.NotifyPlanManagersAsync(project, "سُلِّم مشروع دراسات",
                 $"أُكّد تسليم المشروع {project.Code} — {project.Name}: اكتمل المشروع");
+            await _kit.NotifyProjectFollowersAsync(project, "سُلِّم مشروع دراسات", $"أكّد {viewer.User.FullName} التسليم — اكتمل المشروع");
             return await _projects.DetailAsync(project.Id, viewer);
         }
     }

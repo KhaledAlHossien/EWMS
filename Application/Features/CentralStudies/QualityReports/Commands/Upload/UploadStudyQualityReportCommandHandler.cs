@@ -95,6 +95,8 @@ namespace Application.Features.CentralStudies.QualityReports.Commands.Upload
                 replaced ? "استُبدل تقرير ضبط الجودة" : "رُفع تقرير ضبط الجودة",
                 $"{(replaced ? "استُبدل" : "رُفع")} تقرير ضبط الجودة للمشروع {project.Code} — {project.Name}: أغلق مرحلته ثم اعتمد الخطوة أو أعد المشروع إلى الأقسام",
                 StudyEntityType.Project, project.Id);
+            await _kit.NotifyProjectFollowersAsync(project, replaced ? "استُبدل تقرير ضبط الجودة" : "رُفع تقرير ضبط الجودة",
+                replaced ? "استُبدل تقرير ضبط الجودة" : "رُفع تقرير ضبط الجودة");
             return await _support.TaskDetailAsync(task.Id, viewer);
         }
 

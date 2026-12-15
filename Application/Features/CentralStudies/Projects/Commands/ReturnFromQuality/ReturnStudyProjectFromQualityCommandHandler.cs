@@ -39,6 +39,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReturnFromQualit
                 $"أعاد ضبط الجودة المشروع {project.Code} إلى الأقسام", reason);
             await _support.NotifyPlanManagersAsync(project, "أعاد ضبط الجودة المشروع إلى الأقسام",
                 $"أعاد ضبط الجودة المشروع {project.Code} — {project.Name}: {reason}");
+            await _kit.NotifyProjectFollowersAsync(project, "أعاد ضبط الجودة المشروع إلى الأقسام", reason);
             return await _support.DetailAsync(project.Id, viewer);
         }
     }
