@@ -1,4 +1,5 @@
 ﻿using Application.Interfaces.CentralStudies;
+using Domain.Enums.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -55,5 +56,13 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
 
         public async Task<bool> ExistsForSiteAsync(int siteId) =>
             await _context.StudyRequests.AnyAsync(x => x.SiteId == siteId);
+
+        public Task<bool> FollowsLiveRegionalStudyAsync(int departmentId) =>
+            _context.StudyAssignments.AnyAsync(a => a.FollowingDepartmentId == departmentId
+                && a.Status != StudyDocumentStatus.Cancelled
+                && a.Request.Status != StudyDocumentStatus.Cancelled
+                && a.Request.StudyBranch.Track == StudyTrack.Coordination
+                && !_context.StudyProjects.Any(p => p.RequestId == a.RequestId
+                    && (p.Status == StudyProjectStatus.Completed || p.Status == StudyProjectStatus.Cancelled)));
     }
 }

@@ -60,6 +60,9 @@ namespace Application.Features.CentralStudies.StartOrders
             var regional = StudyRules.IsRegional(assignment.Request);
             if (regional && dto.CompetentDepartmentId != assignment.FollowingDepartmentId)
                 throw new InvalidOperationException("القسم المختص في أمر بدء دراسة الفرع الجغرافي هو قسم التنسيق والارتباط المتابع للتكليف");
+            // أمر بدء الدراسة المركزية: القسم المختص من الأقسام الإدارية فقط (إدارة المشاريع وإدارة التصميم) — طلب المستخدم 2026-12-15
+            if (!regional && !DepartmentKinds.CanBeCentralCompetent(department.Kind))
+                throw new InvalidOperationException(DepartmentKinds.CentralCompetentOnly);
 
             // المدير من خارج النظام (اسم) لا يُقارن بالمستخدمين، في المسارين؛ الموظف يُفحص كما هو
             if (dto.ProjectManagerUserId is int managerId)

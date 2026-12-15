@@ -1,6 +1,8 @@
 ﻿using Application.Common;
 using Application.DTOs.Response.Organization;
+using Application.Interfaces.CentralStudies;
 using Application.Interfaces.Identity;
+using Domain.Enums.Organization;
 using Application.Interfaces.Organization;
 using AutoMapper;
 using MediatR;
@@ -14,13 +16,16 @@ namespace Application.Features.Departments.Commands.Update
         private readonly IBranchService _branchService;
         private readonly ICurrentUserService _currentUserService;
         private readonly IMapper _mapper;
+        private readonly IStudyReferenceService _studyReferences;
 
         public UpdateDepartmentCommandHandler(
             IDepartmentService departmentService,
             IBranchService branchService,
             ICurrentUserService currentUserService,
-            IMapper mapper)
+            IMapper mapper,
+            IStudyReferenceService studyReferences)
         {
+            _studyReferences = studyReferences;
             _departmentService = departmentService;
             _branchService = branchService;
             _currentUserService = currentUserService;
@@ -48,6 +53,11 @@ namespace Application.Features.Departments.Commands.Update
             // 3. التحقق من عدم تكرار الاسم (مع استثناء القسم الحالي)
             if (await _departmentService.ExistsByNameAsync(request.DepartmentDto.Name, request.Id))
                 throw new InvalidOperationException("يوجد قسم آخر بنفس الاسم");
+
+            // 3.1 قسم التنسيق والارتباط لا يُغيَّر نوعه وهو يتابع دراسات فروع جغرافية جارية (تُدار مراحلها ومهامها منه)
+            if (department.Kind == DepartmentKind.CentralGeographic && request.DepartmentDto.Kind != DepartmentKind.CentralGeographic
+                && await _studyReferences.FollowsLiveRegionalStudyAsync(department.Id))
+                throw new InvalidOperationException(DepartmentKinds.CoordinationInUse);
 
             // 4. تحديث الحقول
             _mapper.Map(request.DepartmentDto, department);
