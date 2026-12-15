@@ -31,6 +31,21 @@ namespace Application.Features.CentralStudies.Approvals
             _schedule = schedule;
         }
 
+        private async Task NotifyFollowersAsync(StudyProject project, bool schedule, StudyApproval row, bool? final, string signer)
+        {
+            var role = StudyRules.Name(row.SignerRole);
+            var subject = schedule ? "الجدول الزمني لتنفيذ المشروع" : "اعتماد ضبط الجودة";
+            var (title, message) = final switch
+            {
+                true when schedule => ("اكتملت تواقيع الجدول الزمني لتنفيذ المشروع", "الخطوة التالية الطباعة والأرشفة"),
+                true => ("وقّع رئيس الفرع اعتماد ضبط الجودة", "الخطوة التالية رفع الجدول الزمني لتنفيذ المشروع"),
+                false when schedule => ("أُعيد الجدول الزمني لتنفيذ المشروع", $"أعاده {signer} بصفة {role}: {row.Note}"),
+                false => ("أعاد رئيس الفرع المشروع إلى ضبط الجودة", $"أعاده {signer}: {row.Note}"),
+                null => ($"توقيع على {subject}", $"وقّع {signer} بصفة {role}")
+            };
+            await _kit.NotifyProjectFollowersAsync(project, title, message);
+        }
+
         /// <returns>السطر بعد القرار</returns>
         public async Task<StudyApproval> DecideAsync(int rowId, StudyDecision decision, string? note)
         {
@@ -116,6 +131,9 @@ namespace Application.Features.CentralStudies.Approvals
             {
                 await _kit.NotifyNextSignersAsync(owner with { Pending = true });
             }
+            // متابعة المشروع (إدارة المشاريع): كل توقيع على الجدول الزمني لتنفيذ المشروع أو على اعتماد ضبط الجودة
+            if ((schedule ? row.ScheduleProject : quality ? row.QualityProject : null) is { } followed)
+                await NotifyFollowersAsync(followed, schedule, row, final, viewer.User.FullName);
 
             return (await _service.GetForOwnerAsync(owner.Type, owner.Id)).First(s => s.Id == row.Id);
         }

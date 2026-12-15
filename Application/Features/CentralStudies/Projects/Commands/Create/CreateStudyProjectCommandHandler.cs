@@ -120,6 +120,8 @@ namespace Application.Features.CentralStudies.Projects.Commands.Create
             await _kit.LogAsync(studyRequest.Id, StudyEntityType.Project, project.Id, StudyLogAction.Created,
                 $"أنشأ المشروع {project.Code} — {project.Name}", $"المراحل: {project.Stages.Count}");
             await _kit.NotifyDepartmentAddedAsync(project, order.CompetentDepartmentId);
+            await _kit.NotifyProjectFollowersAsync(project, "أُنشئ مشروع دراسات",
+                $"بدأ المشروع من أمر البدء {order.OrderNumber} — القسم المختص: {order.CompetentDepartment?.Name}");
             return await _support.DetailAsync(project.Id, viewer);
         }
     }

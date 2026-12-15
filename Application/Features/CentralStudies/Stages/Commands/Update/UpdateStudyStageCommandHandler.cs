@@ -51,7 +51,11 @@ namespace Application.Features.CentralStudies.Stages.Commands.Update
             // نُقلت المرحلة إلى قسم آخر: يُشعر القسم الجديد
             if (responsible is int department && department != oldResponsible)
                 await _kit.NotifyStageAssignedAsync(stage.Project, stage, department);
-            return await _support.StageDetailAsync(stage.Id, viewer);
+            var dto = await _support.StageDetailAsync(stage.Id, viewer);
+            if (responsible != oldResponsible)
+                await _kit.NotifyProjectFollowersAsync(stage.Project, "نُقلت مرحلة إلى قسم آخر",
+                    $"المرحلة «{stage.Name}» — القسم المسؤول الآن: {dto.ResponsibleDepartmentName ?? "بلا قسم"}");
+            return dto;
         }
     }
 }
