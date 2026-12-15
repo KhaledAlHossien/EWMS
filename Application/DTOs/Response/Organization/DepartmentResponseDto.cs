@@ -7,5 +7,8 @@
         public string Description { get; set; } = string.Empty;
         public int BranchId { get; set; }
         public string BranchName { get; set; } = string.Empty;
+        /// <summary>نوع القسم رقماً (null = عام) واسمه العربي</summary>
+        public int? Kind { get; set; }
+        public string KindName { get; set; } = string.Empty;
     }
 }

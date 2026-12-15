@@ -57,9 +57,9 @@ namespace API.Controllers.Organization
 
         [HttpGet("GetAll")]
         [Authorize(Policy = "ViewDepartments")]
-        public async Task<ActionResult<List<DepartmentResponseDto>>> GetAll()
+        public async Task<ActionResult<List<DepartmentResponseDto>>> GetAll([FromQuery] string? kinds = null)
         {
-            var result = await _mediator.Send(new GetAllDepartmentsQuery());
+            var result = await _mediator.Send(new GetAllDepartmentsQuery(kinds));
             return Ok(result);
         }
     }

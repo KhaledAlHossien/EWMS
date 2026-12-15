@@ -22,7 +22,7 @@ namespace Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Domain.Entities.AssignedTask", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTask", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -124,7 +124,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("AssignedTasks");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskActivity", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskActivity", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -164,7 +164,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("AssignedTaskActivities");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskAttachment", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskAttachment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -211,7 +211,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("AssignedTaskAttachments");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskAttachmentContent", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskAttachmentContent", b =>
                 {
                     b.Property<int>("AttachmentId")
                         .HasColumnType("int");
@@ -225,7 +225,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("AssignedTaskAttachmentContents");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskChecklistItem", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskChecklistItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -260,7 +260,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("AssignedTaskChecklistItems");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskLink", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskLink", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -295,7 +295,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("AssignedTaskLinks");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskRecurrence", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskRecurrence", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -363,7 +363,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("AssignedTaskRecurrences");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskTemplate", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskTemplate", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -409,7 +409,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("AssignedTaskTemplates");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskTemplateItem", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskTemplateItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -433,30 +433,6 @@ namespace Infrastructure.Migrations
                     b.HasIndex("TemplateId", "SortOrder");
 
                     b.ToTable("AssignedTaskTemplateItems");
-                });
-
-            modelBuilder.Entity("Domain.Entities.Branch", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Branches");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.ArchitecturalVersion", b =>
@@ -2374,36 +2350,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("StudySubBeneficiaries");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Department", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("BranchId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BranchId");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Departments");
-                });
-
-            modelBuilder.Entity("Domain.Entities.Device", b =>
+            modelBuilder.Entity("Domain.Entities.DeviceInventory.Device", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2450,7 +2397,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("Devices");
                 });
 
-            modelBuilder.Entity("Domain.Entities.DeviceInventoryLog", b =>
+            modelBuilder.Entity("Domain.Entities.DeviceInventory.DeviceInventoryLog", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2492,7 +2439,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("DeviceInventoryLogs");
                 });
 
-            modelBuilder.Entity("Domain.Entities.DeviceSite", b =>
+            modelBuilder.Entity("Domain.Entities.DeviceInventory.DeviceSite", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -2602,6 +2549,267 @@ namespace Infrastructure.Migrations
                     b.HasIndex("SiteId", "Ip");
 
                     b.ToTable("DeviceSites");
+                });
+
+            modelBuilder.Entity("Domain.Entities.DeviceInventory.Site", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContactName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ContactPhone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("GovernorateCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ResponsibleParty")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GovernorateCode");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Sites");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.Permission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Permissions");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.Role", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Roles");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.RolePermission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("PermissionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PermissionId");
+
+                    b.HasIndex("RoleId", "PermissionId")
+                        .IsUnique();
+
+                    b.ToTable("RolePermissions");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("FailedLoginCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LockoutUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("OfficeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PersonalIdNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("OfficeId");
+
+                    b.HasIndex("PersonalIdNumber")
+                        .IsUnique()
+                        .HasFilter("[PersonalIdNumber] IS NOT NULL");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.UserSignature", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Image")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("[IsCurrent] = 1");
+
+                    b.ToTable("UserSignatures");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.UserToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("char(64)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserTokens");
                 });
 
             modelBuilder.Entity("Domain.Entities.Maintenance.DamageType", b =>
@@ -3180,7 +3388,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("SparePartMovements");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapEntry", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapEntry", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3239,7 +3447,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("MapEntries");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapEntryFile", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapEntryFile", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3298,7 +3506,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("MapEntryFiles");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapEntryFileContent", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapEntryFileContent", b =>
                 {
                     b.Property<int>("FileId")
                         .HasColumnType("int");
@@ -3312,7 +3520,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("MapEntryFileContents");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapLayer", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapLayer", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3382,7 +3590,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("MapLayers");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapLayerField", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapLayerField", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3433,7 +3641,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("MapLayerFields");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Notification", b =>
+            modelBuilder.Entity("Domain.Entities.Notifications.Notification", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3484,7 +3692,63 @@ namespace Infrastructure.Migrations
                     b.ToTable("Notifications");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Office", b =>
+            modelBuilder.Entity("Domain.Entities.Organization.Branch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Branches");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Organization.Department", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Departments");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Organization.Office", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3513,57 +3777,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("Offices");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Permission", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Permissions");
-                });
-
-            modelBuilder.Entity("Domain.Entities.PublicHoliday", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("EndDate")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("StartDate")
-                        .HasColumnType("date");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("StartDate")
-                        .IsUnique();
-
-                    b.HasIndex("EndDate", "StartDate");
-
-                    b.ToTable("PublicHolidays");
-                });
-
-            modelBuilder.Entity("Domain.Entities.ReportExportLog", b =>
+            modelBuilder.Entity("Domain.Entities.Reports.ReportExportLog", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3612,7 +3826,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("ReportExportLogs");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Role", b =>
+            modelBuilder.Entity("Domain.Entities.SystemSettings.WelcomeMessage", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3620,103 +3834,162 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
-
-                    b.ToTable("Roles");
-                });
-
-            modelBuilder.Entity("Domain.Entities.RolePermission", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<int>("Category")
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
-                    b.Property<int>("PermissionId")
+                    b.Property<int>("DaysOfWeek")
                         .HasColumnType("int");
 
-                    b.Property<int>("RoleId")
-                        .HasColumnType("int");
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
 
-                    b.HasKey("Id");
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("bit");
 
-                    b.HasIndex("PermissionId");
-
-                    b.HasIndex("RoleId", "PermissionId")
-                        .IsUnique();
-
-                    b.ToTable("RolePermissions");
-                });
-
-            modelBuilder.Entity("Domain.Entities.Site", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ContactName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("ContactPhone")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("Description")
+                    b.Property<string>("Message")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<string>("GovernorateCode")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                    b.Property<int>("Period")
+                        .HasColumnType("int");
 
-                    b.Property<double?>("Latitude")
-                        .HasColumnType("float");
+                    b.Property<int>("Season")
+                        .HasColumnType("int");
 
-                    b.Property<double?>("Longitude")
-                        .HasColumnType("float");
+                    b.Property<string>("Source")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
-                    b.Property<string>("Name")
+                    b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("ResponsibleParty")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .IsRequired()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GovernorateCode");
+                    b.HasIndex("IsActive");
 
-                    b.HasIndex("Name")
-                        .IsUnique();
+                    b.HasIndex("IsActive", "Period");
 
-                    b.ToTable("Sites");
+                    b.ToTable("WelcomeMessages");
                 });
 
-            modelBuilder.Entity("Domain.Entities.ToDoItem", b =>
+            modelBuilder.Entity("Domain.Entities.SystemSettings.WorkdaySettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AsrAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AsrIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AsrMethod")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CalcMethod")
+                        .HasColumnType("int");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("DhuhrAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DhuhrIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("EndOfDaySummaryEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("FajrAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FajrIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HealthReminderEveryMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("HealthRemindersEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("IshaAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("IshaIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<int>("MaghribAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaghribIqamaMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrayerReminderMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PrayerRemindersEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("RamadanEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("RamadanEnd")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("RamadanStart")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("RamadanWorkEnd")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly?>("RamadanWorkStart")
+                        .HasColumnType("time");
+
+                    b.Property<int>("SunriseAdjust")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UtcOffsetMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkDays")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("WorkEnd")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("WorkStart")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("WorkdaySettings");
+                });
+
+            modelBuilder.Entity("Domain.Entities.ToDoLists.ToDoItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3786,7 +4059,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("ToDoItems");
                 });
 
-            modelBuilder.Entity("Domain.Entities.ToDoList", b =>
+            modelBuilder.Entity("Domain.Entities.ToDoLists.ToDoList", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3831,7 +4104,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("ToDoLists");
                 });
 
-            modelBuilder.Entity("Domain.Entities.User", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.PublicHoliday", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -3839,135 +4112,28 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int?>("BranchId")
-                        .HasColumnType("int");
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("date");
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("DepartmentId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Email")
+                    b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("FailedLoginCount")
-                        .HasColumnType("int");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("LockoutUntil")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("OfficeId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("PersonalIdNumber")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("PhoneNumber")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<int>("RoleId")
-                        .HasColumnType("int");
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("date");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BranchId");
-
-                    b.HasIndex("DepartmentId");
-
-                    b.HasIndex("Email")
+                    b.HasIndex("StartDate")
                         .IsUnique();
 
-                    b.HasIndex("OfficeId");
+                    b.HasIndex("EndDate", "StartDate");
 
-                    b.HasIndex("PersonalIdNumber")
-                        .IsUnique()
-                        .HasFilter("[PersonalIdNumber] IS NOT NULL");
-
-                    b.HasIndex("RoleId");
-
-                    b.ToTable("Users");
+                    b.ToTable("PublicHolidays");
                 });
 
-            modelBuilder.Entity("Domain.Entities.UserSignature", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Image")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsCurrent")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId")
-                        .IsUnique()
-                        .HasFilter("[IsCurrent] = 1");
-
-                    b.ToTable("UserSignatures");
-                });
-
-            modelBuilder.Entity("Domain.Entities.UserToken", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsRevoked")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasColumnType("char(64)");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique();
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("UserTokens");
-                });
-
-            modelBuilder.Entity("Domain.Entities.Vacation", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.Vacation", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4100,7 +4266,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("Vacation");
                 });
 
-            modelBuilder.Entity("Domain.Entities.VacationAttachment", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.VacationAttachment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4142,7 +4308,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("VacationAttachments");
                 });
 
-            modelBuilder.Entity("Domain.Entities.VacationAttachmentContent", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.VacationAttachmentContent", b =>
                 {
                     b.Property<int>("AttachmentId")
                         .HasColumnType("int");
@@ -4156,7 +4322,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("VacationAttachmentContents");
                 });
 
-            modelBuilder.Entity("Domain.Entities.VacationSegment", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.VacationSegment", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4186,7 +4352,7 @@ namespace Infrastructure.Migrations
                     b.ToTable("VacationSegments");
                 });
 
-            modelBuilder.Entity("Domain.Entities.VacationType", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.VacationType", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -4213,169 +4379,6 @@ namespace Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("VacationType");
-                });
-
-            modelBuilder.Entity("Domain.Entities.WelcomeMessage", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("Category")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("DaysOfWeek")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsSystem")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Message")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<int>("Period")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Season")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Source")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IsActive");
-
-                    b.HasIndex("IsActive", "Period");
-
-                    b.ToTable("WelcomeMessages");
-                });
-
-            modelBuilder.Entity("Domain.Entities.WorkdaySettings", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("int");
-
-                    b.Property<int>("AsrAdjust")
-                        .HasColumnType("int");
-
-                    b.Property<int>("AsrIqamaMinutes")
-                        .HasColumnType("int");
-
-                    b.Property<int>("AsrMethod")
-                        .HasColumnType("int");
-
-                    b.Property<int>("CalcMethod")
-                        .HasColumnType("int");
-
-                    b.Property<string>("City")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<int>("DhuhrAdjust")
-                        .HasColumnType("int");
-
-                    b.Property<int>("DhuhrIqamaMinutes")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("EndOfDaySummaryEnabled")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("FajrAdjust")
-                        .HasColumnType("int");
-
-                    b.Property<int>("FajrIqamaMinutes")
-                        .HasColumnType("int");
-
-                    b.Property<int>("HealthReminderEveryMinutes")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("HealthRemindersEnabled")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("IshaAdjust")
-                        .HasColumnType("int");
-
-                    b.Property<int>("IshaIqamaMinutes")
-                        .HasColumnType("int");
-
-                    b.Property<double>("Latitude")
-                        .HasColumnType("float");
-
-                    b.Property<double>("Longitude")
-                        .HasColumnType("float");
-
-                    b.Property<int>("MaghribAdjust")
-                        .HasColumnType("int");
-
-                    b.Property<int>("MaghribIqamaMinutes")
-                        .HasColumnType("int");
-
-                    b.Property<int>("PrayerReminderMinutes")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("PrayerRemindersEnabled")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("RamadanEnabled")
-                        .HasColumnType("bit");
-
-                    b.Property<DateOnly?>("RamadanEnd")
-                        .HasColumnType("date");
-
-                    b.Property<DateOnly?>("RamadanStart")
-                        .HasColumnType("date");
-
-                    b.Property<TimeOnly?>("RamadanWorkEnd")
-                        .HasColumnType("time");
-
-                    b.Property<TimeOnly?>("RamadanWorkStart")
-                        .HasColumnType("time");
-
-                    b.Property<int>("SunriseAdjust")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int?>("UpdatedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("UtcOffsetMinutes")
-                        .HasColumnType("int");
-
-                    b.Property<int>("WorkDays")
-                        .HasColumnType("int");
-
-                    b.Property<TimeOnly>("WorkEnd")
-                        .HasColumnType("time");
-
-                    b.Property<TimeOnly>("WorkStart")
-                        .HasColumnType("time");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("WorkdaySettings");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.ArchitecturalDrawing", b =>
@@ -4438,41 +4441,41 @@ namespace Infrastructure.Migrations
                     b.HasDiscriminator().HasValue(5);
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTask", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTask", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "AssigneeUser")
+                    b.HasOne("Domain.Entities.Identity.User", "AssigneeUser")
                         .WithMany()
                         .HasForeignKey("AssigneeUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Branch", "Branch")
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "ClaimedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "ClaimedByUser")
                         .WithMany()
                         .HasForeignKey("ClaimedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "CreatedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Office", "Office")
+                    b.HasOne("Domain.Entities.Organization.Office", "Office")
                         .WithMany()
                         .HasForeignKey("OfficeId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.AssignedTask", "ParentTask")
+                    b.HasOne("Domain.Entities.AssignedTasks.AssignedTask", "ParentTask")
                         .WithMany("SubTasks")
                         .HasForeignKey("ParentTaskId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -4492,15 +4495,15 @@ namespace Infrastructure.Migrations
                     b.Navigation("ParentTask");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskActivity", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskActivity", b =>
                 {
-                    b.HasOne("Domain.Entities.AssignedTask", "AssignedTask")
+                    b.HasOne("Domain.Entities.AssignedTasks.AssignedTask", "AssignedTask")
                         .WithMany("Activities")
                         .HasForeignKey("AssignedTaskId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4511,15 +4514,15 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskAttachment", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskAttachment", b =>
                 {
-                    b.HasOne("Domain.Entities.AssignedTask", "AssignedTask")
+                    b.HasOne("Domain.Entities.AssignedTasks.AssignedTask", "AssignedTask")
                         .WithMany("Attachments")
                         .HasForeignKey("AssignedTaskId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "UploadedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "UploadedByUser")
                         .WithMany()
                         .HasForeignKey("UploadedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4530,18 +4533,18 @@ namespace Infrastructure.Migrations
                     b.Navigation("UploadedByUser");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskAttachmentContent", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskAttachmentContent", b =>
                 {
-                    b.HasOne("Domain.Entities.AssignedTaskAttachment", null)
+                    b.HasOne("Domain.Entities.AssignedTasks.AssignedTaskAttachment", null)
                         .WithOne("Content")
-                        .HasForeignKey("Domain.Entities.AssignedTaskAttachmentContent", "AttachmentId")
+                        .HasForeignKey("Domain.Entities.AssignedTasks.AssignedTaskAttachmentContent", "AttachmentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskChecklistItem", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskChecklistItem", b =>
                 {
-                    b.HasOne("Domain.Entities.AssignedTask", "AssignedTask")
+                    b.HasOne("Domain.Entities.AssignedTasks.AssignedTask", "AssignedTask")
                         .WithMany("ChecklistItems")
                         .HasForeignKey("AssignedTaskId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4550,15 +4553,15 @@ namespace Infrastructure.Migrations
                     b.Navigation("AssignedTask");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskLink", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskLink", b =>
                 {
-                    b.HasOne("Domain.Entities.AssignedTask", "AssignedTask")
+                    b.HasOne("Domain.Entities.AssignedTasks.AssignedTask", "AssignedTask")
                         .WithMany("Links")
                         .HasForeignKey("AssignedTaskId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "CreatedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4569,15 +4572,15 @@ namespace Infrastructure.Migrations
                     b.Navigation("CreatedByUser");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskRecurrence", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskRecurrence", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "OwnerUser")
+                    b.HasOne("Domain.Entities.Identity.User", "OwnerUser")
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.AssignedTaskTemplate", "Template")
+                    b.HasOne("Domain.Entities.AssignedTasks.AssignedTaskTemplate", "Template")
                         .WithMany()
                         .HasForeignKey("TemplateId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4588,9 +4591,9 @@ namespace Infrastructure.Migrations
                     b.Navigation("Template");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskTemplate", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskTemplate", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "OwnerUser")
+                    b.HasOne("Domain.Entities.Identity.User", "OwnerUser")
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4599,9 +4602,9 @@ namespace Infrastructure.Migrations
                     b.Navigation("OwnerUser");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskTemplateItem", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskTemplateItem", b =>
                 {
-                    b.HasOne("Domain.Entities.AssignedTaskTemplate", "Template")
+                    b.HasOne("Domain.Entities.AssignedTasks.AssignedTaskTemplate", "Template")
                         .WithMany("Items")
                         .HasForeignKey("TemplateId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -4612,7 +4615,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.ArchitecturalVersion", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "CreatedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4631,7 +4634,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.DesignApproval", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "CreatedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4650,13 +4653,13 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.ProjectDepartment", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "AddedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "AddedBy")
                         .WithMany()
                         .HasForeignKey("AddedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4682,18 +4685,18 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("BasedOnVersionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Office", "Office")
+                    b.HasOne("Domain.Entities.Organization.Office", "Office")
                         .WithMany()
                         .HasForeignKey("OfficeId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "PreparedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "PreparedBy")
                         .WithMany()
                         .HasForeignKey("PreparedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4718,7 +4721,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.ProjectMember", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "AssignedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "AssignedBy")
                         .WithMany()
                         .HasForeignKey("AssignedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4730,7 +4733,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4745,7 +4748,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.ProjectStage", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "ClosedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "ClosedBy")
                         .WithMany()
                         .HasForeignKey("ClosedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -4756,7 +4759,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Department", "ResponsibleDepartment")
+                    b.HasOne("Domain.Entities.Organization.Department", "ResponsibleDepartment")
                         .WithMany()
                         .HasForeignKey("ResponsibleDepartmentId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -4823,23 +4826,23 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StageTask", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "AssignedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "AssignedBy")
                         .WithMany()
                         .HasForeignKey("AssignedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "Assignee")
+                    b.HasOne("Domain.Entities.Identity.User", "Assignee")
                         .WithMany()
                         .HasForeignKey("AssigneeUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Office", "Office")
+                    b.HasOne("Domain.Entities.Organization.Office", "Office")
                         .WithMany()
                         .HasForeignKey("OfficeId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -4869,7 +4872,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "Engineer")
+                    b.HasOne("Domain.Entities.Identity.User", "Engineer")
                         .WithMany()
                         .HasForeignKey("EngineerUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4903,7 +4906,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -4951,12 +4954,12 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("ScheduleProjectId")
                         .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("Domain.Entities.UserSignature", "Signature")
+                    b.HasOne("Domain.Entities.Identity.UserSignature", "Signature")
                         .WithMany()
                         .HasForeignKey("SignatureId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "Signer")
+                    b.HasOne("Domain.Entities.Identity.User", "Signer")
                         .WithMany()
                         .HasForeignKey("SignerUserId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -4989,13 +4992,13 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyAssignment", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "CreatedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Department", "FollowingDepartment")
+                    b.HasOne("Domain.Entities.Organization.Department", "FollowingDepartment")
                         .WithMany()
                         .HasForeignKey("FollowingDepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5022,13 +5025,13 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "CreatedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "ProposedManager")
+                    b.HasOne("Domain.Entities.Identity.User", "ProposedManager")
                         .WithMany()
                         .HasForeignKey("ProposedManagerUserId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5083,7 +5086,7 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("StartOrderId")
                         .OnDelete(DeleteBehavior.Cascade);
 
-                    b.HasOne("Domain.Entities.User", "UploadedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "UploadedBy")
                         .WithMany()
                         .HasForeignKey("UploadedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5117,7 +5120,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyBranch", b =>
                 {
-                    b.HasOne("Domain.Entities.Branch", "Branch")
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5128,13 +5131,13 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyDiwanRound", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "ReferredBy")
+                    b.HasOne("Domain.Entities.Identity.User", "ReferredBy")
                         .WithMany()
                         .HasForeignKey("ReferredByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "RevisionBy")
+                    b.HasOne("Domain.Entities.Identity.User", "RevisionBy")
                         .WithMany()
                         .HasForeignKey("RevisionByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5154,7 +5157,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyDiwanTransaction", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "CreatedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5173,39 +5176,39 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyProject", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "ArchivedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "ArchivedBy")
                         .WithMany()
                         .HasForeignKey("ArchivedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Branch", "Branch")
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "CreatedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "HandedOverBy")
+                    b.HasOne("Domain.Entities.Identity.User", "HandedOverBy")
                         .WithMany()
                         .HasForeignKey("HandedOverByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "Manager")
+                    b.HasOne("Domain.Entities.Identity.User", "Manager")
                         .WithMany()
                         .HasForeignKey("ManagerUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "QualityApprovedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "QualityApprovedBy")
                         .WithMany()
                         .HasForeignKey("QualityApprovedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.UserSignature", "QualitySignature")
+                    b.HasOne("Domain.Entities.Identity.UserSignature", "QualitySignature")
                         .WithMany()
                         .HasForeignKey("QualitySignatureId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5216,22 +5219,22 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "ScheduleApprovedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "ScheduleApprovedBy")
                         .WithMany()
                         .HasForeignKey("ScheduleApprovedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.UserSignature", "ScheduleSignature")
+                    b.HasOne("Domain.Entities.Identity.UserSignature", "ScheduleSignature")
                         .WithMany()
                         .HasForeignKey("ScheduleSignatureId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "ScheduleSubmittedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "ScheduleSubmittedBy")
                         .WithMany()
                         .HasForeignKey("ScheduleSubmittedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Site", "Site")
+                    b.HasOne("Domain.Entities.DeviceInventory.Site", "Site")
                         .WithMany()
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5276,7 +5279,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "UploadedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "UploadedBy")
                         .WithMany()
                         .HasForeignKey("UploadedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5289,13 +5292,13 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyRequest", b =>
                 {
-                    b.HasOne("Domain.Entities.Branch", "Branch")
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "CreatedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5306,7 +5309,7 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("MainBeneficiaryId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Site", "Site")
+                    b.HasOne("Domain.Entities.DeviceInventory.Site", "Site")
                         .WithMany()
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5343,7 +5346,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "UploadedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "UploadedBy")
                         .WithMany()
                         .HasForeignKey("UploadedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5356,13 +5359,13 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyStartOrder", b =>
                 {
-                    b.HasOne("Domain.Entities.Department", "CompetentDepartment")
+                    b.HasOne("Domain.Entities.Organization.Department", "CompetentDepartment")
                         .WithMany()
                         .HasForeignKey("CompetentDepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "CreatedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5373,7 +5376,7 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("DiwanTransactionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "ProjectManager")
+                    b.HasOne("Domain.Entities.Identity.User", "ProjectManager")
                         .WithMany()
                         .HasForeignKey("ProjectManagerUserId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5406,20 +5409,9 @@ namespace Infrastructure.Migrations
                     b.Navigation("MainBeneficiary");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Department", b =>
+            modelBuilder.Entity("Domain.Entities.DeviceInventory.DeviceInventoryLog", b =>
                 {
-                    b.HasOne("Domain.Entities.Branch", "Branch")
-                        .WithMany()
-                        .HasForeignKey("BranchId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Branch");
-                });
-
-            modelBuilder.Entity("Domain.Entities.DeviceInventoryLog", b =>
-                {
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5428,25 +5420,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Domain.Entities.DeviceSite", b =>
+            modelBuilder.Entity("Domain.Entities.DeviceInventory.DeviceSite", b =>
                 {
-                    b.HasOne("Domain.Entities.Branch", "Branch")
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Device", "Device")
+                    b.HasOne("Domain.Entities.DeviceInventory.Device", "Device")
                         .WithMany()
                         .HasForeignKey("DeviceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Site", "Site")
+                    b.HasOne("Domain.Entities.DeviceInventory.Site", "Site")
                         .WithMany()
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5459,6 +5451,79 @@ namespace Infrastructure.Migrations
                     b.Navigation("Device");
 
                     b.Navigation("Site");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.RolePermission", b =>
+                {
+                    b.HasOne("Domain.Entities.Identity.Permission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Identity.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.User", b =>
+                {
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.Organization.Office", "Office")
+                        .WithMany()
+                        .HasForeignKey("OfficeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.Identity.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Office");
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.UserSignature", b =>
+                {
+                    b.HasOne("Domain.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Identity.UserToken", b =>
+                {
+                    b.HasOne("Domain.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Domain.Entities.Maintenance.DeviceMaintenance", b =>
@@ -5482,7 +5547,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Maintenance.MaintenanceRequest", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "ClientUser")
+                    b.HasOne("Domain.Entities.Identity.User", "ClientUser")
                         .WithMany()
                         .HasForeignKey("ClientUserId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5493,17 +5558,17 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.UserSignature", "DeliverySignature")
+                    b.HasOne("Domain.Entities.Identity.UserSignature", "DeliverySignature")
                         .WithMany()
                         .HasForeignKey("DeliverySignatureId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "DeliverySigner")
+                    b.HasOne("Domain.Entities.Identity.User", "DeliverySigner")
                         .WithMany()
                         .HasForeignKey("DeliverySignerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5520,7 +5585,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5551,7 +5616,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5564,7 +5629,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Maintenance.MaintenanceRequestPart", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "IssuedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "IssuedBy")
                         .WithMany()
                         .HasForeignKey("IssuedById")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5591,12 +5656,12 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Maintenance.MaintenanceTask", b =>
                 {
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5609,7 +5674,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Maintenance.MaintenanceTransferRequest", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "DecidedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "DecidedBy")
                         .WithMany()
                         .HasForeignKey("DecidedById")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5620,18 +5685,18 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "NewUser")
+                    b.HasOne("Domain.Entities.Identity.User", "NewUser")
                         .WithMany()
                         .HasForeignKey("NewUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "RequestedBy")
+                    b.HasOne("Domain.Entities.Identity.User", "RequestedBy")
                         .WithMany()
                         .HasForeignKey("RequestedById")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "SuggestedUser")
+                    b.HasOne("Domain.Entities.Identity.User", "SuggestedUser")
                         .WithMany()
                         .HasForeignKey("SuggestedUserId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5649,7 +5714,7 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Maintenance.SparePart", b =>
                 {
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5709,7 +5774,7 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5722,38 +5787,38 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapEntry", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapEntry", b =>
                 {
-                    b.HasOne("Domain.Entities.Branch", "Branch")
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "CreatedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.MapLayer", "Layer")
+                    b.HasOne("Domain.Entities.MapLayers.MapLayer", "Layer")
                         .WithMany()
                         .HasForeignKey("LayerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Site", "Site")
+                    b.HasOne("Domain.Entities.DeviceInventory.Site", "Site")
                         .WithMany()
                         .HasForeignKey("SiteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "UpdatedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "UpdatedByUser")
                         .WithMany()
                         .HasForeignKey("UpdatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -5771,20 +5836,20 @@ namespace Infrastructure.Migrations
                     b.Navigation("UpdatedByUser");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapEntryFile", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapEntryFile", b =>
                 {
-                    b.HasOne("Domain.Entities.MapEntry", "Entry")
+                    b.HasOne("Domain.Entities.MapLayers.MapEntry", "Entry")
                         .WithMany("Files")
                         .HasForeignKey("EntryId")
                         .OnDelete(DeleteBehavior.Cascade);
 
-                    b.HasOne("Domain.Entities.MapLayerField", "Field")
+                    b.HasOne("Domain.Entities.MapLayers.MapLayerField", "Field")
                         .WithMany()
                         .HasForeignKey("FieldId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "UploadedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "UploadedByUser")
                         .WithMany()
                         .HasForeignKey("UploadedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5797,26 +5862,26 @@ namespace Infrastructure.Migrations
                     b.Navigation("UploadedByUser");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapEntryFileContent", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapEntryFileContent", b =>
                 {
-                    b.HasOne("Domain.Entities.MapEntryFile", "File")
+                    b.HasOne("Domain.Entities.MapLayers.MapEntryFile", "File")
                         .WithOne("Content")
-                        .HasForeignKey("Domain.Entities.MapEntryFileContent", "FileId")
+                        .HasForeignKey("Domain.Entities.MapLayers.MapEntryFileContent", "FileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("File");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapLayer", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapLayer", b =>
                 {
-                    b.HasOne("Domain.Entities.Branch", "Branch")
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "CreatedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5827,9 +5892,9 @@ namespace Infrastructure.Migrations
                     b.Navigation("CreatedByUser");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapLayerField", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapLayerField", b =>
                 {
-                    b.HasOne("Domain.Entities.MapLayer", "Layer")
+                    b.HasOne("Domain.Entities.MapLayers.MapLayer", "Layer")
                         .WithMany("Fields")
                         .HasForeignKey("LayerId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -5838,9 +5903,9 @@ namespace Infrastructure.Migrations
                     b.Navigation("Layer");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Notification", b =>
+            modelBuilder.Entity("Domain.Entities.Notifications.Notification", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -5849,9 +5914,20 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Office", b =>
+            modelBuilder.Entity("Domain.Entities.Organization.Department", b =>
                 {
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Organization.Office", b =>
+                {
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5860,9 +5936,9 @@ namespace Infrastructure.Migrations
                     b.Navigation("Department");
                 });
 
-            modelBuilder.Entity("Domain.Entities.ReportExportLog", b =>
+            modelBuilder.Entity("Domain.Entities.Reports.ReportExportLog", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -5871,33 +5947,14 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Domain.Entities.RolePermission", b =>
+            modelBuilder.Entity("Domain.Entities.ToDoLists.ToDoItem", b =>
                 {
-                    b.HasOne("Domain.Entities.Permission", "Permission")
-                        .WithMany()
-                        .HasForeignKey("PermissionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Entities.Role", "Role")
-                        .WithMany()
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Permission");
-
-                    b.Navigation("Role");
-                });
-
-            modelBuilder.Entity("Domain.Entities.ToDoItem", b =>
-                {
-                    b.HasOne("Domain.Entities.AssignedTask", "LinkedTask")
+                    b.HasOne("Domain.Entities.AssignedTasks.AssignedTask", "LinkedTask")
                         .WithMany()
                         .HasForeignKey("LinkedTaskId")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("Domain.Entities.ToDoList", "ToDoList")
+                    b.HasOne("Domain.Entities.ToDoLists.ToDoList", "ToDoList")
                         .WithMany("Items")
                         .HasForeignKey("ToDoListId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -5908,9 +5965,9 @@ namespace Infrastructure.Migrations
                     b.Navigation("ToDoList");
                 });
 
-            modelBuilder.Entity("Domain.Entities.ToDoList", b =>
+            modelBuilder.Entity("Domain.Entities.ToDoLists.ToDoList", b =>
                 {
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -5919,111 +5976,57 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Domain.Entities.User", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.Vacation", b =>
                 {
-                    b.HasOne("Domain.Entities.Branch", "Branch")
-                        .WithMany()
-                        .HasForeignKey("BranchId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Domain.Entities.Department", "Department")
-                        .WithMany()
-                        .HasForeignKey("DepartmentId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Domain.Entities.Office", "Office")
-                        .WithMany()
-                        .HasForeignKey("OfficeId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Domain.Entities.Role", "Role")
-                        .WithMany()
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Branch");
-
-                    b.Navigation("Department");
-
-                    b.Navigation("Office");
-
-                    b.Navigation("Role");
-                });
-
-            modelBuilder.Entity("Domain.Entities.UserSignature", b =>
-                {
-                    b.HasOne("Domain.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Domain.Entities.UserToken", b =>
-                {
-                    b.HasOne("Domain.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Domain.Entities.Vacation", b =>
-                {
-                    b.HasOne("Domain.Entities.Branch", "Branch")
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
                         .WithMany()
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.Department", "Department")
+                    b.HasOne("Domain.Entities.Organization.Department", "Department")
                         .WithMany()
                         .HasForeignKey("DepartmentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.User", "FinalApprovedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "FinalApprovedByUser")
                         .WithMany()
                         .HasForeignKey("FinalApprovedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.UserSignature", "FinalApprovedSignature")
+                    b.HasOne("Domain.Entities.Identity.UserSignature", "FinalApprovedSignature")
                         .WithMany()
                         .HasForeignKey("FinalApprovedSignatureId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "FirstApprovedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "FirstApprovedByUser")
                         .WithMany()
                         .HasForeignKey("FirstApprovedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "RejectedByUser")
+                    b.HasOne("Domain.Entities.Identity.User", "RejectedByUser")
                         .WithMany()
                         .HasForeignKey("RejectedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.UserSignature", "RejectedSignature")
+                    b.HasOne("Domain.Entities.Identity.UserSignature", "RejectedSignature")
                         .WithMany()
                         .HasForeignKey("RejectedSignatureId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.UserSignature", "RequestSignature")
+                    b.HasOne("Domain.Entities.Identity.UserSignature", "RequestSignature")
                         .WithMany()
                         .HasForeignKey("RequestSignatureId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Domain.Entities.User", "User")
+                    b.HasOne("Domain.Entities.Identity.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Domain.Entities.VacationType", "VacationType")
+                    b.HasOne("Domain.Entities.Vacations.VacationType", "VacationType")
                         .WithMany()
                         .HasForeignKey("VacationTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -6050,9 +6053,9 @@ namespace Infrastructure.Migrations
                     b.Navigation("VacationType");
                 });
 
-            modelBuilder.Entity("Domain.Entities.VacationAttachment", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.VacationAttachment", b =>
                 {
-                    b.HasOne("Domain.Entities.Vacation", "Vacation")
+                    b.HasOne("Domain.Entities.Vacations.Vacation", "Vacation")
                         .WithMany("Attachments")
                         .HasForeignKey("VacationId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -6061,18 +6064,18 @@ namespace Infrastructure.Migrations
                     b.Navigation("Vacation");
                 });
 
-            modelBuilder.Entity("Domain.Entities.VacationAttachmentContent", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.VacationAttachmentContent", b =>
                 {
-                    b.HasOne("Domain.Entities.VacationAttachment", null)
+                    b.HasOne("Domain.Entities.Vacations.VacationAttachment", null)
                         .WithOne("Content")
-                        .HasForeignKey("Domain.Entities.VacationAttachmentContent", "AttachmentId")
+                        .HasForeignKey("Domain.Entities.Vacations.VacationAttachmentContent", "AttachmentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Domain.Entities.VacationSegment", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.VacationSegment", b =>
                 {
-                    b.HasOne("Domain.Entities.Vacation", "Vacation")
+                    b.HasOne("Domain.Entities.Vacations.Vacation", "Vacation")
                         .WithMany("Segments")
                         .HasForeignKey("VacationId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -6081,7 +6084,7 @@ namespace Infrastructure.Migrations
                     b.Navigation("Vacation");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTask", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTask", b =>
                 {
                     b.Navigation("Activities");
 
@@ -6094,12 +6097,12 @@ namespace Infrastructure.Migrations
                     b.Navigation("SubTasks");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskAttachment", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskAttachment", b =>
                 {
                     b.Navigation("Content");
                 });
 
-            modelBuilder.Entity("Domain.Entities.AssignedTaskTemplate", b =>
+            modelBuilder.Entity("Domain.Entities.AssignedTasks.AssignedTaskTemplate", b =>
                 {
                     b.Navigation("Items");
                 });
@@ -6183,34 +6186,34 @@ namespace Infrastructure.Migrations
                     b.Navigation("DeviceTypes");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapEntry", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapEntry", b =>
                 {
                     b.Navigation("Files");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapEntryFile", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapEntryFile", b =>
                 {
                     b.Navigation("Content");
                 });
 
-            modelBuilder.Entity("Domain.Entities.MapLayer", b =>
+            modelBuilder.Entity("Domain.Entities.MapLayers.MapLayer", b =>
                 {
                     b.Navigation("Fields");
                 });
 
-            modelBuilder.Entity("Domain.Entities.ToDoList", b =>
+            modelBuilder.Entity("Domain.Entities.ToDoLists.ToDoList", b =>
                 {
                     b.Navigation("Items");
                 });
 
-            modelBuilder.Entity("Domain.Entities.Vacation", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.Vacation", b =>
                 {
                     b.Navigation("Attachments");
 
                     b.Navigation("Segments");
                 });
 
-            modelBuilder.Entity("Domain.Entities.VacationAttachment", b =>
+            modelBuilder.Entity("Domain.Entities.Vacations.VacationAttachment", b =>
                 {
                     b.Navigation("Content");
                 });
