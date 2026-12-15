@@ -22,6 +22,9 @@
          ونسخة ASP.NET Core Runtime 10.0.12 المضمّنة مصابة أيضاً؛ النسخة الأعلى تُحمَّل عند التشغيل.
          يُحذف حين يعتمد SqlClient على نسخة مصلَحة. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+    <!-- مرجع مباشر لسدّ ثغرة Microsoft.Bcl.Cryptography 10.0.2 (CVE-2026-128145، GHSA-jhxf-6qff-p2jg، حتى 10.0.15) التي تجلبها حزمة أخرى بالتبعية؛
+         يُحذف حين تعتمد تلك الحزمة على نسخة مصلَحة. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
