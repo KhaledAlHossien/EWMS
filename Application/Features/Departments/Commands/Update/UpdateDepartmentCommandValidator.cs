@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using Application.Common;
+using FluentValidation;
 
 namespace Application.Features.Departments.Commands.Update
 {
@@ -18,6 +19,9 @@ namespace Application.Features.Departments.Commands.Update
 
             RuleFor(x => x.DepartmentDto.BranchId)
                 .GreaterThan(0).WithMessage("يجب اختيار فرع");
+
+            RuleFor(x => x.DepartmentDto.Kind)
+                .Must(DepartmentKinds.IsValid).WithMessage(DepartmentKinds.InvalidKind);
         }
     }
 }

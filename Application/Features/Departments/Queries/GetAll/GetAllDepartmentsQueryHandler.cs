@@ -27,10 +27,13 @@ namespace Application.Features.Departments.Queries.GetAll
             GetAllDepartmentsQuery request,
             CancellationToken cancellationToken)
         {
+            var kinds = DepartmentKinds.ParseFilter(request.Kinds);
             var viewer = await Viewer.CurrentAsync(_users, _permissions);
             var branch = StructureScope.BranchOf(viewer);
             var departments = (await _departmentService.GetAllAsync())
-                .Where(d => branch == null || d.BranchId == branch).ToList();
+                .Where(d => branch == null || d.BranchId == branch)
+                .Where(d => DepartmentKinds.Matches(d.Kind, kinds))
+                .ToList();
             return _mapper.Map<List<DepartmentResponseDto>>(departments);
         }
     }

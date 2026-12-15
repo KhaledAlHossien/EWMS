@@ -1,4 +1,6 @@
-﻿using System.Security.Claims;
+﻿using Application.Common;
+using Domain.Enums.Organization;
+using System.Security.Claims;
 using Application.DTOs.Request.CentralStudies;
 using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies;
@@ -131,6 +133,12 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
             await Assert.ThrowsAsync<InvalidOperationException>(() => CreateOrder(created.Id));
             return;
         }
+        // القسم المختص في أمر بدء الدراسة المركزية من الأقسام الإدارية فقط
+        _db.Departments.Add(new Department { Id = 2, BranchId = 1, Name = "قسم المساحة", Kind = DepartmentKind.Central });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+        var notAdministrative = await Assert.ThrowsAsync<InvalidOperationException>(() => CreateOrder(created.Id, competentDepartmentId: 2));
+        Assert.Equal(DepartmentKinds.CentralCompetentOnly, notAdministrative.Message);
         var order = await CreateOrder(created.Id);
         Assert.Equal(created.Id, order.DiwanTransactionId);
         await Assert.ThrowsAsync<InvalidOperationException>(() => CreateOrder(created.Id));           // أمر واحد لكل رد
@@ -447,7 +455,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         finally { _db.ChangeTracker.Clear(); }
     }
 
-    private async Task<StudyStartOrderDto> CreateOrder(int transactionId)
+    private async Task<StudyStartOrderDto> CreateOrder(int transactionId, int competentDepartmentId = 1)
     {
         var (kit, users) = Viewer(ProjectManager);
         var orders = new StudyStartOrderService(_db);
@@ -458,7 +466,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
             return await handler.Handle(new(new StudyStartOrderFormDto
             {
                 DiwanTransactionId = transactionId,
-                CompetentDepartmentId = 1,
+                CompetentDepartmentId = competentDepartmentId,
                 ProjectManagerUserId = ProjectManager,
                 OrderDate = Date,
                 StudyStartDate = Date,
@@ -518,7 +526,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
     private async Task SeedAsync(StudyRecommendation recommendation)
     {
         _db.Branches.AddRange(new Branch { Id = 1, Name = "الدراسات" }, new Branch { Id = 2, Name = "فرع آخر" });
-        _db.Departments.Add(new Department { Id = 1, BranchId = 1, Name = "قسم إدارة المشاريع" });
+        _db.Departments.Add(new Department { Id = 1, BranchId = 1, Name = "قسم إدارة المشاريع", Kind = DepartmentKind.CentralAdministrative });
         _db.StudyAttachmentTypes.Add(new StudyAttachmentType { Id = 1, Name = "كتاب رسمي", IsActive = true });
         _db.EngineeringDisciplines.Add(new EngineeringDiscipline { Id = 1, Name = "مدني", IsActive = true });
         string[] names = [StudyPermissions.ViewDiwan, StudyPermissions.CreateDiwan, StudyPermissions.EditDiwan,     // 1 2 3

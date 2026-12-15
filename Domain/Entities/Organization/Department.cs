@@ -1,4 +1,6 @@
-﻿namespace Domain.Entities.Organization
+﻿using Domain.Enums.Organization;
+
+namespace Domain.Entities.Organization
 {
     public class Department
     {
@@ -8,5 +10,8 @@
         public required int BranchId { get; set; }
         public Branch Branch { get; set; } = null!;
         public string Description { get; set; } = string.Empty;
+
+        /// <summary>نوع القسم؛ null = عام (أقسام الفروع الأخرى). الأسماء والفحوص في Application.Common.DepartmentKinds</summary>
+        public DepartmentKind? Kind { get; set; }
     }
 }
