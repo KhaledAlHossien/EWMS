@@ -356,7 +356,7 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
 
         public async Task DeleteAsync(StudyProject project)
         {
-            // تواقيع مخطط التنفيذ الزمني واعتماد ضبط الجودة بلا حذف متسلسل في القاعدة (مساران آخران إلى StudyApprovals بعد تسليم المشروع)
+            // تواقيع الجدول الزمني لتنفيذ المشروع واعتماد ضبط الجودة بلا حذف متسلسل في القاعدة (مساران آخران إلى StudyApprovals بعد تسليم المشروع)
             _context.StudyApprovals.RemoveRange(_context.StudyApprovals.Where(a => a.ScheduleProjectId == project.Id || a.QualityProjectId == project.Id));
             _context.StudyProjects.Remove(project);
             await SaveChangesAsync();

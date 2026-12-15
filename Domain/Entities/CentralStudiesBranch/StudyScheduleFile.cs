@@ -4,7 +4,7 @@ using Domain.Enums.CentralStudiesBranch;
 namespace Domain.Entities.CentralStudiesBranch
 {
     /// <summary>
-    /// ملف من مخطط التنفيذ الزمني للمشروع: واحد لكل نوع (PDF، XML) — الاستبدال يحدّث السطر نفسه، والملف القديم يحذفه
+    /// ملف من الجدول الزمني لتنفيذ المشروع: واحد لكل نوع (PDF، XML) — الاستبدال يحدّث السطر نفسه، والملف القديم يحذفه
     /// منظّف المجلد (لا يشير إليه سطر). المحتوى في مجلد المرفقات (studies/projects/{id}) كمرفقات الدراسات، أيّاً كان FileStorage:Mode.
     /// </summary>
     public class StudyScheduleFile

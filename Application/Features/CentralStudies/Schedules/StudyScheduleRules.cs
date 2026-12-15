@@ -5,7 +5,7 @@ using Domain.Enums.CentralStudiesBranch;
 namespace Application.Features.CentralStudies.Schedules
 {
     /// <summary>
-    /// خطوة مخطط التنفيذ الزمني الإلزامية (قرار المستخدم 2026-12-03): بعد اعتماد ضبط الجودة يرفع التخطيط وإدارة المشاريع
+    /// خطوة الجدول الزمني لتنفيذ المشروع الإلزامية (قرار المستخدم 2026-12-03): بعد اعتماد ضبط الجودة يرفع التخطيط وإدارة المشاريع
     /// (UploadStudyExecutionSchedule، مشاريع فرعه، في المسارين) ملف PDF، وملف XML اختيارياً (من Primavera P6 أو MS Project)
     /// للعرض التفاعلي، ثم يؤكد الخطوة. الـ PDF وحده إلزامي (قرار المستخدم في اليوم نفسه).
     /// بعد التأكيد (الخطوة 4) يُعتمد بتواقيع مرتبة بحسب المسار (قرار المستخدم 2026-12-10، StudyRules.RequiredSigners):
@@ -51,28 +51,28 @@ namespace Application.Features.CentralStudies.Schedules
         public static void EnsureUploadAllowed(StudyProject project, bool handoverPending, StudyScheduleFileKind kind)
         {
             if (project.Status != StudyProjectStatus.Running)
-                throw new InvalidOperationException("يُرفع مخطط التنفيذ الزمني لمشروع جارٍ فقط");
+                throw new InvalidOperationException("يُرفع الجدول الزمني لتنفيذ مشروع جارٍ فقط");
             if (project.QualityPhase < StudyQualityPhase.QualityApproved)
-                throw new InvalidOperationException("يُرفع مخطط التنفيذ الزمني بعد اعتماد ضبط الجودة المشروع");
+                throw new InvalidOperationException("يُرفع الجدول الزمني لتنفيذ المشروع بعد اعتماد ضبط الجودة المشروع");
             if (project.QualityPhase >= StudyQualityPhase.Archived || handoverPending)
-                throw new InvalidOperationException("طُبعت مخططات المشروع وأُرشفت وتسليمه قيد التوقيع — لا يُستبدل مخطط التنفيذ الزمني");
+                throw new InvalidOperationException("طُبعت مخططات المشروع وأُرشفت وتسليمه قيد التوقيع — لا يُستبدل الجدول الزمني لتنفيذ المشروع");
             if (project.QualityPhase == StudyQualityPhase.ScheduleUploaded && project.ScheduleApprovedAt != null)
-                throw new InvalidOperationException("اعتُمد مخطط التنفيذ الزمني بكامل تواقيعه — لا يُستبدل (ما اعتُمد هو ما يُطبع)");
+                throw new InvalidOperationException("اعتُمد الجدول الزمني لتنفيذ المشروع بكامل تواقيعه — لا يُستبدل (ما اعتُمد هو ما يُطبع)");
             if (project.QualityPhase == StudyQualityPhase.ScheduleUploaded && kind == StudyScheduleFileKind.Pdf)
-                throw new InvalidOperationException("ملف PDF للمخطط قيد التوقيع — يُستبدل بعد أن يُعاد إلى التخطيط");
+                throw new InvalidOperationException("ملف PDF للجدول قيد التوقيع — يُستبدل بعد أن يُعاد إلى التخطيط");
         }
 
         /// <summary>400 بسبب واضح حين لا تسمح حالة المشروع بقرار على تواقيع المخطط (الصلاحية والفرع والترتيب تُفحص بعدها)</summary>
         public static void EnsureDecisionAllowed(StudyProject project, bool handoverPending)
         {
             if (project.Status != StudyProjectStatus.Running)
-                throw new InvalidOperationException("يُقرَّر مخطط التنفيذ الزمني لمشروع جارٍ فقط");
+                throw new InvalidOperationException("يُقرَّر الجدول الزمني لتنفيذ مشروع جارٍ فقط");
             if (project.QualityPhase < StudyQualityPhase.ScheduleUploaded)
-                throw new InvalidOperationException("لم يُؤكَّد رفع مخطط التنفيذ الزمني بعد — يرفعه التخطيط وإدارة المشاريع ويؤكده");
+                throw new InvalidOperationException("لم يُؤكَّد رفع الجدول الزمني لتنفيذ المشروع بعد — يرفعه التخطيط وإدارة المشاريع ويؤكده");
             if (project.QualityPhase > StudyQualityPhase.ScheduleUploaded || handoverPending)
                 throw new InvalidOperationException("طُبعت مخططات المشروع وأُرشفت — تسليم المشروع قيد التوقيع");
             if (project.ScheduleApprovedAt != null)
-                throw new InvalidOperationException("اعتُمد مخطط التنفيذ الزمني بكامل تواقيعه مسبقاً — الخطوة التالية الطباعة والأرشفة");
+                throw new InvalidOperationException("اعتُمد الجدول الزمني لتنفيذ المشروع بكامل تواقيعه مسبقاً — الخطوة التالية الطباعة والأرشفة");
         }
 
         /// <summary>تسليم معلّق: سطر لم يُقرَّر بعد ولم يُرفض التسليم (القاعدة نفسها في الإحالة والأرشفة)</summary>

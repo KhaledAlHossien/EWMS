@@ -1,6 +1,6 @@
 ﻿namespace Application.DTOs.Response.CentralStudies
 {
-    /// <summary>ملف من مخطط التنفيذ الزمني للمشروع: 1 PDF (إلزامي)، 2 XML اختياري (Primavera P6 أو MS Project)</summary>
+    /// <summary>ملف من الجدول الزمني لتنفيذ المشروع: 1 PDF (إلزامي)، 2 XML اختياري (Primavera P6 أو MS Project)</summary>
     /// <summary>تقرير ضبط الجودة (PDF) لجولة إحالة: IsCurrent = تقرير الجولة الحالية (QualityReferredAt)</summary>
     public class StudyQualityReportDto
     {

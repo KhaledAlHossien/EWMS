@@ -6,7 +6,7 @@ using Domain.Enums.CentralStudiesBranch;
 
 namespace Application.Features.CentralStudies.Schedules
 {
-    /// <summary>ما تتشاركه عمليات مخطط التنفيذ الزمني: تحميل المشروع بحدّ الرؤية، تواقيعه وسطر من يقرّر الآن، وهل تسليم المشروع قيد التوقيع، والإشعارات</summary>
+    /// <summary>ما تتشاركه عمليات الجدول الزمني لتنفيذ المشروع: تحميل المشروع بحدّ الرؤية، تواقيعه وسطر من يقرّر الآن، وهل تسليم المشروع قيد التوقيع، والإشعارات</summary>
     public class StudyScheduleSupport
     {
         private readonly IStudyApprovalService _approvals;
@@ -27,12 +27,12 @@ namespace Application.Features.CentralStudies.Schedules
         {
             var project = await _projects.LoadAsync(projectId, viewer);
             if (!StudyScheduleRules.CanView(viewer, project.BranchId, ProjectScope.For(viewer, project).IsFull))
-                throw new UnauthorizedAccessException("لا تملك صلاحية عرض مخطط التنفيذ الزمني لهذا المشروع");
+                throw new UnauthorizedAccessException("لا تملك صلاحية عرض الجدول الزمني لتنفيذ المشروع لهذا المشروع");
             return project;
         }
 
         /// <summary>
-        /// سطر التوقيع الذي يستطيع المستخدم أن يقرّره الآن في مخطط التنفيذ الزمني (لـ Schedule/{id}/Approve|Return):
+        /// سطر التوقيع الذي يستطيع المستخدم أن يقرّره الآن في الجدول الزمني لتنفيذ المشروع (لـ Schedule/{id}/Approve|Return):
         /// الفرع أولاً (403)، ثم حالة المشروع (400)، ثم لا سطر له الآن = 403 بمن ينتظر التوقيع.
         /// </summary>
         public async Task<int> RowToDecideAsync(int projectId, Viewer viewer)
@@ -44,7 +44,7 @@ namespace Application.Features.CentralStudies.Schedules
             var mine = rows.FirstOrDefault(r => StudyKit.CanDecide(viewer, r, rows, owner));
             if (mine != null) return mine.Id;
             var next = rows.Where(r => r.Decision == StudyDecision.Pending).OrderBy(r => r.SortOrder).FirstOrDefault()
-                       ?? throw new InvalidOperationException("لا سطور توقيع معلّقة لمخطط التنفيذ الزمني — أكّده التخطيط من جديد");
+                       ?? throw new InvalidOperationException("لا سطور توقيع معلّقة للجدول الزمني لتنفيذ المشروع — أكّده التخطيط من جديد");
             throw new UnauthorizedAccessException(Approvals.StudyApprovalDecider.Explain(viewer, next, rows, owner));
         }
 
@@ -60,19 +60,19 @@ namespace Application.Features.CentralStudies.Schedules
             if (approved)
             {
                 await _kit.NotifyHoldersAsync(StudyPermissions.ArchiveDrawings, project.BranchId, null, "مخططات مشروع جاهزة للطباعة والأرشفة",
-                    $"اكتملت تواقيع مخطط التنفيذ الزمني للمشروع {label}: اطبع مخططاته وأرشفها ثم أكّد الخطوة",
+                    $"اكتملت تواقيع الجدول الزمني لتنفيذ المشروع {label}: اطبع مخططاته وأرشفها ثم أكّد الخطوة",
                     StudyEntityType.Project, project.Id, relatedEntityType: StudyKit.ArchiveNotice);
-                await NotifyUploadersAsync(project, "اعتُمد مخطط التنفيذ الزمني",
-                    $"اكتملت تواقيع مخطط التنفيذ الزمني للمشروع {label}: الخطوة التالية الطباعة والأرشفة");
-                await _projects.NotifyPlanManagersAsync(project, "اعتُمد مخطط التنفيذ الزمني",
-                    $"اكتملت تواقيع مخطط التنفيذ الزمني للمشروع {label}: الخطوة التالية الطباعة والأرشفة ثم تسليم المشروع");
+                await NotifyUploadersAsync(project, "اعتُمد الجدول الزمني لتنفيذ المشروع",
+                    $"اكتملت تواقيع الجدول الزمني لتنفيذ المشروع {label}: الخطوة التالية الطباعة والأرشفة");
+                await _projects.NotifyPlanManagersAsync(project, "اعتُمد الجدول الزمني لتنفيذ المشروع",
+                    $"اكتملت تواقيع الجدول الزمني لتنفيذ المشروع {label}: الخطوة التالية الطباعة والأرشفة ثم تسليم المشروع");
                 return;
             }
             var who = StudyRules.Name(lastRole);
-            await NotifyUploadersAsync(project, "أُعيد مخطط التنفيذ الزمني",
-                $"أعاد {who} مخطط التنفيذ الزمني للمشروع {label}: {reason} — استبدله ثم أكّده من جديد");
-            await _projects.NotifyPlanManagersAsync(project, "أُعيد مخطط التنفيذ الزمني",
-                $"أعاد {who} مخطط التنفيذ الزمني للمشروع {label}: {reason}");
+            await NotifyUploadersAsync(project, "أُعيد الجدول الزمني لتنفيذ المشروع",
+                $"أعاد {who} الجدول الزمني لتنفيذ المشروع {label}: {reason} — استبدله ثم أكّده من جديد");
+            await _projects.NotifyPlanManagersAsync(project, "أُعيد الجدول الزمني لتنفيذ المشروع",
+                $"أعاد {who} الجدول الزمني لتنفيذ المشروع {label}: {reason}");
         }
 
         /// <summary>يبدأ تواقيع المخطط بعد تأكيده: سطور بحسب المسار (تستبدل السابقة) — يحفظها حفظ المشروع التالي</summary>
@@ -89,6 +89,6 @@ namespace Application.Features.CentralStudies.Schedules
         public static StudyScheduleFileKind KindOf(int kind) =>
             Enum.IsDefined(typeof(StudyScheduleFileKind), kind)
                 ? (StudyScheduleFileKind)kind
-                : throw new ArgumentException("نوع ملف المخطط غير معروف — 1 PDF أو 2 XML");
+                : throw new ArgumentException("نوع ملف الجدول غير معروف — 1 PDF أو 2 XML");
     }
 }

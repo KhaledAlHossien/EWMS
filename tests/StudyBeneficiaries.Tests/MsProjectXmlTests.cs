@@ -4,7 +4,7 @@ using Xunit;
 
 namespace StudyBeneficiaries.Tests;
 
-/// <summary>قارئ XML من MS Project (MSPDI) لعرض مخطط التنفيذ الزمني تفاعلياً، عبر ScheduleXml.Parse الذي يتعرّف الصيغة</summary>
+/// <summary>قارئ XML من MS Project (MSPDI) لعرض الجدول الزمني لتنفيذ المشروع تفاعلياً، عبر ScheduleXml.Parse الذي يتعرّف الصيغة</summary>
 public sealed class MsProjectXmlTests
 {
     [Fact]

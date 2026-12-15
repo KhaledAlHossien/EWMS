@@ -7,7 +7,7 @@ namespace Domain.Entities.CentralStudiesBranch
 {
     /// <summary>
     /// المشروع — واحد لكل طلب دراسة (RequestId فريد)، محور المرحلة التنفيذية. نسبة التقدم تُحسب من المراحل ولا تُخزَّن.
-    /// يُنشأ من أمر بدء معتمد في المسارين. بعد مراحل العمل: ضبط الجودة ← مخطط التنفيذ الزمني ← الطباعة والأرشفة ← تسليم المشروع،
+    /// يُنشأ من أمر بدء معتمد في المسارين. بعد مراحل العمل: ضبط الجودة ← الجدول الزمني لتنفيذ المشروع ← الطباعة والأرشفة ← تسليم المشروع،
     /// يوقّعه في المركزية إدارة المشاريع ثم رئيس الفرع، وفي الفرع الجغرافي التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع؛ التوقيع الأخير يكمله.
     /// </summary>
     public class StudyProject
@@ -54,7 +54,7 @@ namespace Domain.Entities.CentralStudiesBranch
 
         public StudyProjectStatus Status { get; set; }
 
-        /// <summary>خطوة ضبط الجودة الإلزامية (StudyQualityPhase): تحدد من يدير المراحل الآن، ثم مخطط التنفيذ الزمني (4) والطباعة والأرشفة (5)</summary>
+        /// <summary>خطوة ضبط الجودة الإلزامية (StudyQualityPhase): تحدد من يدير المراحل الآن، ثم الجدول الزمني لتنفيذ المشروع (4) والطباعة والأرشفة (5)</summary>
         public StudyQualityPhase QualityPhase { get; set; }
         /// <summary>آخر إحالة إلى ضبط الجودة</summary>
         public DateTime? QualityReferredAt { get; set; }
@@ -74,7 +74,7 @@ namespace Domain.Entities.CentralStudiesBranch
         public DateTime? QualityBranchHeadApprovedAt { get; set; }
         public DateTime? QualityBranchHeadReturnedAt { get; set; }
         public string? QualityBranchHeadReturnReason { get; set; }
-        /// <summary>تأكيد رفع مخطط التنفيذ الزمني (الخطوة ScheduleUploaded): من أكّده ومتى — آخر تأكيد</summary>
+        /// <summary>تأكيد رفع الجدول الزمني لتنفيذ المشروع (الخطوة ScheduleUploaded): من أكّده ومتى — آخر تأكيد</summary>
         public int? ScheduleSubmittedByUserId { get; set; }
         public User? ScheduleSubmittedBy { get; set; }
         public DateTime? ScheduleSubmittedAt { get; set; }

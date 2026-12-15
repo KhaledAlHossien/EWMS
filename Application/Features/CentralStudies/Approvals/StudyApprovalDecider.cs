@@ -8,7 +8,7 @@ using Domain.Enums.CentralStudiesBranch;
 namespace Application.Features.CentralStudies.Approvals
 {
     /// <summary>
-    /// قرار سطر توقيع: مصدر واحد لـ StudyApprovals/Decide ولموافقة مخطط التنفيذ الزمني وإعادته (Schedule/{id}/Approve|Return).
+    /// قرار سطر توقيع: مصدر واحد لـ StudyApprovals/Decide ولموافقة الجدول الزمني لتنفيذ المشروع وإعادته (Schedule/{id}/Approve|Return).
     /// يفحص الدور والترتيب والحدّ، ويحفظ القرار ونسخة التوقيع، وينقل القرار النهائي إلى المستند، ثم السجل والإشعارات.
     /// </summary>
     public class StudyApprovalDecider
@@ -41,7 +41,7 @@ namespace Application.Features.CentralStudies.Approvals
             // معاملة الديوان لا تُوقَّع هنا: رئيس الفرع يحدد قرار المركز من صفحتها (StudyDiwanTransactions/Refer أو Return)
             if (owner.Type == StudyEntityType.DiwanTransaction)
                 throw new InvalidOperationException("معاملة الديوان يقرّر فيها رئيس الفرع من صفحتها: إحالة إلى مدير المشاريع بموافقة أو برفض، أو إعادة إلى الديوان");
-            // مخطط التنفيذ الزمني: تسليم معلّق أو أرشفة توقف قراره (400 بسبب واضح)
+            // الجدول الزمني لتنفيذ المشروع: تسليم معلّق أو أرشفة توقف قراره (400 بسبب واضح)
             if (owner.Type == StudyEntityType.ExecutionSchedule)
                 StudyScheduleRules.EnsureDecisionAllowed(row.ScheduleProject!, await _schedule.HandoverPendingAsync(owner.Id));
 
@@ -78,7 +78,7 @@ namespace Application.Features.CentralStudies.Approvals
             var quality = owner.Type == StudyEntityType.QualityApproval;
             // سجل المخطط واعتماد الجودة في سجل المشروع (كباقي خطواته)
             var (logType, label) = schedule
-                ? (StudyEntityType.Project, $"مخطط التنفيذ الزمني للمشروع {owner.Number}")
+                ? (StudyEntityType.Project, $"الجدول الزمني لتنفيذ المشروع {owner.Number}")
                 : quality ? (StudyEntityType.Project, $"اعتماد ضبط الجودة للمشروع {owner.Number}")
                 : (owner.Type, $"{StudyRules.Name(owner.Type)} {owner.Number}");
             var verb = decision == StudyDecision.Rejected ? StudyLogAction.Rejected : StudyLogAction.Approved;
@@ -152,7 +152,7 @@ namespace Application.Features.CentralStudies.Approvals
             }
             else if (row.ScheduleProject is { } schedule)
             {
-                // مخطط التنفيذ الزمني (2026-12-10): اكتمال تواقيعه = الموافقة (آخر موقّع ونسخة توقيعه)، وأي رفض يعيده إلى التخطيط بسببه
+                // الجدول الزمني لتنفيذ المشروع (2026-12-10): اكتمال تواقيعه = الموافقة (آخر موقّع ونسخة توقيعه)، وأي رفض يعيده إلى التخطيط بسببه
                 if (approved)
                 {
                     schedule.ScheduleApprovedAt = now;

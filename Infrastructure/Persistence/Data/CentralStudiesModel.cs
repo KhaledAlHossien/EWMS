@@ -475,7 +475,7 @@ namespace Infrastructure.Persistence.Data
                     ExactlyOne("RequestId", "AssignmentId", "ResponseId", "StartOrderId", "ProjectId", "DrawingId", "VersionId", "DiwanTransactionId")));
             });
 
-            // مخطط التنفيذ الزمني: ملف واحد لكل نوع في المشروع (الاستبدال يحدّث السطر)
+            // الجدول الزمني لتنفيذ المشروع: ملف واحد لكل نوع في المشروع (الاستبدال يحدّث السطر)
             builder.Entity<StudyScheduleFile>(e =>
             {
                 e.Property(x => x.Kind).HasConversion<int>();

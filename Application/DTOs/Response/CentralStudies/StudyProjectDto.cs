@@ -36,7 +36,7 @@
         public string StatusName { get; set; } = string.Empty;
         /// <summary>
         /// خطوات ما بعد عمل الأقسام (إلزامية): 1 عمل الأقسام، 2 عند ضبط الجودة (مراحله ومهامه لقسم الجودة وحده، ومراحل العمل مقفلة)،
-        /// 3 اعتمده ضبط الجودة (بانتظار مخطط التنفيذ الزمني)، 4 رُفع مخطط التنفيذ الزمني (بانتظار الطباعة والأرشفة)،
+        /// 3 اعتمده ضبط الجودة (بانتظار الجدول الزمني لتنفيذ المشروع)، 4 رُفع الجدول الزمني لتنفيذ المشروع (بانتظار الطباعة والأرشفة)،
         /// 5 طُبعت المخططات وأُرشفت (تسليم المشروع قيد التوقيع، ثم مكتمل). إعادة الجودة أو رفض التسليم يعيدان إلى 1.
         /// </summary>
         public int QualityPhase { get; set; }
@@ -55,7 +55,7 @@
         /// <summary>آخر رفض من رئيس الفرع لاعتماد الجودة وسببه: يعود المشروع إلى ضبط الجودة (الخطوة 2 بلا اعتماد)</summary>
         public DateTime? QualityBranchHeadReturnedAt { get; set; }
         public string? QualityBranchHeadReturnReason { get; set; }
-        /// <summary>آخر تأكيد لرفع مخطط التنفيذ الزمني (الخطوة 4)</summary>
+        /// <summary>آخر تأكيد لرفع الجدول الزمني لتنفيذ المشروع (الخطوة 4)</summary>
         public DateTime? ScheduleSubmittedAt { get; set; }
         public string? ScheduleSubmittedByName { get; set; }
         /// <summary>اكتمال تواقيع المخطط (الخطوة 4 بلا قيمة = قيد التوقيع، ومعها = بانتظار الطباعة والأرشفة)؛ الاسم = آخر موقّع</summary>
@@ -84,7 +84,7 @@
         public bool CanReactivate { get; set; }
 
         /// <summary>
-        /// مخطط التنفيذ الزمني (2026-12-03): يراه صاحب الرؤية الكاملة ومن يملك رفعه. الرفع والاستبدال (UploadStudyExecutionSchedule، فرعه)
+        /// الجدول الزمني لتنفيذ المشروع (2026-12-03): يراه صاحب الرؤية الكاملة ومن يملك رفعه. الرفع والاستبدال (UploadStudyExecutionSchedule، فرعه)
         /// والمشروع جارٍ في الخطوة 3 أو 4 بلا تسليم معلّق؛ والتأكيد في الخطوة 3 بعد رفع ملف PDF (في التفاصيل فقط)
         /// </summary>
         public bool CanViewSchedule { get; set; }
@@ -95,7 +95,7 @@
         public bool CanReturnSchedule { get; set; }
         /// <summary>
         /// توقيع رئيس الفرع على اعتماد ضبط الجودة (2026-12-12): لمن حان دوره (SignStudyAsBranchHead، فرع المشروع، ولم يوقّع سطر الجودة)
-        /// — الموافقة تنقل المشروع إلى مخطط التنفيذ الزمني، والرفض بسبب يعيده إلى ضبط الجودة. في التفاصيل فقط
+        /// — الموافقة تنقل المشروع إلى الجدول الزمني لتنفيذ المشروع، والرفض بسبب يعيده إلى ضبط الجودة. في التفاصيل فقط
         /// </summary>
         public bool CanApproveQualityAsBranchHead { get; set; }
         public bool CanReturnQualityAsBranchHead { get; set; }

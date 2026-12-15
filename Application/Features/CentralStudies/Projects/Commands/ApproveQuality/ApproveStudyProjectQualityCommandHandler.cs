@@ -10,7 +10,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
     /// يعتمدها من يملك SignStudyAsQualityControl وهو من قسم ضبط الجودة، بعد إغلاق كل مراحل الجودة (مرحلة واحدة على الأقل — عمل الجودة إلزامي)
     /// وبتقرير الجولة الحالية. يُحفظ معها نسخة توقيعه الحالية لحظتها، ويُوقَّع سطره في «اعتماد ضبط الجودة»، ثم ينتظر المشروع توقيع
     /// رئيس الفرع وهو في الخطوة 2 (مراحله مقفلة) — قرار المستخدم 2026-12-12. توقيع رئيس الفرع (StudyQualityApprovalSupport) ينقله إلى
-    /// مخطط التنفيذ الزمني ويُشعر من بعده، ورفضه يعيده إلى الجودة.
+    /// الجدول الزمني لتنفيذ المشروع ويُشعر من بعده، ورفضه يعيده إلى الجودة.
     /// </summary>
     public class ApproveStudyProjectQualityCommandHandler : IRequestHandler<ApproveStudyProjectQualityCommand, StudyProjectDto>
     {
@@ -59,7 +59,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ApproveQuality
                 $"اعتمد ضبط الجودة المشروع {project.Code} — بانتظار توقيع رئيس الفرع");
             await _approval.NotifyBranchHeadAsync(project);
             await _support.NotifyPlanManagersAsync(project, "اعتمد ضبط الجودة المشروع",
-                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: بانتظار توقيع رئيس الفرع، ثم رفع مخطط التنفيذ الزمني");
+                $"اعتمد ضبط الجودة المشروع {project.Code} — {project.Name}: بانتظار توقيع رئيس الفرع، ثم رفع الجدول الزمني لتنفيذ المشروع");
             return await _support.DetailAsync(project.Id, viewer);
         }
     }

@@ -23,7 +23,7 @@ namespace Domain.Entities.CentralStudiesBranch
         public StudyProject? Project { get; set; }
         public int? DiwanTransactionId { get; set; }
         public StudyDiwanTransaction? DiwanTransaction { get; set; }
-        /// <summary>مخطط التنفيذ الزمني للمشروع (2026-12-10): سطوره منفصلة عن تسليم المشروع (ProjectId)</summary>
+        /// <summary>الجدول الزمني لتنفيذ المشروع (2026-12-10): سطوره منفصلة عن تسليم المشروع (ProjectId)</summary>
         public int? ScheduleProjectId { get; set; }
         public StudyProject? ScheduleProject { get; set; }
         /// <summary>اعتماد خطوة ضبط الجودة (2026-12-12): ضبط الجودة ثم رئيس الفرع — سطوره منفصلة عن التسليم والمخطط</summary>

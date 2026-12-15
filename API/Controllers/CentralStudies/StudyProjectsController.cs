@@ -106,7 +106,7 @@ namespace API.Controllers.CentralStudies
         public async Task<ActionResult<StudyProjectDto>> QualityReturn(int id, [FromBody] StudyQualityReturnDto dto)
             => Ok(await _mediator.Send(new ReturnStudyProjectFromQualityCommand(id, dto.Reason)));
 
-        /// <summary>رئيس الفرع يوقّع اعتماد ضبط الجودة بالموافقة (المساران): ينتقل المشروع إلى مخطط التنفيذ الزمني</summary>
+        /// <summary>رئيس الفرع يوقّع اعتماد ضبط الجودة بالموافقة (المساران): ينتقل المشروع إلى الجدول الزمني لتنفيذ المشروع</summary>
         [HttpPut("QualityBranchHead/{id}/Approve")]
         [Authorize(Policy = "SignStudyAsBranchHead")]
         public async Task<ActionResult<StudyProjectDto>> QualityBranchHeadApprove(int id)
@@ -133,7 +133,7 @@ namespace API.Controllers.CentralStudies
                 : File(file.Content, file.ContentType, enableRangeProcessing: true);
         }
 
-        // ════════ خطوة مخطط التنفيذ الزمني الإلزامية (بعد ضبط الجودة) ════════
+        // ════════ خطوة الجدول الزمني لتنفيذ المشروع الإلزامية (بعد ضبط الجودة) ════════
 
         /// <summary>
         /// Schedule/{id}/Upload?kind=1|2 (1 PDF مطلوب، 2 XML اختياري من Primavera P6 أو MS Project) مع جسم multipart/form-data فيه حقل ملف واحد (file).
@@ -196,7 +196,7 @@ namespace API.Controllers.CentralStudies
         public async Task<ActionResult<StudyProjectArchiveDto>> Archive(int id)
             => Ok(await _mediator.Send(new GetStudyProjectArchiveQuery(id)));
 
-        /// <summary>«تمّت الطباعة والأرشفة» بعد اعتماد مخطط التنفيذ الزمني: تُقفل المخططات، ويُشعَر من يؤكد تسليم المشروع</summary>
+        /// <summary>«تمّت الطباعة والأرشفة» بعد اعتماد الجدول الزمني لتنفيذ المشروع: تُقفل المخططات، ويُشعَر من يؤكد تسليم المشروع</summary>
         [HttpPut("Archive/{id}/Confirm")]
         [Authorize(Policy = "ArchiveStudyProjectDrawings")]
         public async Task<ActionResult<StudyProjectArchiveDto>> ConfirmArchive(int id)
