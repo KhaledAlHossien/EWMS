@@ -46,9 +46,8 @@ namespace Application.Features.CentralStudies.StartOrders
         }
 
         /// <summary>
-        /// القسم المختص ومنسق المشروع والمهندسون من فرع الدراسة. أمر بدء دراسة الفرع الجغرافي (قرار المستخدم 2026-11-29) يصدره
-        /// التنسيق والارتباط: القسم المختص هو القسم المتابع للتكليف، والمدير رئيس قسم التنسيق والارتباط، والمهندسون اختياريون
-        /// (مهندسو الفرع الجغرافي ليسوا في النظام).
+        /// القسم المختص ومنسق المشروع من فرع الدراسة، واختصاصات الكوادر فعّالة. أمر بدء دراسة الفرع الجغرافي (قرار المستخدم 2026-11-29)
+        /// يصدره التنسيق والارتباط: القسم المختص هو القسم المتابع للتكليف، والمدير رئيس قسم التنسيق والارتباط، والكوادر اختيارية.
         /// </summary>
         public async Task ValidateAsync(StudyStartOrderFormDto dto, StudyAssignment assignment)
         {
@@ -73,9 +72,7 @@ namespace Application.Features.CentralStudies.StartOrders
                 StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(managerId), branchId, "منسق المشروع");
             }
 
-            foreach (var engineerId in dto.Engineers.Select(e => e.EngineerUserId).Distinct())
-                StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(engineerId), branchId, "أحد المهندسين");
-            var disciplineIds = dto.Engineers.Select(e => e.DisciplineId).Distinct().ToList();
+            var disciplineIds = dto.Staff.Select(s => s.DisciplineId).Distinct().ToList();
             if (disciplineIds.Count > 0 && await _lookups.CountActiveDisciplinesAsync(disciplineIds) != disciplineIds.Count)
                 throw new KeyNotFoundException("أحد الاختصاصات غير موجود أو غير فعّال");
         }
@@ -101,7 +98,7 @@ namespace Application.Features.CentralStudies.StartOrders
             return dto;
         }
 
-        /// <summary>الحقول + مزامنة المهندسين بمعرّفهم (مفتاح مركّب) واستبدال الموارد</summary>
+        /// <summary>الحقول + مزامنة الكوادر بالاختصاص (مفتاح مركّب) واستبدال الموارد</summary>
         public static void Apply(StudyStartOrderFormDto dto, StudyStartOrder e)
         {
             e.CompetentDepartmentId = dto.CompetentDepartmentId;
@@ -111,13 +108,14 @@ namespace Application.Features.CentralStudies.StartOrders
             e.StudyStartDate = dto.StudyStartDate.Date;
             e.StudyDeadline = dto.StudyDeadline.Date;
 
-            var engineerIds = dto.Engineers.Select(x => x.EngineerUserId).ToHashSet();
-            e.Engineers.RemoveAll(x => !engineerIds.Contains(x.EngineerUserId));
-            foreach (var en in dto.Engineers)
+            // الكوادر: مزامنة بالاختصاص (مفتاح مركّب)، كتقدير الكوادر في جزء التخطيط من الرد
+            var disciplines = dto.Staff.Select(s => s.DisciplineId).ToHashSet();
+            e.Staff.RemoveAll(s => !disciplines.Contains(s.DisciplineId));
+            foreach (var s in dto.Staff)
             {
-                var row = e.Engineers.FirstOrDefault(x => x.EngineerUserId == en.EngineerUserId);
-                if (row == null) e.Engineers.Add(row = new StartOrderEngineer { EngineerUserId = en.EngineerUserId });
-                row.DisciplineId = en.DisciplineId;
+                var row = e.Staff.FirstOrDefault(x => x.DisciplineId == s.DisciplineId);
+                if (row == null) e.Staff.Add(row = new StartOrderStaff { DisciplineId = s.DisciplineId });
+                row.StaffCount = s.StaffCount;
             }
 
             e.Resources.Clear();

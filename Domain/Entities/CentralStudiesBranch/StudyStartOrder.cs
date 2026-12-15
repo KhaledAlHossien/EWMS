@@ -1,4 +1,4 @@
-using Domain.Entities.Identity;
+﻿using Domain.Entities.Identity;
 using Domain.Entities.Organization;
 using Domain.Enums.CentralStudiesBranch;
 
@@ -7,7 +7,7 @@ namespace Domain.Entities.CentralStudiesBranch
     /// <summary>
     /// أمر بدء دراسة مشروع (PIO) — واحد لكل سلسلة دراسة؛ يصدر من معاملة ديوان معتمدة بقرار موافقة مركزي
     /// (DiwanTransactionId؛ الأوامر الأقدم من معاملات الديوان بلا معاملة).
-    /// يوقّعه رئيس القسم المختص ثم رئيس الفرع. المهندسون المخصصون مستخدمون محددون من النظام (فريق الدراسة).
+    /// يوقّعه رئيس القسم المختص ثم رئيس الفرع. الكوادر المخصصة: عدد من كل اختصاص، بلا أسماء (Staff، 2026-12-15).
     /// </summary>
     public class StudyStartOrder : IStudyDocument
     {
@@ -42,7 +42,7 @@ namespace Domain.Entities.CentralStudiesBranch
         public DateTime? UpdatedAt { get; set; }
         public byte[] RowVersion { get; set; } = [];
 
-        public List<StartOrderEngineer> Engineers { get; set; } = [];
+        public List<StartOrderStaff> Staff { get; set; } = [];
         public List<StartOrderResource> Resources { get; set; } = [];
 
         public StudyProject? Project { get; set; }
