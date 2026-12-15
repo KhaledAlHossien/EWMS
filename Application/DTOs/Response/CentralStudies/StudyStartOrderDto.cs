@@ -23,7 +23,8 @@
         public DateTime OrderDate { get; set; }
         public DateTime StudyStartDate { get; set; }
         public DateTime StudyDeadline { get; set; }
-        public List<StartOrderEngineerDto> Engineers { get; set; } = [];
+        /// <summary>الكوادر مرتبة بالاختصاص (كـ staffEstimates في الرد)</summary>
+        public List<ResponseStaffDto> Staff { get; set; } = [];
         public List<StudyItemDto> Resources { get; set; } = [];
         public bool CanCreateProject { get; set; }
     }

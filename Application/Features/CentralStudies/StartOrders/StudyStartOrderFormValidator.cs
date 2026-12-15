@@ -19,12 +19,12 @@ namespace Application.Features.CentralStudies.StartOrders
             RuleFor(x => x.StudyStartDate).NotEmpty().WithMessage("تاريخ بدء الدراسة مطلوب");
             RuleFor(x => x.StudyDeadline).NotEmpty().WithMessage("الحد الأقصى للإنهاء مطلوب")
                 .GreaterThanOrEqualTo(x => x.StudyStartDate).WithMessage("الحد الأقصى للإنهاء لا يسبق تاريخ البدء");
-            RuleFor(x => x.Engineers).Must(e => e.Count <= 100).WithMessage("المهندسون 100 على الأكثر")
-                .Must(e => e.Select(x => x.EngineerUserId).Distinct().Count() == e.Count).WithMessage("المهندس مرة واحدة في الأمر");
-            RuleForEach(x => x.Engineers).ChildRules(e =>
+            RuleFor(x => x.Staff).Must(s => s.Count <= 100).WithMessage("الكوادر 100 سطر على الأكثر")
+                .Must(s => s.Select(x => x.DisciplineId).Distinct().Count() == s.Count).WithMessage("كل اختصاص مرة واحدة فقط");
+            RuleForEach(x => x.Staff).ChildRules(s =>
             {
-                e.RuleFor(x => x.EngineerUserId).GreaterThan(0).WithMessage("اختر المهندس");
-                e.RuleFor(x => x.DisciplineId).GreaterThan(0).WithMessage("اختر اختصاص المهندس");
+                s.RuleFor(x => x.DisciplineId).GreaterThan(0).WithMessage("اختر الاختصاص");
+                s.RuleFor(x => x.StaffCount).InclusiveBetween(0, 1000).WithMessage("العدد بين 0 و1000");
             });
             RuleFor(x => x.Resources).Must(c => c.Count <= StudyResponseFormValidator.MaxItems).WithMessage("الموارد 200 على الأكثر");
             RuleForEach(x => x.Resources).SetValidator(new StudyItemFormValidator());

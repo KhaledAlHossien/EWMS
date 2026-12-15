@@ -25,9 +25,9 @@ namespace Application.Features.CentralStudies.StartOrders.Commands.Submit
             StudyRules.EnsureEditable(entity.Status);
             StudyRules.EnsureRegionalFollower(viewer, entity.Response.Assignment);
             await _kit.EnsureCanIssueCentralDocumentAsync(viewer, entity.Response.Assignment.Request, StudyRules.CentralStartOrderNotCoordination);
-            // مهندسو الفرع الجغرافي ليسوا في النظام: المهندسون إلزاميون في أمر بدء المركزية فقط
-            if (entity.Engineers.Count == 0 && !StudyRules.IsRegional(entity.Response.Assignment.Request))
-                throw new InvalidOperationException("خصّص مهندساً واحداً على الأقل للدراسة قبل الإرسال");
+            // الكوادر إلزامية في أمر بدء المركزية فقط (اختصاص واحد على الأقل بعدد > 0)، واختيارية في الفرع الجغرافي
+            if (!entity.Staff.Any(s => s.StaffCount > 0) && !StudyRules.IsRegional(entity.Response.Assignment.Request))
+                throw new InvalidOperationException("حدد عدد الكوادر الهندسية لاختصاص واحد على الأقل قبل الإرسال");
 
             entity.Status = StudyDocumentStatus.PendingApproval;
             entity.UpdatedAt = DateTime.Now;
