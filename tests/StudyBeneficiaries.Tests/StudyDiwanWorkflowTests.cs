@@ -19,6 +19,8 @@ using Application.Features.CentralStudies.Responses;
 using Application.Features.CentralStudies.Responses.Commands.Submit;
 using Application.Features.CentralStudies.StartOrders;
 using Application.Features.CentralStudies.StartOrders.Commands.Create;
+using Application.Features.CentralStudies.StartOrders.Commands.Submit;
+using Application.Features.CentralStudies.StartOrders.Commands.Update;
 using Application.Helper.Profiles;
 using Application.Interfaces.CentralStudies;
 using Application.Interfaces.Common;
@@ -238,6 +240,51 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
 
         await Update(Clerk, id, "0010", null, verbal: true);
         Assert.Equal((int)StudyDiwanStage.AtBranchHead, (await Submit(Clerk, id)).Stage);
+    }
+
+    [Fact]
+    public async Task The_start_order_holds_a_staff_count_per_discipline_without_names()
+    {
+        await SeedAsync(StudyRecommendation.Accept);
+        var created = await Create(Clerk, "0004");
+        await Update(Clerk, created.Id, "0004", "0007");
+        AttachLetter(created.Id);
+        await Submit(Clerk, created.Id);
+        await Refer(Head, created.Id, StudyDiwanDecision.Approved, null);
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => CreateOrder(created.Id, staff: [Staff(3, 1)]));   // اختصاص غير فعّال
+        var order = await CreateOrder(created.Id, staff: [Staff(2, 1), Staff(1, 2)]);
+        Assert.Equal([(1, "مدني", 2), (2, "معماري", 1)], order.Staff.Select(s => (s.DisciplineId, s.DisciplineName, s.StaffCount)));
+
+        // المزامنة بالاختصاص: حذف سطر وتغيير عدد آخر
+        var updated = await UpdateOrder(order.Id, created.Id, [Staff(1, 0)]);
+        Assert.Equal([(1, 0)], updated.Staff.Select(s => (s.DisciplineId, s.StaffCount)));
+        Assert.Equal(1, await _db.StartOrderStaff.CountAsync());
+
+        // المركزي: اختصاص واحد على الأقل بعدد > 0 قبل الإرسال
+        var none = await Assert.ThrowsAsync<InvalidOperationException>(() => SubmitOrder(order.Id));
+        Assert.Equal("حدد عدد الكوادر الهندسية لاختصاص واحد على الأقل قبل الإرسال", none.Message);
+        await UpdateOrder(order.Id, created.Id, []);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SubmitOrder(order.Id));
+        await UpdateOrder(order.Id, created.Id, [Staff(1, 0), Staff(2, 3)]);
+        Assert.Equal((int)StudyDocumentStatus.PendingApproval, (await SubmitOrder(order.Id)).Status);
+
+        // اختصاص مستعمل في كوادر أمر بدء لا يُحذف
+        Assert.True(await new StudyLookupService(_db).DisciplineInUseAsync(2));
+    }
+
+    [Fact]
+    public void Start_order_staff_rows_are_validated_like_the_response_estimate()
+    {
+        var validator = new StudyStartOrderFormValidator();
+        List<string> Errors(params ResponseStaffFormDto[] staff) =>
+            validator.Validate(OrderForm(1, 1, [.. staff])).Errors.Select(e => e.ErrorMessage).ToList();
+        Assert.Empty(Errors(Staff(1, 0), Staff(2, 1000)));
+        Assert.Contains("كل اختصاص مرة واحدة فقط", Errors(Staff(1, 1), Staff(1, 2)));
+        Assert.Contains("اختر الاختصاص", Errors(Staff(0, 1)));
+        Assert.Contains("العدد بين 0 و1000", Errors(Staff(1, -1)));
+        Assert.Contains("العدد بين 0 و1000", Errors(Staff(1, 1001)));
+        Assert.Contains("الكوادر 100 سطر على الأكثر", Errors([.. Enumerable.Range(1, 101).Select(i => Staff(i, 1))]));
     }
 
     [Fact]
@@ -511,26 +558,46 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         finally { _db.ChangeTracker.Clear(); }
     }
 
-    private async Task<StudyStartOrderDto> CreateOrder(int transactionId, int competentDepartmentId = 1)
+    private async Task<StudyStartOrderDto> CreateOrder(int transactionId, int competentDepartmentId = 1, List<ResponseStaffFormDto>? staff = null)
     {
         var (kit, users) = Viewer(ProjectManager);
         var orders = new StudyStartOrderService(_db);
-        var support = new StudyStartOrderSupport(orders, new StudyLookupService(_db), new DepartmentService(_db), users, kit);
-        var handler = new CreateStudyStartOrderCommandHandler(orders, new StudyDiwanTransactionService(_db), new FixedNumber(), kit, support);
-        try
-        {
-            return await handler.Handle(new(new StudyStartOrderFormDto
-            {
-                DiwanTransactionId = transactionId,
-                CompetentDepartmentId = competentDepartmentId,
-                ProjectManagerUserId = ProjectManager,
-                OrderDate = Date,
-                StudyStartDate = Date,
-                StudyDeadline = Date.AddDays(7)
-            }), default);
-        }
+        var handler = new CreateStudyStartOrderCommandHandler(orders, new StudyDiwanTransactionService(_db), new FixedNumber(), kit, OrderSupport(kit, users));
+        try { return await handler.Handle(new(OrderForm(transactionId, competentDepartmentId, staff)), default); }
         finally { _db.ChangeTracker.Clear(); }
     }
+
+    private async Task<StudyStartOrderDto> UpdateOrder(int orderId, int transactionId, List<ResponseStaffFormDto> staff)
+    {
+        var (kit, users) = Viewer(ProjectManager);
+        var form = OrderForm(transactionId, 1, staff);
+        form.RowVersion = (await _db.StudyStartOrders.AsNoTracking().SingleAsync(o => o.Id == orderId)).RowVersion;
+        try { return await new UpdateStudyStartOrderCommandHandler(new StudyStartOrderService(_db), kit, OrderSupport(kit, users)).Handle(new(orderId, form), default); }
+        finally { _db.ChangeTracker.Clear(); }
+    }
+
+    private async Task<StudyStartOrderDto> SubmitOrder(int orderId)
+    {
+        var (kit, users) = Viewer(ProjectManager);
+        try { return await new SubmitStudyStartOrderCommandHandler(new StudyStartOrderService(_db), kit, OrderSupport(kit, users)).Handle(new(orderId), default); }
+        finally { _db.ChangeTracker.Clear(); }
+    }
+
+    private StudyStartOrderSupport OrderSupport(StudyKit kit, UserService users) =>
+        new(new StudyStartOrderService(_db), new StudyLookupService(_db), new DepartmentService(_db), users, kit);
+
+    private static StudyStartOrderFormDto OrderForm(int transactionId, int competentDepartmentId, List<ResponseStaffFormDto>? staff) => new()
+    {
+        DiwanTransactionId = transactionId,
+        CompetentDepartmentId = competentDepartmentId,
+        ProjectManagerUserId = ProjectManager,
+        OrderDate = Date,
+        StudyStartDate = Date,
+        StudyDeadline = Date.AddDays(7),
+        Staff = staff ?? []
+    };
+
+    private static ResponseStaffFormDto Staff(int disciplineId, int count) => new() { DisciplineId = disciplineId, StaffCount = count };
 
     /// <summary>صورة كتاب الرد المركزي: مرفق عادي على المعاملة (يرفعه في التطبيق StudyAttachments/Upload)</summary>
     private void AttachLetter(int transactionId)
@@ -584,7 +651,8 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         _db.Branches.AddRange(new Branch { Id = 1, Name = "الدراسات" }, new Branch { Id = 2, Name = "فرع آخر" });
         _db.Departments.Add(new Department { Id = 1, BranchId = 1, Name = "قسم إدارة المشاريع", Kind = DepartmentKind.CentralAdministrative });
         _db.StudyAttachmentTypes.Add(new StudyAttachmentType { Id = 1, Name = "كتاب رسمي", IsActive = true });
-        _db.EngineeringDisciplines.Add(new EngineeringDiscipline { Id = 1, Name = "مدني", IsActive = true });
+        _db.EngineeringDisciplines.AddRange(new EngineeringDiscipline { Id = 1, Name = "مدني", IsActive = true },
+            new EngineeringDiscipline { Id = 2, Name = "معماري", IsActive = true }, new EngineeringDiscipline { Id = 3, Name = "قديم", IsActive = false });
         string[] names = [StudyPermissions.ViewDiwan, StudyPermissions.CreateDiwan, StudyPermissions.EditDiwan,     // 1 2 3
             StudyPermissions.SignAsBranchHead, "CreateStudyStartOrder", StudyPermissions.EditResponse,                // 4 5 6
             StudyPermissions.HandleDiwanRejection, StudyPermissions.EditResponsePlanning, StudyPermissions.SignAsPlanning,   // 7 8 9

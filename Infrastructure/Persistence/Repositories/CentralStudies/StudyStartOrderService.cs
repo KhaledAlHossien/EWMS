@@ -18,8 +18,7 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
             .Include(o => o.CompetentDepartment)
             .Include(o => o.ProjectManager)
             .Include(o => o.CreatedBy)
-            .Include(o => o.Engineers).ThenInclude(e => e.Engineer)
-            .Include(o => o.Engineers).ThenInclude(e => e.Discipline)
+            .Include(o => o.Staff).ThenInclude(s => s.Discipline)
             .Include(o => o.Resources)
             .Include(o => o.Project)
             .AsSplitQuery();

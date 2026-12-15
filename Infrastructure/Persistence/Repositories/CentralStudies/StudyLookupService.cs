@@ -62,7 +62,7 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
 
         public async Task<bool> DisciplineInUseAsync(int id) =>
             await _context.ResponseStaffEstimates.AnyAsync(s => s.DisciplineId == id)
-            || await _context.StartOrderEngineers.AnyAsync(e => e.DisciplineId == id);
+            || await _context.StartOrderStaff.AnyAsync(e => e.DisciplineId == id);
 
         public async Task<int> CountActiveDisciplinesAsync(IEnumerable<int> ids)
         {

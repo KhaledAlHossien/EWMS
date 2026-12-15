@@ -182,7 +182,7 @@ namespace Infrastructure.Persistence.Data
         public DbSet<ResponseStaffEstimate> ResponseStaffEstimates { get; set; }
         public DbSet<ResponseLogisticItem> ResponseLogisticItems { get; set; }
         public DbSet<StudyStartOrder> StudyStartOrders { get; set; }
-        public DbSet<StartOrderEngineer> StartOrderEngineers { get; set; }
+        public DbSet<StartOrderStaff> StartOrderStaff { get; set; }
         public DbSet<StartOrderResource> StartOrderResources { get; set; }
         public DbSet<StudyProject> StudyProjects { get; set; }
         public DbSet<ProjectDepartment> ProjectDepartments { get; set; }

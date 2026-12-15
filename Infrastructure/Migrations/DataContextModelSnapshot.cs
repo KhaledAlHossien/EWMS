@@ -1050,26 +1050,6 @@ namespace Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StartOrderEngineer", b =>
-                {
-                    b.Property<int>("StartOrderId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("EngineerUserId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("DisciplineId")
-                        .HasColumnType("int");
-
-                    b.HasKey("StartOrderId", "EngineerUserId");
-
-                    b.HasIndex("DisciplineId");
-
-                    b.HasIndex("EngineerUserId");
-
-                    b.ToTable("StartOrderEngineers");
-                });
-
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StartOrderResource", b =>
                 {
                     b.Property<int>("Id")
@@ -1099,6 +1079,27 @@ namespace Infrastructure.Migrations
                     b.HasIndex("StartOrderId");
 
                     b.ToTable("StartOrderResources");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StartOrderStaff", b =>
+                {
+                    b.Property<int>("StartOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DisciplineId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StaffCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("StartOrderId", "DisciplineId");
+
+                    b.HasIndex("DisciplineId");
+
+                    b.ToTable("StartOrderStaff", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StartOrderStaff_Count", "[StaffCount] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyActivityLog", b =>
@@ -4869,31 +4870,6 @@ namespace Infrastructure.Migrations
                     b.Navigation("Stage");
                 });
 
-            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StartOrderEngineer", b =>
-                {
-                    b.HasOne("Domain.Entities.CentralStudiesBranch.EngineeringDiscipline", "Discipline")
-                        .WithMany()
-                        .HasForeignKey("DisciplineId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Entities.Identity.User", "Engineer")
-                        .WithMany()
-                        .HasForeignKey("EngineerUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyStartOrder", null)
-                        .WithMany("Engineers")
-                        .HasForeignKey("StartOrderId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Discipline");
-
-                    b.Navigation("Engineer");
-                });
-
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StartOrderResource", b =>
                 {
                     b.HasOne("Domain.Entities.CentralStudiesBranch.StudyStartOrder", null)
@@ -4901,6 +4877,23 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("StartOrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StartOrderStaff", b =>
+                {
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.EngineeringDiscipline", "Discipline")
+                        .WithMany()
+                        .HasForeignKey("DisciplineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyStartOrder", null)
+                        .WithMany("Staff")
+                        .HasForeignKey("StartOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Discipline");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyActivityLog", b =>
@@ -6177,11 +6170,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyStartOrder", b =>
                 {
-                    b.Navigation("Engineers");
-
                     b.Navigation("Project");
 
                     b.Navigation("Resources");
+
+                    b.Navigation("Staff");
                 });
 
             modelBuilder.Entity("Domain.Entities.Maintenance.SparePart", b =>

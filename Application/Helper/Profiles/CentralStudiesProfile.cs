@@ -142,11 +142,11 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.Approvals, o => o.Ignore());
 
             // ----- أمر البدء -----
-            CreateMap<StartOrderEngineer, StartOrderEngineerDto>()
-                .ForMember(d => d.EngineerName, o => o.MapFrom(s => s.Engineer != null ? s.Engineer.FullName : string.Empty))
+            CreateMap<StartOrderStaff, ResponseStaffDto>()
                 .ForMember(d => d.DisciplineName, o => o.MapFrom(s => s.Discipline != null ? s.Discipline.Name : string.Empty));
             CreateMap<StartOrderResource, StudyItemDto>();
             CreateMap<StudyStartOrder, StudyStartOrderDto>()
+                .ForMember(d => d.Staff, o => o.MapFrom(s => s.Staff.OrderBy(x => x.DisciplineId)))
                 .ForMember(d => d.DiwanTransactionNumber, o => o.MapFrom(s => s.DiwanTransaction != null ? s.DiwanTransaction.TransactionNumber : null))
                 .ForMember(d => d.Status, o => o.MapFrom(s => (int)s.Status))
                 .ForMember(d => d.StatusName, o => o.MapFrom(s => StudyRules.Name(s.Status)))

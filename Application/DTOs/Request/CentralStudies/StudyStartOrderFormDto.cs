@@ -12,7 +12,8 @@
         public DateTime OrderDate { get; set; }
         public DateTime StudyStartDate { get; set; }
         public DateTime StudyDeadline { get; set; }
-        public List<StartOrderEngineerFormDto> Engineers { get; set; } = [];
+        /// <summary>الكوادر: عدد من كل اختصاص (اختصاص مرة واحدة). تُزامَن بالاختصاص في كل حفظ.</summary>
+        public List<ResponseStaffFormDto> Staff { get; set; } = [];
         public List<StudyItemFormDto> Resources { get; set; } = [];
         public byte[]? RowVersion { get; set; }
     }

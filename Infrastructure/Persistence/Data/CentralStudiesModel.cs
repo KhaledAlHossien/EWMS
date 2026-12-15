@@ -231,11 +231,11 @@ namespace Infrastructure.Persistence.Data
                 e.HasIndex(x => new { x.Status, x.CreatedAt });
             });
 
-            builder.Entity<StartOrderEngineer>(e =>
+            builder.Entity<StartOrderStaff>(e =>
             {
-                e.HasKey(x => new { x.StartOrderId, x.EngineerUserId });
-                e.HasOne<StudyStartOrder>().WithMany(o => o.Engineers).HasForeignKey(x => x.StartOrderId).OnDelete(DeleteBehavior.Cascade);
-                e.HasOne(x => x.Engineer).WithMany().HasForeignKey(x => x.EngineerUserId).OnDelete(DeleteBehavior.Restrict);
+                e.ToTable("StartOrderStaff", t => t.HasCheckConstraint("CK_StartOrderStaff_Count", "[StaffCount] >= 0"));
+                e.HasKey(x => new { x.StartOrderId, x.DisciplineId });
+                e.HasOne<StudyStartOrder>().WithMany(o => o.Staff).HasForeignKey(x => x.StartOrderId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.Discipline).WithMany().HasForeignKey(x => x.DisciplineId).OnDelete(DeleteBehavior.Restrict);
             });
 
