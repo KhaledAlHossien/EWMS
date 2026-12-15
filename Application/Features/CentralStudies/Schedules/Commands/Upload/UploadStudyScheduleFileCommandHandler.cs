@@ -35,7 +35,7 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Upload
         public async Task<StudyProjectDto> Handle(UploadStudyScheduleFileCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            StudyRules.Require(viewer, StudyPermissions.UploadSchedule, "يرفع مخطط التنفيذ الزمني التخطيط وإدارة المشاريع");
+            StudyRules.Require(viewer, StudyPermissions.UploadSchedule, "يرفع الجدول الزمني لتنفيذ المشروع التخطيط وإدارة المشاريع");
             var kind = StudyScheduleSupport.KindOf(request.Kind);
             var project = await _projects.LoadAsync(request.ProjectId, viewer);
             StudyScheduleRules.EnsureUploadAllowed(project, await _support.HandoverPendingAsync(project.Id), kind);
@@ -52,14 +52,14 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Upload
                 MapFileRules.Detected? detected;
                 await using (var content = staged.OpenRead()) detected = MapFileRules.Detect(content, name);
                 if (detected?.ContentType != "application/pdf")
-                    throw new InvalidOperationException("ملف المخطط المطبوع يجب أن يكون PDF");
+                    throw new InvalidOperationException("ملف الجدول المطبوع يجب أن يكون PDF");
                 contentType = detected.ContentType;
                 details = $"{name} — {Megabytes(staged.Size)}";
             }
             else
             {
                 if (staged.Size > StudyScheduleRules.MaxXmlBytes)
-                    throw new InvalidOperationException($"ملف XML أكبر من {StudyScheduleRules.MaxXmlBytes / 1024 / 1024} ميغابايت — صدّر المخطط دون مرفقات أو ملاحظات طويلة");
+                    throw new InvalidOperationException($"ملف XML أكبر من {StudyScheduleRules.MaxXmlBytes / 1024 / 1024} ميغابايت — صدّر الجدول دون مرفقات أو ملاحظات طويلة");
                 StudyScheduleTimelineDto timeline;
                 await using (var content = staged.OpenRead()) timeline = ScheduleXml.Parse(content);
                 contentType = "application/xml";
@@ -88,7 +88,7 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Upload
             }
 
             await _kit.LogAsync(project.RequestId, StudyEntityType.Project, project.Id, replaced ? StudyLogAction.Edited : StudyLogAction.Created,
-                $"{(replaced ? "استبدل" : "رفع")} {StudyRules.Name(kind)} لمخطط التنفيذ الزمني للمشروع {project.Code}", details);
+                $"{(replaced ? "استبدل" : "رفع")} {StudyRules.Name(kind)} للجدول الزمني لتنفيذ المشروع {project.Code}", details);
             return await _projects.DetailAsync(project.Id, viewer);
         }
 

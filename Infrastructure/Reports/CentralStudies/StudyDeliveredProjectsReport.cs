@@ -12,7 +12,7 @@ using static Infrastructure.Reports.CentralStudies.StudyReportData;
 namespace Infrastructure.Reports.CentralStudies
 {
     /// <summary>
-    /// المشاريع المسلّمة ومدة دورة الدراسة: تواريخ الطلب وإنشاء المشروع واعتماد الجودة ومخطط التنفيذ والطباعة والأرشفة والتسليم،
+    /// المشاريع المسلّمة ومدة دورة الدراسة: تواريخ الطلب وإنشاء المشروع واعتماد الجودة والجدول الزمني للتنفيذ والطباعة والأرشفة والتسليم،
     /// والمدد بينها، وموقّعو التسليم. حدّ المشاريع (StudyProjectScope).
     /// </summary>
     public class StudyDeliveredProjectsReport : ReportBase
@@ -83,7 +83,7 @@ namespace Infrastructure.Reports.CentralStudies
             [
                 Col("الكود"), Col("المشروع"), Col("فرع الدراسة", print: false), Col("الجهة المستفيدة", print: false),
                 Col("تاريخ الطلب", Ct.Date), Col("إنشاء المشروع", Ct.Date), Col("اعتماد الجودة", Ct.Date, print: false),
-                Col("مخطط التنفيذ", Ct.Date, print: false), Col("الطباعة والأرشفة", Ct.Date, print: false), Col("التسليم", Ct.Date),
+                Col("الجدول الزمني للتنفيذ", Ct.Date, print: false), Col("الطباعة والأرشفة", Ct.Date, print: false), Col("التسليم", Ct.Date),
                 Col("قبل المشروع (يوم)", Ct.Number), Col("التنفيذ (يوم)", Ct.Number), Col("المدة الكلية (يوم)", Ct.Number),
                 Col("عن النهاية المخططة (يوم)", Ct.Number), Col("مؤكّد التسليم", print: false)
             ];

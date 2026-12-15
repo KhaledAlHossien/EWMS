@@ -88,7 +88,7 @@ namespace Application.Features.CentralStudies.Projects
             dto.CanReactivate = canCancelDocuments && status == StudyProjectStatus.Cancelled && originApproved;
             var phase = (StudyQualityPhase)dto.QualityPhase;
             var running = inScope && status == StudyProjectStatus.Running;
-            // مخطط التنفيذ الزمني: الرفع هنا (التسليم المعلّق يُطفئه في التفاصيل)، والرؤية والتأكيد في DetailAsync.
+            // الجدول الزمني لتنفيذ المشروع: الرفع هنا (التسليم المعلّق يُطفئه في التفاصيل)، والرؤية والتأكيد في DetailAsync.
             // بعده الطباعة والأرشفة (صفحتها: StudyArchiveRules) ثم تأكيد التسليم (الديوان أو التنسيق والارتباط، 2026-12-10)
             var scheduleApproved = dto.ScheduleApprovedAt != null;
             dto.CanUploadSchedule = StudyScheduleRules.CanUpload(viewer, dto.BranchId, status, phase, false, scheduleApproved);
@@ -202,7 +202,7 @@ namespace Application.Features.CentralStudies.Projects
             // تسليم معلّق بالتواقيع القديمة (قبل 2026-12-10؛ الهجرة حذفت المعلّق منها — احتياط)
             var handoverPending = StudyScheduleRules.IsHandoverPending(dto.Approvals.Select(a => (StudyDecision)a.Decision));
             if (handoverPending) dto.CanReferToQuality = dto.CanUploadSchedule = dto.CanConfirmHandover = false;
-            // مخطط التنفيذ الزمني: ملفاه لمن يراه، والتأكيد في الخطوة 3 بعد رفع الـ PDF (الـ XML اختياري)
+            // الجدول الزمني لتنفيذ المشروع: ملفاه لمن يراه، والتأكيد في الخطوة 3 بعد رفع الـ PDF (الـ XML اختياري)
             dto.CanViewSchedule = StudyScheduleRules.CanView(viewer, entity.BranchId, scope.IsFull);
             // تقارير ضبط الجودة بجولاتها: لصاحب الرؤية الكاملة ولقسم الجودة
             if (await _reports.CanViewAsync(viewer, entity)) dto.QualityReports = await _reports.AllAsync(entity);

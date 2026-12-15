@@ -37,13 +37,13 @@ namespace Application.Features.CentralStudies.Approvals.Queries.GetByOwner
                 if (!ProjectScope.For(viewer, project).CanSeeApprovals(viewer, approvals))
                     throw new UnauthorizedAccessException("لا تملك صلاحية عرض تواقيع هذا المشروع");
             }
-            // تواقيع مخطط التنفيذ الزمني: لمن يرى المخطط أو يوقّع أحد سطورها
+            // تواقيع الجدول الزمني لتنفيذ المشروع: لمن يرى المخطط أو يوقّع أحد سطورها
             if (type == StudyEntityType.ExecutionSchedule)
             {
                 var project = await _projects.GetByIdAsync(owner.Id) ?? throw new KeyNotFoundException("المشروع غير موجود");
                 if (!Schedules.StudyScheduleRules.CanView(viewer, project.BranchId, ProjectScope.For(viewer, project).IsFull)
                     && !approvals.Any(a => a.CanDecide || a.SignerUserId == viewer.Id))
-                    throw new UnauthorizedAccessException("لا تملك صلاحية عرض تواقيع مخطط التنفيذ الزمني لهذا المشروع");
+                    throw new UnauthorizedAccessException("لا تملك صلاحية عرض تواقيع الجدول الزمني لتنفيذ المشروع لهذا المشروع");
             }
             // اعتماد ضبط الجودة: لصاحب الرؤية الكاملة ولقسم الجودة ولموقّعيه
             if (type == StudyEntityType.QualityApproval)

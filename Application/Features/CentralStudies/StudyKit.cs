@@ -157,10 +157,10 @@ namespace Application.Features.CentralStudies
             var notes = recipients.Select(u => new Notification
             {
                 UserId = u.Id,
-                Title = handover ? "تسليم مشروع بانتظار توقيعك" : schedule ? "مخطط تنفيذ زمني بانتظار توقيعك"
+                Title = handover ? "تسليم مشروع بانتظار توقيعك" : schedule ? "جدول زمني لتنفيذ مشروع بانتظار توقيعك"
                     : quality ? "اعتماد ضبط جودة بانتظار توقيعك" : "مستند دراسات بانتظار توقيعك",
                 Message = (handover ? $"تسليم المشروع {owner.Number}"
-                              : schedule ? $"مخطط التنفيذ الزمني للمشروع {owner.Number}"
+                              : schedule ? $"الجدول الزمني لتنفيذ المشروع {owner.Number}"
                               : quality ? $"اعتماد ضبط الجودة للمشروع {owner.Number}"
                               : $"{StudyRules.Name(owner.Type)} {owner.Number}")
                           + $" — بصفة {StudyRules.Name(next.SignerRole)}",

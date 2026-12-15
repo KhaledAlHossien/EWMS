@@ -5,9 +5,9 @@ using Domain.Enums.CentralStudiesBranch;
 namespace Application.Features.CentralStudies.Archives
 {
     /// <summary>
-    /// خطوة «الطباعة والأرشفة» الإلزامية (قرار المستخدم 2026-12-05): بعد تأكيد مخطط التنفيذ الزمني واكتمال تواقيعه (2026-12-10) يعرض مكتب الطباعة والأرشفة
+    /// خطوة «الطباعة والأرشفة» الإلزامية (قرار المستخدم 2026-12-05): بعد تأكيد الجدول الزمني لتنفيذ المشروع واكتمال تواقيعه (2026-12-10) يعرض مكتب الطباعة والأرشفة
     /// (قسم إدارة المشاريع) مخططات المشروع بملفاتها فيطبعها، ثم يؤكد الخطوة بزر. بعدها «تسليم المشروع» بتأكيد واحد (قرار المستخدم 2026-12-10،
-    /// بدل تواقيع إدارة المشاريع ورئيس الفرع — وقّعوا مخطط التنفيذ الزمني قبلُ): من يملك ConfirmStudyProjectHandover (الديوان أو التنسيق
+    /// بدل تواقيع إدارة المشاريع ورئيس الفرع — وقّعوا الجدول الزمني لتنفيذ المشروع قبلُ): من يملك ConfirmStudyProjectHandover (الديوان أو التنسيق
     /// والارتباط) في فرع المشروع، أياً كان مساره، فيكتمل المشروع. لا رفض في التسليم.
     /// المصدر الوحيد لمن يرى الصفحة ومن يؤكد الأرشفة والتسليم ومتى تُقفل المخططات.
     /// </summary>
@@ -21,7 +21,7 @@ namespace Application.Features.CentralStudies.Archives
             StudyRules.InScope(viewer, branchId)
             && (viewer.Has(StudyPermissions.ViewDrawings) || viewer.Has(StudyPermissions.ArchiveDrawings));
 
-        /// <summary>التأكيد: مكتب الطباعة والأرشفة، والمشروع جارٍ بعد تأكيد مخطط التنفيذ الزمني واكتمال تواقيعه (الخطوة 4)</summary>
+        /// <summary>التأكيد: مكتب الطباعة والأرشفة، والمشروع جارٍ بعد تأكيد الجدول الزمني لتنفيذ المشروع واكتمال تواقيعه (الخطوة 4)</summary>
         public static bool CanConfirm(Viewer viewer, int branchId, StudyProjectStatus status, StudyQualityPhase phase, bool scheduleApproved) =>
             StudyRules.InScope(viewer, branchId) && viewer.Has(StudyPermissions.ArchiveDrawings)
             && status == StudyProjectStatus.Running && phase == StudyQualityPhase.ScheduleUploaded && scheduleApproved;
@@ -44,11 +44,11 @@ namespace Application.Features.CentralStudies.Archives
             if (project.QualityPhase >= StudyQualityPhase.Archived)
                 throw new InvalidOperationException("أُكّدت الطباعة والأرشفة مسبقاً — المشروع بانتظار تأكيد تسليمه");
             if (project.QualityPhase < StudyQualityPhase.QualityApproved)
-                throw new InvalidOperationException("ضبط الجودة خطوة إلزامية — تُطبع المخططات بعد اعتماده ورفع مخطط التنفيذ الزمني");
+                throw new InvalidOperationException("ضبط الجودة خطوة إلزامية — تُطبع المخططات بعد اعتماده ورفع الجدول الزمني لتنفيذ المشروع");
             if (project.QualityPhase != StudyQualityPhase.ScheduleUploaded)
-                throw new InvalidOperationException("مخطط التنفيذ الزمني خطوة إلزامية — يرفعه التخطيط وإدارة المشاريع ويؤكده، ثم تُطبع المخططات");
+                throw new InvalidOperationException("الجدول الزمني لتنفيذ المشروع خطوة إلزامية — يرفعه التخطيط وإدارة المشاريع ويؤكده، ثم تُطبع المخططات");
             if (project.ScheduleApprovedAt == null)
-                throw new InvalidOperationException("مخطط التنفيذ الزمني قيد التوقيع — تُطبع المخططات بعد اكتمال تواقيعه");
+                throw new InvalidOperationException("الجدول الزمني لتنفيذ المشروع قيد التوقيع — تُطبع المخططات بعد اكتمال تواقيعه");
             if (!StudyRules.ReadyForCompletion(project.Stages.Select(s => (s.LinkedDocument, s.Status)).ToList()))
                 throw new InvalidOperationException(project.Stages.Any(s => s.LinkedDocument == StudyLinkedDocument.None)
                     ? "أغلق كل مراحل المشروع قبل الطباعة والأرشفة"

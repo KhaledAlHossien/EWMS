@@ -145,7 +145,7 @@ namespace Application.Features.CentralStudies
 
         /// <summary>
         /// المرحلة (ومهامها) تُدار الآن: مرحلة العمل في خطوة العمل لمن يدير خطة المشروع، ومرحلة الجودة في خطوة الجودة لقسمها؛
-        /// بعد اعتماد الجودة (ومخطط التنفيذ الزمني بعده) لا شيء (رفض تسليم المشروع يعيده إلى خطوة العمل)
+        /// بعد اعتماد الجودة (والجدول الزمني لتنفيذ المشروع بعده) لا شيء (رفض تسليم المشروع يعيده إلى خطوة العمل)
         /// </summary>
         public static bool CanManageStage(PlanAccess access, StudyQualityPhase phase, bool qualityStage) =>
             qualityStage
@@ -393,7 +393,7 @@ namespace Application.Features.CentralStudies
                 [StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             StudyEntityType.Project => [StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
             StudyEntityType.DiwanTransaction => [StudySignerRole.BranchHead],
-            // مخطط التنفيذ الزمني (قرار المستخدم 2026-12-10): المركزية = إدارة التصميم ثم إدارة المشاريع ثم رئيس الفرع،
+            // الجدول الزمني لتنفيذ المشروع (قرار المستخدم 2026-12-10): المركزية = إدارة التصميم ثم إدارة المشاريع ثم رئيس الفرع،
             // والفرع الجغرافي = ضبط الجودة ثم التنسيق والارتباط ثم إدارة المشاريع ثم رئيس الفرع (بلا إدارة التصميم)
             StudyEntityType.ExecutionSchedule when track == StudyTrack.Coordination =>
                 [StudySignerRole.QualityControl, StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
@@ -644,7 +644,7 @@ namespace Application.Features.CentralStudies
 
         /// <summary>اسم الخطوة مع اعتماد المخطط: الخطوة 4 قبل اكتمال تواقيعه = بانتظار اعتماده (2026-12-10)</summary>
         public static string Name(StudyQualityPhase s, bool scheduleApproved, bool qualityApproved = false) =>
-            s == StudyQualityPhase.ScheduleUploaded && !scheduleApproved ? "بانتظار اعتماد مخطط التنفيذ الزمني"
+            s == StudyQualityPhase.ScheduleUploaded && !scheduleApproved ? "بانتظار اعتماد الجدول الزمني لتنفيذ المشروع"
             : s == StudyQualityPhase.QualityControl && qualityApproved ? "اعتمده ضبط الجودة — بانتظار توقيع رئيس الفرع"
             : Name(s);
 
@@ -681,7 +681,7 @@ namespace Application.Features.CentralStudies
             StudyEntityType.ProjectDepartment => "قسم مشارك",
             StudyEntityType.ProjectMember => "عضو فريق",
             StudyEntityType.DiwanTransaction => "معاملة ديوان",
-            StudyEntityType.ExecutionSchedule => "مخطط التنفيذ الزمني",
+            StudyEntityType.ExecutionSchedule => "الجدول الزمني لتنفيذ المشروع",
             StudyEntityType.QualityApproval => "اعتماد ضبط الجودة",
             _ => s.ToString()
         };

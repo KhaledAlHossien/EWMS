@@ -8,7 +8,7 @@ using MediatR;
 namespace Application.Features.CentralStudies.Archives.Commands.Confirm
 {
     /// <summary>
-    /// يؤكده مكتب الطباعة والأرشفة بعد اعتماد مخطط التنفيذ الزمني: يُحفظ من أكّده ومتى (الخطوة 5)، ويُشعَر من يؤكد تسليم المشروع
+    /// يؤكده مكتب الطباعة والأرشفة بعد اعتماد الجدول الزمني لتنفيذ المشروع: يُحفظ من أكّده ومتى (الخطوة 5)، ويُشعَر من يؤكد تسليم المشروع
     /// (ConfirmStudyProjectHandover في فرع المشروع: الديوان والتنسيق والارتباط — 2026-12-10، بدل سطور التوقيع).
     /// </summary>
     public class ConfirmStudyProjectArchiveCommandHandler : IRequestHandler<ConfirmStudyProjectArchiveCommand, StudyProjectArchiveDto>

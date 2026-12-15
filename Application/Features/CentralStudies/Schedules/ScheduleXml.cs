@@ -6,7 +6,7 @@ using Application.DTOs.Response.CentralStudies;
 namespace Application.Features.CentralStudies.Schedules
 {
     /// <summary>
-    /// قارئ ملف XML لمخطط التنفيذ الزمني (للعرض التفاعلي): يتعرّف الصيغة من العنصر الجذر ثم يسلّمه لقارئها —
+    /// قارئ ملف XML للجدول الزمني لتنفيذ المشروع (للعرض التفاعلي): يتعرّف الصيغة من العنصر الجذر ثم يسلّمه لقارئها —
     /// Primavera P6 (تصدير XML: APIBusinessObjects، وهي صيغة مخططات الفرع) أو MS Project (MSPDI: حفظ باسم ← XML).
     /// يُقرأ تدفقاً، وDTD ممنوع (لا كيانات خارجية ولا تضخيم كيانات)، ولا يُحلّ أي مرجع خارجي.
     /// فيه أيضاً ما يشترك فيه القارئان.
@@ -45,11 +45,11 @@ namespace Application.Features.CentralStudies.Schedules
                         return MsProjectXml.Read(reader);
                 }
                 throw new InvalidOperationException(
-                    "الملف ليس مخططاً زمنياً بصيغة XML — صدّره من Primavera P6 (File ← Export ← XML) أو من MS Project (حفظ باسم ← XML)");
+                    "الملف ليس جدولاً زمنياً بصيغة XML — صدّره من Primavera P6 (File ← Export ← XML) أو من MS Project (حفظ باسم ← XML)");
             }
             catch (XmlException)
             {
-                throw new InvalidOperationException("ملف XML غير صالح (بنيته تالفة) — صدّر المخطط من جديد بصيغة XML");
+                throw new InvalidOperationException("ملف XML غير صالح (بنيته تالفة) — صدّر الجدول من جديد بصيغة XML");
             }
         }
 

@@ -27,7 +27,7 @@ namespace Application.Features.CentralStudies.Schedules.Queries.GetTimeline
             var viewer = await _kit.ViewerAsync();
             var project = await _support.LoadForViewAsync(request.ProjectId, viewer);
             var file = await _service.GetScheduleFileAsync(project.Id, StudyScheduleFileKind.Xml)
-                ?? throw new KeyNotFoundException("لم يُرفع ملف XML لمخطط التنفيذ الزمني بعد");
+                ?? throw new KeyNotFoundException("لم يُرفع ملف XML للجدول الزمني لتنفيذ المشروع بعد");
             await using var content = _files.OpenRead(file.StorageKey);
             return ScheduleXml.Parse(content);
         }

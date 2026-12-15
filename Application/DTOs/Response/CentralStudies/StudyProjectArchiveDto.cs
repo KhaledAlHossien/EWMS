@@ -1,7 +1,7 @@
 ﻿namespace Application.DTOs.Response.CentralStudies
 {
     /// <summary>
-    /// صفحة «الطباعة والأرشفة» (2026-12-05): بعد تأكيد مخطط التنفيذ الزمني يعرض مكتب الطباعة والأرشفة مخططات المشروع كلها بملفاتها
+    /// صفحة «الطباعة والأرشفة» (2026-12-05): بعد تأكيد الجدول الزمني لتنفيذ المشروع يعرض مكتب الطباعة والأرشفة مخططات المشروع كلها بملفاتها
     /// ليطبعها (PDF والصور) أو ينزّلها (ما لا يُطبع من المتصفح)، ثم يؤكد الخطوة فيُرسَل المشروع للتسليم.
     /// </summary>
     public class StudyProjectArchiveDto
@@ -25,7 +25,7 @@
         public string? ScheduleApprovedByName { get; set; }
         public DateTime? ArchivedAt { get; set; }
         public string? ArchivedByName { get; set; }
-        /// <summary>مكتب الطباعة والأرشفة (ArchiveStudyProjectDrawings) والمشروع جارٍ بعد اكتمال تواقيع مخطط التنفيذ الزمني (الخطوة 4)</summary>
+        /// <summary>مكتب الطباعة والأرشفة (ArchiveStudyProjectDrawings) والمشروع جارٍ بعد اكتمال تواقيع الجدول الزمني لتنفيذ المشروع (الخطوة 4)</summary>
         public bool CanConfirm { get; set; }
         /// <summary>خط الخطوات (عقدتا الطباعة والأرشفة وتسليم المشروع بعد المخطط الزمني)</summary>
         public StudyChainDto? Chain { get; set; }

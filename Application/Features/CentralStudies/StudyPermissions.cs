@@ -36,12 +36,12 @@
         public const string SignAsBranchHead = "SignStudyAsBranchHead";
         /// <summary>ضبط الجودة: توقيع CDA، واعتماد خطوة الجودة في المشروع أو إعادته إلى الأقسام</summary>
         public const string SignAsQualityControl = "SignStudyAsQualityControl";
-        /// <summary>إدارة التصميم: توقيعها في اعتماد المخططات الأولي، وموافقتها على مخطط التنفيذ الزمني (2026-12-10)</summary>
+        /// <summary>إدارة التصميم: توقيعها في اعتماد المخططات الأولي، وموافقتها على الجدول الزمني لتنفيذ المشروع (2026-12-10)</summary>
         public const string SignAsDesignManagement = "SignStudyAsDesignManagement";
         public const string SignAsPlanning = "SignStudyAsPlanning";
-        /// <summary>مخطط التنفيذ الزمني: رفع ملفيه (PDF وXML) وتأكيد الخطوة بعد اعتماد ضبط الجودة — للتخطيط وإدارة المشاريع</summary>
+        /// <summary>الجدول الزمني لتنفيذ المشروع: رفع ملفيه (PDF وXML) وتأكيد الخطوة بعد اعتماد ضبط الجودة — للتخطيط وإدارة المشاريع</summary>
         public const string UploadSchedule = "UploadStudyExecutionSchedule";
-        /// <summary>الطباعة والأرشفة: عرض مخططات المشروع وملفاتها وطباعتها وتأكيد الخطوة بعد مخطط التنفيذ الزمني — لمكتب الطباعة والأرشفة</summary>
+        /// <summary>الطباعة والأرشفة: عرض مخططات المشروع وملفاتها وطباعتها وتأكيد الخطوة بعد الجدول الزمني لتنفيذ المشروع — لمكتب الطباعة والأرشفة</summary>
         public const string ArchiveDrawings = "ArchiveStudyProjectDrawings";
         /// <summary>تأكيد تسليم المشروع بعد الطباعة والأرشفة — للديوان والتنسيق والارتباط (2026-12-10)</summary>
         public const string ConfirmHandover = "ConfirmStudyProjectHandover";
