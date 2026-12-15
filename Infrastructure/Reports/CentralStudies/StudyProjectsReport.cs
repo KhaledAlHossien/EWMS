@@ -34,7 +34,7 @@ namespace Infrastructure.Reports.CentralStudies
             filters.Add(Select(Status, "حالة المشروع", Enum.GetValues<StudyProjectStatus>().Select(s => new ReportOptionDto(((int)s).ToString(), StudyRules.Name(s)))));
             filters.Add(Select(Phase, "الخطوة", Enum.GetValues<StudyQualityPhase>().Select(s => new ReportOptionDto(((int)s).ToString(), StudyRules.Name(s)))));
             filters.Add(Select(Late, "المتأخرة فقط", YesOnly("تجاوزت النهاية المخططة")));
-            if (StudyProjectScope.SeesAll(viewer)) filters.Add(Text(Manager, "مدير المشروع", "جزء من الاسم"));
+            if (StudyProjectScope.SeesAll(viewer)) filters.Add(Text(Manager, "منسق المشروع", "جزء من الاسم"));
             return filters;
         }
 
@@ -99,7 +99,7 @@ namespace Infrastructure.Reports.CentralStudies
 
             ReportColumnDto[] columns =
             [
-                Col("الكود"), Col("المشروع"), Col("فرع الدراسة"), Col("المسار", print: false), Col("مدير المشروع"), Col("الحالة"),
+                Col("الكود"), Col("المشروع"), Col("فرع الدراسة"), Col("المسار", print: false), Col("منسق المشروع"), Col("الحالة"),
                 Col("الخطوة"), Col("الإنجاز %", Ct.Decimal), Col("مراحل العمل", Ct.Number, print: false), Col("مراحل مغلقة", Ct.Number, print: false),
                 Col("المهام", Ct.Number, sum: true), Col("مهام منجزة", Ct.Number, sum: true), Col("مهام متأخرة", Ct.Number, sum: true),
                 Col("البداية المخططة", Ct.Date, print: false), Col("النهاية المخططة", Ct.Date), Col("البداية الفعلية", Ct.Date, print: false),

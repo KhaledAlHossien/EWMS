@@ -20,9 +20,9 @@ namespace Application.Features.CentralStudies.Responses
             RuleFor(x => x.InitialCost).GreaterThanOrEqualTo(0).When(x => x.InitialCost != null).WithMessage("التكلفة لا تكون سالبة");
             RuleFor(x => x.UsdToSypRate).GreaterThan(0).WithMessage("سعر الصرف يجب أن يكون أكبر من صفر")
                 .PrecisionScale(18, 6, true).WithMessage("أدخل سعر صرف صالحاً حتى ست خانات عشرية");
-            RuleFor(x => x.ProposedManagerUserId).GreaterThan(0).When(x => x.ProposedManagerUserId != null).WithMessage("مدير المشروع المقترح غير صالح");
+            RuleFor(x => x.ProposedManagerUserId).GreaterThan(0).When(x => x.ProposedManagerUserId != null).WithMessage("منسق المشروع المقترح غير صالح");
             RuleFor(x => x.ProposedExternalManagerName)
-                .Must(v => v == null || v.Trim().Length <= StudyRules.ExternalManagerMaxLength).WithMessage("اسم مدير المشروع المقترح لا يتجاوز 200 حرف")
+                .Must(v => v == null || v.Trim().Length <= StudyRules.ExternalManagerMaxLength).WithMessage("اسم منسق المشروع المقترح لا يتجاوز 200 حرف")
                 .Must((d, v) => !(d.ProposedManagerUserId != null && StudyRules.Clean(v) != null)).WithMessage(StudyRules.ProposedManagerBoth);
 
             RuleFor(x => x.Buildings).Must(b => b.Count <= 3).WithMessage("بيانات المباني ثلاثة أسطر على الأكثر (إنشاء جديد، إعادة تأهيل، إعادة تأهيل جزئي)")

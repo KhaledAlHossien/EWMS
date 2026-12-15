@@ -20,20 +20,20 @@ namespace Application.Features.CentralStudies
         public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         /// <summary>
-        /// مدير المشروع (2026-12-12): موظف في النظام أو اسم من خارج النظام، لا الاثنان. الاسم يُقصّ ولا يتجاوز 200 حرف،
+        /// منسق المشروع (2026-12-12): موظف في النظام أو اسم من خارج النظام، لا الاثنان. الاسم يُقصّ ولا يتجاوز 200 حرف،
         /// ولا يُقارن بالمستخدمين ولا يمنح رؤية أو إشعاراً.
         /// </summary>
         public const int ExternalManagerMaxLength = 200;
-        public const string ManagerMissing = "اختر مدير المشروع أو اكتب اسمه";
-        public const string ManagerBoth = "اختر مدير المشروع من القائمة أو اكتب اسمه، لا الاثنين";
-        public const string ProposedManagerBoth = "اختر مدير المشروع المقترح من القائمة أو اكتب اسمه، لا الاثنين";
+        public const string ManagerMissing = "اختر منسق المشروع أو اكتب اسمه";
+        public const string ManagerBoth = "اختر منسق المشروع من القائمة أو اكتب اسمه، لا الاثنين";
+        public const string ProposedManagerBoth = "اختر منسق المشروع المقترح من القائمة أو اكتب اسمه، لا الاثنين";
         public const string OutsideManagerSuffix = "(من خارج النظام)";
 
         /// <summary>موظف (معرّف > 0) أو اسم من خارج النظام؛ الفارغ ليس اختياراً</summary>
         public static (int? UserId, string? Name) ManagerChoice(int? userId, string? name) =>
             (userId is > 0 ? userId : null, Clean(name));
 
-        /// <summary>مدير المشروع مستلماً للإشعارات: الموظف فقط (المدير من خارج النظام بلا حساب)</summary>
+        /// <summary>منسق المشروع مستلماً للإشعارات: الموظف فقط (المدير من خارج النظام بلا حساب)</summary>
         public static int[] ManagerRecipients(StudyProject project) => project.ManagerUserId is int id ? [id] : [];
 
         /// <summary>اسم المدير للعرض: الموظف، وإلا الاسم من خارج النظام</summary>
@@ -43,8 +43,8 @@ namespace Application.Features.CentralStudies
         public static string? ManagerChange(int? oldUserId, string? oldName, int? newUserId, string? newName, string? newEmployeeName)
         {
             if (oldUserId == newUserId && oldName == newName) return null;
-            if (newUserId != null) return $"مدير المشروع: {newEmployeeName ?? "#" + newUserId}";
-            return newName == null ? null : $"مدير المشروع: {newName} {OutsideManagerSuffix}";
+            if (newUserId != null) return $"منسق المشروع: {newEmployeeName ?? "#" + newUserId}";
+            return newName == null ? null : $"منسق المشروع: {newName} {OutsideManagerSuffix}";
         }
 
         /// <summary>
@@ -89,8 +89,8 @@ namespace Application.Features.CentralStudies
         public static bool Can(Viewer viewer, string permission, int branchId) => viewer.Has(permission) && InScope(viewer, branchId);
 
         /// <summary>
-        /// موظف نشط من فرع الدراسة (مدير المشروع المقترح، مدير المشروع، المهندسون) — يطابق قائمة StudyLookups/Employees.
-        /// who: «مدير المشروع» / «أحد المهندسين»…
+        /// موظف نشط من فرع الدراسة (منسق المشروع المقترح، منسق المشروع، المهندسون) — يطابق قائمة StudyLookups/Employees.
+        /// who: «منسق المشروع» / «أحد المهندسين»…
         /// </summary>
         public static void EnsureBranchEmployee(User? user, int branchId, string who)
         {
