@@ -1,7 +1,7 @@
 ﻿namespace Application.DTOs.Response.CentralStudies
 {
     /// <summary>
-    /// مخطط التنفيذ الزمني مقروءاً من ملف XML (Primavera P6 أو MS Project) للعرض التفاعلي. التواريخ كما في الملف (محلية بلا منطقة زمنية).
+    /// الجدول الزمني لتنفيذ المشروع مقروءاً من ملف XML (Primavera P6 أو MS Project) للعرض التفاعلي. التواريخ كما في الملف (محلية بلا منطقة زمنية).
     /// TaskCount العدد الكلي؛ Truncated = أكثر من 10000 مهمة فأُعيد أولها.
     /// </summary>
     public class StudyScheduleTimelineDto

@@ -24,10 +24,10 @@ namespace Application.Interfaces.CentralStudies
         /// <summary>للطلب مشروع (بأي حالة) — مشروع واحد لكل طلب</summary>
         Task<bool> ExistsForRequestAsync(int requestId);
         Task<bool> CodeExistsAsync(string code, int? excludeId = null);
-        /// <summary>للمشروع مهام أو مخططات أو مرفقات أو ملفات مخطط التنفيذ الزمني (لا يُحذف)</summary>
+        /// <summary>للمشروع مهام أو مخططات أو مرفقات أو ملفات الجدول الزمني لتنفيذ المشروع (لا يُحذف)</summary>
         Task<bool> HasContentAsync(int projectId);
 
-        /// <summary>ملفا مخطط التنفيذ الزمني (PDF ثم XML) باسم من رفعهما</summary>
+        /// <summary>ملفا الجدول الزمني لتنفيذ المشروع (PDF ثم XML) باسم من رفعهما</summary>
         Task<List<Application.DTOs.Response.CentralStudies.StudyScheduleFileDto>> GetScheduleFilesAsync(int projectId);
         /// <summary>ملف المخطط من نوعه (متتبَّع: الاستبدال يحدّث السطر نفسه)</summary>
         Task<StudyScheduleFile?> GetScheduleFileAsync(int projectId, StudyScheduleFileKind kind);

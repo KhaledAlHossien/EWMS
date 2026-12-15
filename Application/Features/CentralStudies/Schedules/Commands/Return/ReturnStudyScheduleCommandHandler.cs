@@ -7,7 +7,7 @@ using MediatR;
 namespace Application.Features.CentralStudies.Schedules.Commands.Return
 {
     /// <summary>
-    /// يرفض المستخدم سطره الحالي في تواقيع مخطط التنفيذ الزمني بسبب: يعود المشروع إلى الخطوة 3 (بانتظار مخطط التنفيذ الزمني)
+    /// يرفض المستخدم سطره الحالي في تواقيع الجدول الزمني لتنفيذ المشروع بسبب: يعود المشروع إلى الخطوة 3 (بانتظار الجدول الزمني لتنفيذ المشروع)
     /// مع السبب، وتبقى الملفات ليستبدلها التخطيط ثم يؤكد من جديد (فتبدأ التواقيع من أولها). القرار عبر StudyApprovalDecider.
     /// </summary>
     public class ReturnStudyScheduleCommandHandler : IRequestHandler<ReturnStudyScheduleCommand, StudyProjectDto>

@@ -42,7 +42,7 @@ using Xunit;
 namespace StudyBeneficiaries.Tests;
 
 /// <summary>
-/// ما بعد اعتماد ضبط الجودة: مخطط التنفيذ الزمني (2026-12-03) — التخطيط وإدارة المشاريع يرفع PDF (وXML اختيارياً) ثم يؤكد،
+/// ما بعد اعتماد ضبط الجودة: الجدول الزمني لتنفيذ المشروع (2026-12-03) — التخطيط وإدارة المشاريع يرفع PDF (وXML اختيارياً) ثم يؤكد،
 /// ثم تواقيع اعتماده بحسب المسار (2026-12-10: المركزية إدارة التصميم ← إدارة المشاريع ← رئيس الفرع، والجغرافي ضبط الجودة ←
 /// التنسيق والارتباط ← إدارة المشاريع ← رئيس الفرع) وأي رفض يعيده إلى التخطيط —،
 /// ثم الطباعة والأرشفة (2026-12-05) — مكتبها يطبع المخططات ويؤكد فيُرسَل تسليم المشروع للتوقيع.
@@ -183,7 +183,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         Assert.Equal((int)StudyQualityPhase.ScheduleUploaded, submitted.QualityPhase);
         Assert.Equal("التخطيط", submitted.ScheduleSubmittedByName);
         Assert.False(submitted.CanSubmitSchedule);
-        Assert.Equal("بانتظار اعتماد مخطط التنفيذ الزمني", submitted.QualityPhaseName);
+        Assert.Equal("بانتظار اعتماد الجدول الزمني لتنفيذ المشروع", submitted.QualityPhaseName);
         Assert.True(_db.Notifications.Any(n => n.UserId == ProjectManager));
         // سطور المركزية بالترتيب، ويُدعى أولها (إدارة التصميم) وحده؛ مكتب الطباعة والأرشفة ينتظر اكتمالها
         Assert.Equal([StudySignerRole.DesignManagement, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead], ScheduleRoles());

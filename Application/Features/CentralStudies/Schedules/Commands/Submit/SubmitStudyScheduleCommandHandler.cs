@@ -29,22 +29,22 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Submit
         public async Task<StudyProjectDto> Handle(SubmitStudyScheduleCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            StudyRules.Require(viewer, StudyPermissions.UploadSchedule, "يؤكد مخطط التنفيذ الزمني التخطيط وإدارة المشاريع");
+            StudyRules.Require(viewer, StudyPermissions.UploadSchedule, "يؤكد الجدول الزمني لتنفيذ المشروع التخطيط وإدارة المشاريع");
             var project = await _projects.LoadAsync(request.ProjectId, viewer);
             if (project.Status != StudyProjectStatus.Running)
-                throw new InvalidOperationException("يُؤكَّد مخطط التنفيذ الزمني لمشروع جارٍ فقط");
+                throw new InvalidOperationException("يُؤكَّد الجدول الزمني لتنفيذ مشروع جارٍ فقط");
             if (project.QualityPhase == StudyQualityPhase.ScheduleUploaded)
                 throw new InvalidOperationException(project.ScheduleApprovedAt == null
-                    ? "أُكّد مخطط التنفيذ الزمني مسبقاً — بانتظار تواقيعه"
-                    : "اعتُمد مخطط التنفيذ الزمني بكامل تواقيعه — الخطوة التالية الطباعة والأرشفة");
+                    ? "أُكّد الجدول الزمني لتنفيذ المشروع مسبقاً — بانتظار تواقيعه"
+                    : "اعتُمد الجدول الزمني لتنفيذ المشروع بكامل تواقيعه — الخطوة التالية الطباعة والأرشفة");
             if (project.QualityPhase == StudyQualityPhase.Archived)
                 throw new InvalidOperationException("طُبعت مخططات المشروع وأُرشفت — تسليم المشروع قيد التوقيع");
             if (project.QualityPhase != StudyQualityPhase.QualityApproved)
-                throw new InvalidOperationException("يُرفع مخطط التنفيذ الزمني بعد اعتماد ضبط الجودة المشروع");
+                throw new InvalidOperationException("يُرفع الجدول الزمني لتنفيذ المشروع بعد اعتماد ضبط الجودة المشروع");
             var files = await _service.GetScheduleFilesAsync(project.Id);
             // الـ PDF وحده إلزامي؛ ملف XML اختياري للعرض التفاعلي
             if (files.All(f => f.Kind != (int)StudyScheduleFileKind.Pdf))
-                throw new InvalidOperationException("ارفع ملف PDF لمخطط التنفيذ الزمني قبل التأكيد (ملف XML اختياري)");
+                throw new InvalidOperationException("ارفع ملف PDF للجدول الزمني لتنفيذ المشروع قبل التأكيد (ملف XML اختياري)");
 
             var now = DateTime.Now;
             project.QualityPhase = StudyQualityPhase.ScheduleUploaded;
@@ -58,11 +58,11 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Submit
             await _service.UpdateAsync(project);
 
             await _kit.LogAsync(project.RequestId, StudyEntityType.Project, project.Id, StudyLogAction.Submitted,
-                $"أكّد رفع مخطط التنفيذ الزمني للمشروع {project.Code}",
+                $"أكّد رفع الجدول الزمني لتنفيذ المشروع {project.Code}",
                 string.Join("، ", files.Select(f => $"{f.KindName}: {f.FileName}")));
             await _kit.NotifyNextSignersAsync(ApprovalOwner.OfSchedule(project));
-            await _projects.NotifyPlanManagersAsync(project, "رُفع مخطط التنفيذ الزمني",
-                $"رُفع مخطط التنفيذ الزمني للمشروع {project.Code} — {project.Name}: الخطوة التالية تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع");
+            await _projects.NotifyPlanManagersAsync(project, "رُفع الجدول الزمني لتنفيذ المشروع",
+                $"رُفع الجدول الزمني لتنفيذ المشروع {project.Code} — {project.Name}: الخطوة التالية تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع");
             return await _projects.DetailAsync(project.Id, viewer);
         }
     }

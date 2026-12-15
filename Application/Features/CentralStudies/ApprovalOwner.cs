@@ -36,7 +36,7 @@ namespace Application.Features.CentralStudies
                 p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended, p.Code, p.CreatedByUserId);
 
         /// <summary>
-        /// مخطط التنفيذ الزمني للمشروع (2026-12-10): «ينتظر» بعد تأكيد رفعه (الخطوة 4) حتى يكتمل اعتماده؛ والمنشئ = من أكّده
+        /// الجدول الزمني لتنفيذ المشروع (2026-12-10): «ينتظر» بعد تأكيد رفعه (الخطوة 4) حتى يكتمل اعتماده؛ والمنشئ = من أكّده
         /// </summary>
         public static ApprovalOwner OfSchedule(StudyProject p) =>
             new(StudyEntityType.ExecutionSchedule, p.Id, p.RequestId, p.BranchId, null,

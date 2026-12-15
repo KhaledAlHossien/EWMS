@@ -37,7 +37,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
                 {
                     StudyQualityPhase.QualityControl => "المشروع عند ضبط الجودة مسبقاً",
                     StudyQualityPhase.Archived => "طُبعت مخططات المشروع وأُرشفت — تسليم المشروع قيد التوقيع",
-                    _ => "اعتمد ضبط الجودة المشروع مسبقاً — الخطوة التالية مخطط التنفيذ الزمني ثم الطباعة والأرشفة وتسليم المشروع"
+                    _ => "اعتمد ضبط الجودة المشروع مسبقاً — الخطوة التالية الجدول الزمني لتنفيذ المشروع ثم الطباعة والأرشفة وتسليم المشروع"
                 });
             var track = StudyRules.TrackOf(project.Request);
             if (!(await _kit.PlanAccessAsync(viewer, project)).Work)

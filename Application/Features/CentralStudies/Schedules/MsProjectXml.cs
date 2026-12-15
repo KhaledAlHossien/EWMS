@@ -79,7 +79,7 @@ namespace Application.Features.CentralStudies.Schedules
                 tasks.Add(ToTask(e, uid.Value, level, minutesPerDay, names));
             }
             if (tasks.Count == 0)
-                throw new InvalidOperationException("ملف MS Project لا يحوي مهاماً — أضف مهام المخطط ثم صدّره من جديد");
+                throw new InvalidOperationException("ملف MS Project لا يحوي مهاماً — أضف مهام الجدول ثم صدّره من جديد");
 
             result.Title = title ?? rootTaskName ?? name;
             return Complete(result, tasks.OrderBy(t => t.Id).ThenBy(t => t.Uid).ToList());

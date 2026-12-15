@@ -48,7 +48,7 @@ namespace StudyBeneficiaries.Tests;
 /// <summary>
 /// خطة المشروع بلا أنواع مراحل (قرار المستخدم 2026-12-01): مشروع الفرع الجغرافي يديره التنسيق والارتباط وحده،
 /// ومشروع المركزية لا يديره التنسيق؛ مراحل المستندات لا تُعدَّل ولا تدخل في نسبة الإنجاز.
-/// وخطوة ضبط الجودة الإلزامية: إحالة ← مراحل الجودة لقسمه وحده ← اعتماد بتوقيع أو إعادة بسبب ← مخطط التنفيذ الزمني ← الطباعة والأرشفة ← التسليم.
+/// وخطوة ضبط الجودة الإلزامية: إحالة ← مراحل الجودة لقسمه وحده ← اعتماد بتوقيع أو إعادة بسبب ← الجدول الزمني لتنفيذ المشروع ← الطباعة والأرشفة ← التسليم.
 /// </summary>
 public sealed class StudyProjectPlanTests : IDisposable
 {
@@ -310,7 +310,7 @@ public sealed class StudyProjectPlanTests : IDisposable
         Assert.True(fix.SortOrder < _db.ProjectStages.Single(s => s.Id == check.Id).SortOrder);
         await Close(ProjectManagement, fix.Id);
 
-        // إحالة ثانية ← إغلاق مرحلة الجودة ورفع التقرير وإغلاق مرحلته ← اعتماد ← مخطط التنفيذ الزمني ← الطباعة والأرشفة
+        // إحالة ثانية ← إغلاق مرحلة الجودة ورفع التقرير وإغلاق مرحلته ← اعتماد ← الجدول الزمني لتنفيذ المشروع ← الطباعة والأرشفة
         await Refer(ProjectManagement, CentralProject);
         await Close(QualityHead, check.Id);
         await Assert.ThrowsAsync<InvalidOperationException>(() => Approve(QualityHead, CentralProject));   // التقرير إلزامي
@@ -332,9 +332,9 @@ public sealed class StudyProjectPlanTests : IDisposable
         Assert.Equal(2, approved.QualityApprovals.Count(a => a.Decision == (int)StudyDecision.Approved));
         Assert.False(approved.CanAddStage);
         await Assert.ThrowsAsync<InvalidOperationException>(() => Create(QualityHead, CentralProject, "بعد الاعتماد"));
-        Assert.True(_db.Notifications.Any(n => n.UserId == Planner));   // يُنتظر منه مخطط التنفيذ الزمني
+        Assert.True(_db.Notifications.Any(n => n.UserId == Planner));   // يُنتظر منه الجدول الزمني لتنفيذ المشروع
 
-        // مخطط التنفيذ الزمني خطوة إلزامية بعد الجودة (تُختبر خطوتها كاملة في StudyScheduleStepTests)
+        // الجدول الزمني لتنفيذ المشروع خطوة إلزامية بعد الجودة (تُختبر خطوتها كاملة في StudyScheduleStepTests)
         await Assert.ThrowsAsync<InvalidOperationException>(() => ConfirmArchive(Archivist, CentralProject));
         var central = _db.StudyProjects.Single(p => p.Id == CentralProject);
         central.QualityPhase = StudyQualityPhase.ScheduleUploaded;   // أُكّد المخطط ووافقت عليه إدارة التصميم
@@ -484,7 +484,7 @@ public sealed class StudyProjectPlanTests : IDisposable
         await Close(QualityHead, extra.Id);
         Assert.True((await Detail(QualityHead, CentralProject)).CanApproveQuality);
 
-        // اعتماد ثانٍ = جولة سطور جديدة، ثم توقيع رئيس الفرع ينقله إلى مخطط التنفيذ الزمني
+        // اعتماد ثانٍ = جولة سطور جديدة، ثم توقيع رئيس الفرع ينقله إلى الجدول الزمني لتنفيذ المشروع
         await Approve(QualityHead, CentralProject);
         Assert.Equal(2, _db.StudyApprovals.Count(a => a.QualityProjectId == CentralProject));
         Assert.Equal((int)StudyQualityPhase.QualityApproved, (await BranchHeadApprove(BranchHead, CentralProject)).QualityPhase);

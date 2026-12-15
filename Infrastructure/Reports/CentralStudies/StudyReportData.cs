@@ -110,7 +110,7 @@ namespace Infrastructure.Reports.CentralStudies
             public StudyDocumentStatus? StartOrderStatus { get; init; }
             public StudyProjectStatus? ProjectStatus { get; init; }
             public StudyQualityPhase? ProjectPhase { get; init; }
-            /// <summary>اكتملت تواقيع مخطط التنفيذ الزمني (الخطوة 4)</summary>
+            /// <summary>اكتملت تواقيع الجدول الزمني لتنفيذ المشروع (الخطوة 4)</summary>
             public bool ScheduleApproved { get; init; }
             /// <summary>اعتمده ضبط الجودة (في الخطوة 2 = بانتظار توقيع رئيس الفرع، 2026-12-12)</summary>
             public bool QualityApproved { get; init; }
@@ -182,8 +182,8 @@ namespace Infrastructure.Reports.CentralStudies
                 ChainStep.Project => ProjectStatus == StudyProjectStatus.Suspended ? "إعادة تفعيل المشروع" : ProjectPhase switch
                 {
                     StudyQualityPhase.QualityControl => QualityApproved ? "رئيس الفرع: توقيع اعتماد ضبط الجودة" : "ضبط الجودة",
-                    StudyQualityPhase.QualityApproved => "التخطيط: رفع مخطط التنفيذ الزمني",
-                    StudyQualityPhase.ScheduleUploaded => ScheduleApproved ? "مكتب الطباعة والأرشفة" : "تواقيع مخطط التنفيذ الزمني",
+                    StudyQualityPhase.QualityApproved => "التخطيط: رفع الجدول الزمني لتنفيذ المشروع",
+                    StudyQualityPhase.ScheduleUploaded => ScheduleApproved ? "مكتب الطباعة والأرشفة" : "تواقيع الجدول الزمني لتنفيذ المشروع",
                     StudyQualityPhase.Archived => "تأكيد التسليم (الديوان أو التنسيق والارتباط)",
                     _ => "الأقسام: مراحل العمل ثم الإحالة إلى الجودة"
                 },
@@ -221,7 +221,7 @@ namespace Infrastructure.Reports.CentralStudies
             SignOwner.Diwan => "معاملة الديوان",
             SignOwner.StartOrder => "أمر البدء (PIO)",
             SignOwner.DesignApproval => "اعتماد المخططات (CDA)",
-            SignOwner.Schedule => "مخطط التنفيذ الزمني",
+            SignOwner.Schedule => "الجدول الزمني لتنفيذ المشروع",
             SignOwner.Quality => "اعتماد ضبط الجودة",
             _ => "تسليم المشروع"
         };
@@ -249,7 +249,7 @@ namespace Infrastructure.Reports.CentralStudies
             public StudyDecision Decision { get; init; }
             public DateTime? DecidedAt { get; init; }
             public bool OwnerWaiting { get; init; }
-            /// <summary>بداية انتظار السطر الأول: للتسليم تأكيد الطباعة والأرشفة، ولمخطط التنفيذ الزمني تأكيد رفعه</summary>
+            /// <summary>بداية انتظار السطر الأول: للتسليم تأكيد الطباعة والأرشفة، وللجدول الزمني لتنفيذ المشروع تأكيد رفعه</summary>
             public DateTime? SentAt { get; init; }
         }
 

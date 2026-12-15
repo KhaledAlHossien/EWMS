@@ -27,7 +27,7 @@ namespace Application.Features.CentralStudies.Schedules.Queries.GetFile
             var kind = StudyScheduleSupport.KindOf(request.Kind);
             var project = await _support.LoadForViewAsync(request.ProjectId, viewer);
             var file = await _service.GetScheduleFileAsync(project.Id, kind)
-                ?? throw new KeyNotFoundException($"لم يُرفع {StudyRules.Name(kind)} لمخطط التنفيذ الزمني بعد");
+                ?? throw new KeyNotFoundException($"لم يُرفع {StudyRules.Name(kind)} للجدول الزمني لتنفيذ المشروع بعد");
             return new StudyAttachmentContentDto(file.FileName, file.ContentType, _files.OpenRead(file.StorageKey),
                 kind == StudyScheduleFileKind.Pdf);
         }
