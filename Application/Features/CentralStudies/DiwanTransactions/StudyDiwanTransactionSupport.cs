@@ -1,4 +1,4 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.DTOs.Request.CentralStudies;
 using Application.DTOs.Response.CentralStudies;
 using Application.Interfaces.CentralStudies;
@@ -109,11 +109,22 @@ namespace Application.Features.CentralStudies.DiwanTransactions
                 throw new InvalidOperationException($"المعاملة ليست لدى الديوان الآن ({StudyRules.Name(e.Stage)})");
         }
 
+        /// <summary>يُعرض مكان رقم الرد المركزي حين يكون الرد شفهياً (التقارير)</summary>
+        public const string VerbalReplyName = "رد شفهي";
+
+        /// <summary>جزء سطر سجل النشاط عن الرد المركزي: «الرد المركزي 123» أو «الرد المركزي شفهي»</summary>
+        public static string ReplyLogText(StudyDiwanTransaction e) =>
+            e.ReplyIsVerbal ? "الرد المركزي شفهي" : $"الرد المركزي {e.ReplyNumber}";
+
+        /// <summary>رد مركزي مسجّل: التاريخ دائماً، والرقم إلا أن يكون الرد شفهياً</summary>
+        public static bool HasReply(StudyDiwanTransaction e) => e.ReplyDate != null && (e.ReplyIsVerbal || e.ReplyNumber != null);
+
         public static void Apply(StudyDiwanTransactionFormDto dto, StudyDiwanTransaction e)
         {
             e.DispatchNumber = dto.DispatchNumber.Trim();
             e.DispatchDate = dto.DispatchDate.Date;
-            e.ReplyNumber = StudyRules.Clean(dto.ReplyNumber);
+            e.ReplyIsVerbal = dto.ReplyIsVerbal;
+            e.ReplyNumber = dto.ReplyIsVerbal ? null : StudyRules.Clean(dto.ReplyNumber);
             e.ReplyDate = dto.ReplyDate?.Date;
             e.Notes = StudyRules.Clean(dto.Notes);
         }

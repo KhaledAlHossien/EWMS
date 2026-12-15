@@ -24,6 +24,7 @@
         public DateTime DispatchDate { get; set; }
         public string? ReplyNumber { get; set; }
         public DateTime? ReplyDate { get; set; }
+        public bool ReplyIsVerbal { get; set; }
         public int? CentralDecision { get; set; }
         public string? CentralDecisionName { get; set; }
         public string? Notes { get; set; }

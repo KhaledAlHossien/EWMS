@@ -1,4 +1,4 @@
-using Domain.Entities.Identity;
+﻿using Domain.Entities.Identity;
 using Domain.Enums.CentralStudiesBranch;
 
 namespace Domain.Entities.CentralStudiesBranch
@@ -18,7 +18,9 @@ namespace Domain.Entities.CentralStudiesBranch
 
         public string DispatchNumber { get; set; } = string.Empty;
         public DateTime DispatchDate { get; set; }
-        public string ReplyNumber { get; set; } = string.Empty;
+        /// <summary>null حين كان رد الجولة شفهياً</summary>
+        public string? ReplyNumber { get; set; }
+        public bool ReplyIsVerbal { get; set; }
         public DateTime ReplyDate { get; set; }
 
         public StudyDiwanDecision CentralDecision { get; set; }

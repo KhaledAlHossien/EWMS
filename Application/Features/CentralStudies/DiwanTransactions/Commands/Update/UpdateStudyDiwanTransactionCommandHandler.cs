@@ -1,4 +1,4 @@
-using Application.DTOs.Response.CentralStudies;
+﻿using Application.DTOs.Response.CentralStudies;
 using Application.Interfaces.CentralStudies;
 using Domain.Enums.CentralStudiesBranch;
 using MediatR;
@@ -40,7 +40,9 @@ namespace Application.Features.CentralStudies.DiwanTransactions.Commands.Update
                 newRound
                     ? $"سجّل الصادر الجديد {entity.DispatchNumber} في معاملة الديوان {entity.TransactionNumber} (الجولة {entity.RoundNumber})"
                     : $"عدّل معاملة الديوان {entity.TransactionNumber}",
-                entity.ReplyNumber == null ? $"الصادر {entity.DispatchNumber}" : $"الصادر {entity.DispatchNumber}، الرد المركزي {entity.ReplyNumber}");
+                entity.ReplyNumber == null && !entity.ReplyIsVerbal
+                    ? $"الصادر {entity.DispatchNumber}"
+                    : $"الصادر {entity.DispatchNumber}، {StudyDiwanTransactionSupport.ReplyLogText(entity)}");
             return await _support.DetailAsync(entity.Id, viewer);
         }
     }

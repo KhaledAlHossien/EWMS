@@ -1,4 +1,4 @@
-using Application.DTOs.Response.CentralStudies;
+﻿using Application.DTOs.Response.CentralStudies;
 using Application.Interfaces.CentralStudies;
 using Domain.Enums.CentralStudiesBranch;
 using MediatR;
@@ -30,19 +30,22 @@ namespace Application.Features.CentralStudies.DiwanTransactions.Commands.Submit
             if (!StudyDiwanTransactionSupport.CanBeSubmitted(entity.Stage))
                 throw new InvalidOperationException($"المعاملة ليست لدى الديوان الآن ({StudyRules.Name(entity.Stage)})");
             StudyDiwanTransactionSupport.EnsureResponseApproved(entity);
-            if (entity.ReplyNumber == null || entity.ReplyDate == null)
-                throw new InvalidOperationException("سجّل رقم الرد المركزي وتاريخه قبل الإرسال إلى رئيس الفرع");
+            if (!StudyDiwanTransactionSupport.HasReply(entity))
+                throw new InvalidOperationException("سجّل رقم الرد المركزي وتاريخه (أو تاريخ الرد الشفهي) قبل الإرسال إلى رئيس الفرع");
 
-            // جولة بعد رفض مركزي: كتاب رد جديد برقم غير رقم الجولة السابقة، وصورته مرفوعة بعد إحالتها
+            // جولة بعد رفض مركزي: كتاب رد جديد برقم غير رقم الجولة السابقة، وصورته مرفوعة بعد إحالتها.
+            // الرد الشفهي (2026-12-15، طلب الواجهة) بلا كتاب: لا صورة تُشترط، ولا مقارنة رقم إن كان أحد الردّين شفهياً
             var last = StudyRules.LastRound(entity);
             if (last != null)
             {
-                if (string.Equals(entity.ReplyNumber, last.ReplyNumber, StringComparison.OrdinalIgnoreCase))
+                if (!entity.ReplyIsVerbal && !last.ReplyIsVerbal
+                    && string.Equals(entity.ReplyNumber, last.ReplyNumber, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException($"سجّل رد الديوان المركزي على الصادر الجديد: الرقم {last.ReplyNumber} هو رد الجولة {last.RoundNumber}");
-                if (await _attachments.CountForOwnerSinceAsync(StudyEntityType.DiwanTransaction, entity.Id, last.ReferredAt) == 0)
+                if (!entity.ReplyIsVerbal
+                    && await _attachments.CountForOwnerSinceAsync(StudyEntityType.DiwanTransaction, entity.Id, last.ReferredAt) == 0)
                     throw new InvalidOperationException("أرفق صورة كتاب الرد المركزي الجديد قبل الإرسال إلى رئيس الفرع");
             }
-            else if (await _attachments.CountForOwnerAsync(StudyEntityType.DiwanTransaction, entity.Id) == 0)
+            else if (!entity.ReplyIsVerbal && await _attachments.CountForOwnerAsync(StudyEntityType.DiwanTransaction, entity.Id) == 0)
                 throw new InvalidOperationException("أرفق صورة كتاب الرد المركزي قبل الإرسال إلى رئيس الفرع");
 
             entity.CentralDecision = null;
@@ -52,7 +55,7 @@ namespace Application.Features.CentralStudies.DiwanTransactions.Commands.Submit
 
             await _kit.LogAsync(entity.Response.Assignment.RequestId, StudyEntityType.DiwanTransaction, entity.Id, StudyLogAction.Submitted,
                 $"أرسل معاملة الديوان {entity.TransactionNumber} إلى رئيس الفرع",
-                $"الصادر {entity.DispatchNumber}، الرد المركزي {entity.ReplyNumber}" + (entity.RoundNumber > 1 ? $" (الجولة {entity.RoundNumber})" : ""));
+                $"الصادر {entity.DispatchNumber}، {StudyDiwanTransactionSupport.ReplyLogText(entity)}" + (entity.RoundNumber > 1 ? $" (الجولة {entity.RoundNumber})" : ""));
             await _kit.NotifyNextSignersAsync(ApprovalOwner.Of(entity));
             return await _support.DetailAsync(entity.Id, viewer);
         }

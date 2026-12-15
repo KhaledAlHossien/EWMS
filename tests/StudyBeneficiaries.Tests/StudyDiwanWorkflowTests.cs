@@ -186,6 +186,61 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
     }
 
     [Fact]
+    public async Task A_verbal_central_reply_needs_its_date_only_and_the_next_round_skips_the_number_check()
+    {
+        await SeedAsync(StudyRecommendation.Accept);
+        var created = await Create(Clerk, "0004");
+
+        // شفهي بلا تاريخ ← رفض؛ رقم مرسل مع الشفهي يُهمل
+        await Update(Clerk, created.Id, "0004", null, verbal: true, withReplyDate: false);
+        var noDate = await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(Clerk, created.Id));
+        Assert.Equal("سجّل رقم الرد المركزي وتاريخه (أو تاريخ الرد الشفهي) قبل الإرسال إلى رئيس الفرع", noDate.Message);
+        var verbal = await Update(Clerk, created.Id, "0004", "55", verbal: true);
+        Assert.True(verbal.ReplyIsVerbal);
+        Assert.Null(verbal.ReplyNumber);
+
+        // بلا رقم ولا صورة كتاب ← إلى رئيس الفرع، ثم الإحالة تحفظ جولة شفهية
+        var pending = await Submit(Clerk, created.Id);
+        Assert.Equal((int)StudyDiwanStage.AtBranchHead, pending.Stage);
+        var referred = await Refer(Head, created.Id, StudyDiwanDecision.Rejected, "الكلفة أعلى من السقف");
+        var round = Assert.Single(referred.Rounds);
+        Assert.True(round.ReplyIsVerbal);
+        Assert.Null(round.ReplyNumber);
+        Assert.Contains(_db.StudyActivityLogs, l => l.Details != null && l.Details.StartsWith("الرد المركزي شفهي"));
+
+        // تعديل تخطيطي ← جاهزة لصادر جديد
+        await Revise(ProjectManager, created.Id, StudyDiwanRevision.Planning);
+        var rows = await _db.StudyApprovals.Where(a => a.ResponseId == 1).OrderBy(a => a.SortOrder).AsNoTracking().ToListAsync();
+        await Decide(ProjectManager, rows[1].Id, StudyDecision.Approved);
+        await Decide(Head, rows[2].Id, StudyDecision.Approved);
+        Assert.Equal((int)StudyDiwanStage.ReadyToResend, (await Get(Clerk, created.Id)).Stage);
+
+        // الجولة الثانية برقم: لا مقارنة مع الجولة الشفهية، لكن صورة الكتاب لازمة
+        var second = await Update(Clerk, created.Id, "0010", "0007");
+        Assert.Equal(2, second.RoundNumber);
+        Assert.False(second.ReplyIsVerbal);
+        var noLetter = await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(Clerk, created.Id));
+        Assert.Equal("أرفق صورة كتاب الرد المركزي الجديد قبل الإرسال إلى رئيس الفرع", noLetter.Message);
+        AttachLetter(created.Id);
+        Assert.Equal((int)StudyDiwanStage.AtBranchHead, (await Submit(Clerk, created.Id)).Stage);
+        var approved = await Refer(Head, created.Id, StudyDiwanDecision.Approved, null);
+        Assert.Equal([(true, (string?)null), (false, "0007")], approved.Rounds.OrderBy(x => x.RoundNumber).Select(x => (x.ReplyIsVerbal, x.ReplyNumber)));
+    }
+
+    [Fact]
+    public async Task A_verbal_reply_in_a_later_round_needs_no_new_letter()
+    {
+        var id = await CentralRejectionAsync();   // الجولة الأولى برقم 0007 وصورة
+        await Revise(ProjectManager, id, StudyDiwanRevision.Planning);
+        var rows = await _db.StudyApprovals.Where(a => a.ResponseId == 1).OrderBy(a => a.SortOrder).AsNoTracking().ToListAsync();
+        await Decide(ProjectManager, rows[1].Id, StudyDecision.Approved);
+        await Decide(Head, rows[2].Id, StudyDecision.Approved);
+
+        await Update(Clerk, id, "0010", null, verbal: true);
+        Assert.Equal((int)StudyDiwanStage.AtBranchHead, (await Submit(Clerk, id)).Stage);
+    }
+
+    [Fact]
     public async Task A_technical_revision_returns_the_response_to_the_following_department_with_the_reason()
     {
         var id = await CentralRejectionAsync();
@@ -363,7 +418,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
             .Handle(new(new StudyDiwanTransactionFormDto { ResponseId = 1, DispatchNumber = dispatch, DispatchDate = Date }), default);
     }
 
-    private async Task<StudyDiwanTransactionDto> Update(int user, int id, string dispatch, string reply)
+    private async Task<StudyDiwanTransactionDto> Update(int user, int id, string dispatch, string? reply, bool verbal = false, bool withReplyDate = true)
     {
         var kit = KitOf(user);
         var current = await _db.StudyDiwanTransactions.AsNoTracking().SingleAsync(t => t.Id == id);
@@ -374,7 +429,8 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
                 DispatchNumber = dispatch,
                 DispatchDate = Date,
                 ReplyNumber = reply,
-                ReplyDate = Date.AddDays(5),
+                ReplyDate = withReplyDate ? Date.AddDays(5) : null,
+                ReplyIsVerbal = verbal,
                 RowVersion = current.RowVersion
             }), default);
         }

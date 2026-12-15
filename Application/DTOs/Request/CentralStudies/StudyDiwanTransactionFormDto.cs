@@ -13,6 +13,8 @@
         public DateTime DispatchDate { get; set; }
         public string? ReplyNumber { get; set; }
         public DateTime? ReplyDate { get; set; }
+        /// <summary>رد شفهي: يُحفظ التاريخ فقط ويُهمل الرقم المرسل (غير مُرسل = false). صادر جديد يرسل false.</summary>
+        public bool ReplyIsVerbal { get; set; }
         public string? Notes { get; set; }
         public byte[]? RowVersion { get; set; }
     }

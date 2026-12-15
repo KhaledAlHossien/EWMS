@@ -1,4 +1,4 @@
-using Domain.Entities.Identity;
+﻿using Domain.Entities.Identity;
 using Domain.Enums.CentralStudiesBranch;
 
 namespace Domain.Entities.CentralStudiesBranch
@@ -28,6 +28,8 @@ namespace Domain.Entities.CentralStudiesBranch
         /// <summary>كتاب الرد المركزي (الجولة الحالية، يُكمَل قبل الإرسال إلى رئيس الفرع)</summary>
         public string? ReplyNumber { get; set; }
         public DateTime? ReplyDate { get; set; }
+        /// <summary>رد الديوان المركزي في الجولة الحالية شفهي: تاريخه فقط، بلا رقم ولا صورة كتاب (ReplyNumber = null)</summary>
+        public bool ReplyIsVerbal { get; set; }
         /// <summary>قرار الجولة الحالية كما حدّده رئيس الفرع عند الإحالة؛ فارغ قبلها</summary>
         public StudyDiwanDecision? CentralDecision { get; set; }
 
