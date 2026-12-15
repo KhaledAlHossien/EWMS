@@ -545,7 +545,7 @@ namespace Infrastructure.Persistence.Data
             {
                 e.Property(x => x.DispatchNumber).HasMaxLength(50).IsRequired();
                 e.Property(x => x.DispatchDate).HasColumnType("date");
-                e.Property(x => x.ReplyNumber).HasMaxLength(50).IsRequired();
+                e.Property(x => x.ReplyNumber).HasMaxLength(50);   // فارغ بعد رد شفهي
                 e.Property(x => x.ReplyDate).HasColumnType("date");
                 e.Property(x => x.CentralDecision).HasConversion<int>();
                 e.Property(x => x.ReferralNote).HasMaxLength(1000);

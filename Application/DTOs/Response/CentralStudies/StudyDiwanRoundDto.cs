@@ -6,7 +6,9 @@
         public int RoundNumber { get; set; }
         public string DispatchNumber { get; set; } = string.Empty;
         public DateTime DispatchDate { get; set; }
-        public string ReplyNumber { get; set; } = string.Empty;
+        /// <summary>null حين كان الرد شفهياً</summary>
+        public string? ReplyNumber { get; set; }
+        public bool ReplyIsVerbal { get; set; }
         public DateTime ReplyDate { get; set; }
         public int CentralDecision { get; set; }
         public string CentralDecisionName { get; set; } = string.Empty;

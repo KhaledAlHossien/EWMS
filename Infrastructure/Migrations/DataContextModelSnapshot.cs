@@ -1673,8 +1673,10 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime>("ReplyDate")
                         .HasColumnType("date");
 
+                    b.Property<bool>("ReplyIsVerbal")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ReplyNumber")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -1745,6 +1747,9 @@ namespace Infrastructure.Migrations
 
                     b.Property<DateTime?>("ReplyDate")
                         .HasColumnType("date");
+
+                    b.Property<bool>("ReplyIsVerbal")
+                        .HasColumnType("bit");
 
                     b.Property<string>("ReplyNumber")
                         .HasMaxLength(50)
