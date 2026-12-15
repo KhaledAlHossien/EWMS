@@ -43,6 +43,9 @@ namespace Application.Features.CentralStudies.Stages.Commands.Close
             stage.ActualEndDate ??= DateTime.Today;
             await _service.UpdateStageAsync(stage);
             await _support.LogAsync(stage.ProjectId, StudyEntityType.Stage, stage.Id, StudyLogAction.Closed, $"أغلق المرحلة «{stage.Name}»");
+            var progress = StudyRules.ProjectProgress(await _service.GetStagesAsync(stage.ProjectId));
+            await _kit.NotifyProjectFollowersAsync(stage.Project, "أُنجزت مرحلة في مشروع دراسات",
+                $"أُغلقت المرحلة «{stage.Name}» — تقدّم المشروع {progress:0.#}٪");
             return await _support.StageDetailAsync(stage.Id, viewer);
         }
     }

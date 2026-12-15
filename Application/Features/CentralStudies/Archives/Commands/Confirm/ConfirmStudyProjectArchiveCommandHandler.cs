@@ -51,6 +51,7 @@ namespace Application.Features.CentralStudies.Archives.Commands.Confirm
             await _kit.NotifyHoldersAsync(StudyPermissions.ConfirmHandover, project.BranchId, null, "مشروع بانتظار تأكيد تسليمه",
                 $"طُبعت مخططات المشروع {project.Code} — {project.Name} وأُرشفت: أكّد تسليم المشروع",
                 StudyEntityType.Project, project.Id, relatedEntityType: StudyKit.HandoverNotice);
+            await _kit.NotifyProjectFollowersAsync(project, "طُبعت مخططات مشروع وأُرشفت", "المشروع بانتظار تأكيد تسليمه");
             return await _support.DetailAsync(project, viewer);
         }
     }

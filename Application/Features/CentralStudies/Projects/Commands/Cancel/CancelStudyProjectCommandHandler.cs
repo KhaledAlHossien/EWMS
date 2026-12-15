@@ -28,6 +28,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.Cancel
             await _service.UpdateAsync(entity);
             await _kit.LogAsync(entity.RequestId, StudyEntityType.Project, entity.Id, StudyLogAction.Cancelled,
                 $"ألغى المشروع {entity.Code}", request.Reason.Trim());
+            await _kit.NotifyProjectFollowersAsync(entity, "أُلغي مشروع دراسات", $"ألغاه {viewer.User.FullName}: {request.Reason.Trim()}");
             return await _support.DetailAsync(entity.Id, viewer);
         }
     }

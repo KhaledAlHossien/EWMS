@@ -81,6 +81,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
                 "مشروع بانتظار ضبط الجودة",
                 $"أُحيل المشروع {project.Code} — {project.Name} إلى ضبط الجودة: ارفع تقرير ضبط الجودة (PDF) في مرحلته الإلزامية وأضف ما يلزم من مراحل ومهام، ثم اعتمد الخطوة أو أعده إلى الأقسام",
                 StudyEntityType.Project, project.Id);
+            await _kit.NotifyProjectFollowersAsync(project, "أُحيل مشروع إلى ضبط الجودة", "أُغلقت مراحل العمل وأُحيل المشروع إلى ضبط الجودة");
             return await _support.DetailAsync(project.Id, viewer);
         }
     }

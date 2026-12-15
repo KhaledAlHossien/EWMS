@@ -63,6 +63,7 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Submit
             await _kit.NotifyNextSignersAsync(ApprovalOwner.OfSchedule(project));
             await _projects.NotifyPlanManagersAsync(project, "رُفع الجدول الزمني لتنفيذ المشروع",
                 $"رُفع الجدول الزمني لتنفيذ المشروع {project.Code} — {project.Name}: الخطوة التالية تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع");
+            await _kit.NotifyProjectFollowersAsync(project, "رُفع الجدول الزمني لتنفيذ المشروع", "بدأت تواقيع اعتماده");
             return await _projects.DetailAsync(project.Id, viewer);
         }
     }

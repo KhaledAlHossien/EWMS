@@ -50,7 +50,7 @@ namespace StudyBeneficiaries.Tests;
 /// ومشروع المركزية لا يديره التنسيق؛ مراحل المستندات لا تُعدَّل ولا تدخل في نسبة الإنجاز.
 /// وخطوة ضبط الجودة الإلزامية: إحالة ← مراحل الجودة لقسمه وحده ← اعتماد بتوقيع أو إعادة بسبب ← الجدول الزمني لتنفيذ المشروع ← الطباعة والأرشفة ← التسليم.
 /// </summary>
-public sealed class StudyProjectPlanTests : IDisposable
+public sealed partial class StudyProjectPlanTests : IDisposable
 {
     private const int CoordinationHead = 21;
     private const int ProjectManagement = 22;
@@ -66,6 +66,7 @@ public sealed class StudyProjectPlanTests : IDisposable
     private const int CentralProject = 1;
     private const int RegionalProject = 2;
     private const int DocumentStage = 100;
+    private const int Follower = 40;
 
     private static readonly string[] StagePermissions =
         ["CreateStudyStage", "EditStudyStage", "DeleteStudyStage", "CloseStudyStage", "ViewStudyProjects", "EditStudyProject", "CreateStudyTask"];
@@ -87,11 +88,12 @@ public sealed class StudyProjectPlanTests : IDisposable
             new Department { Id = Architecture, BranchId = 5, Name = "المعماري" },
             new Department { Id = QualityDepartment, BranchId = 5, Name = "ضبط الجودة" });
         var names = StagePermissions.Prepend("SignStudyAsCoordination").Append("SignStudyAsQualityControl").Append(StudyPermissions.UploadSchedule)
-            .Append(StudyPermissions.ArchiveDrawings).Append(StudyPermissions.UpdateTaskProgress).Append("DeleteStudyTask").Append("SignStudyAsBranchHead").ToArray();
+            .Append(StudyPermissions.ArchiveDrawings).Append(StudyPermissions.UpdateTaskProgress).Append("DeleteStudyTask").Append("SignStudyAsBranchHead").Append(StudyPermissions.FollowProjects).ToArray();
         for (var i = 0; i < names.Length; i++) _db.Permissions.Add(new Permission { Id = i + 1, Name = names[i] });
         AddUser(CoordinationHead, Coordination, "رئيس التنسيق",
             names.Where(n => n is not "SignStudyAsQualityControl" and not StudyPermissions.UploadSchedule and not StudyPermissions.ArchiveDrawings
-                and not StudyPermissions.UpdateTaskProgress and not "DeleteStudyTask" and not "SignStudyAsBranchHead"));
+                and not StudyPermissions.UpdateTaskProgress and not "DeleteStudyTask" and not "SignStudyAsBranchHead"
+                and not StudyPermissions.FollowProjects));
         AddUser(Archivist, Management, "مكتب الطباعة والأرشفة", [StudyPermissions.ArchiveDrawings]);
         AddUser(Planner, Management, "التخطيط", ["ViewStudyProjects", StudyPermissions.UploadSchedule]);
         AddUser(QualityHead, QualityDepartment, "رئيس ضبط الجودة", StagePermissions.Append("SignStudyAsQualityControl")
@@ -99,6 +101,7 @@ public sealed class StudyProjectPlanTests : IDisposable
         AddUser(ProjectManagement, Management, "مدير التخطيط", StagePermissions);
         AddUser(Admin, null, "المدير", [], "SuperAdmin");
         AddUser(BranchHead, Management, "رئيس الفرع", ["ViewStudyProjects", "SignStudyAsBranchHead"]);
+        AddUser(Follower, Management, "متابع إدارة المشاريع", ["ViewStudyProjects", StudyPermissions.FollowProjects]);
 
         _db.StudyBranches.AddRange(
             new StudyBranch { Id = 1, BranchId = 5, Code = 0, Name = "المركزية", Track = StudyTrack.Full, IsActive = true },

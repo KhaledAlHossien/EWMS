@@ -45,5 +45,7 @@
         public const string ArchiveDrawings = "ArchiveStudyProjectDrawings";
         /// <summary>تأكيد تسليم المشروع بعد الطباعة والأرشفة — للديوان والتنسيق والارتباط (2026-12-10)</summary>
         public const string ConfirmHandover = "ConfirmStudyProjectHandover";
+        /// <summary>متابعة مشاريع الفرع حتى التسليم: إشعار عند كل محطة — لإدارة المشاريع (2026-12-15)</summary>
+        public const string FollowProjects = "FollowStudyProjects";
     }
 }
