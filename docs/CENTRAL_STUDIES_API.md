@@ -97,13 +97,13 @@
 | GET | `SubBeneficiaries/GetAll?mainBeneficiaryId&activeOnly` | `AnyStudyBeneficiaryPick` (كالجهات الرئيسية) | الجهات الفرعية: `{ id, mainBeneficiaryId, mainBeneficiaryName, mainBeneficiaryCode, name, isActive, inUse }`؛ `mainBeneficiaryId` لجهات جهة رئيسية واحدة (قائمة الطلب)، و`activeOnly=true` = الفعّالة التي جهتها الرئيسية فعّالة |
 | POST/PUT/DELETE | `SubBeneficiaries/Create`، `SubBeneficiaries/Update/{id}`، `SubBeneficiaries/Delete/{id}` | Create/Edit/DeleteStudyLookup | الجسم `{ mainBeneficiaryId, name, isActive }` — الاسم حتى 200 حرف وفريد داخل جهته الرئيسية. **`inUse` (مختارة في طلبات): لا تُحذف ولا تُنقل إلى جهة رئيسية أخرى** (عطّلها) |
 | GET | `Employees?branchId&departmentId` | `AnyStudyEmployeePick` (أيٌّ من: Create/EditStudyResponse، Create/EditStudyStartOrder، EditStudyProject، AddStudyProjectMember) | موظفو فرع الدراسة لقوائم الاختيار — انظر تحت الجدول |
-| GET | `CoordinationHeads?branchId` | `AnyStudyCoordinationPick` (أيٌّ من: Create/EditStudyAssignment + صلاحيات `AnyStudyEmployeePick`) | رؤساء قسم التنسيق والارتباط (مدير مشروع الفرع الجغرافي): `[{ id, fullName, departmentId, departmentName, jobTitle }]` — `departmentId` = قسم التنسيق والارتباط، صفِّ به قائمة «القسم المتابع» في تكليف الفرع الجغرافي |
+| GET | `CoordinationHeads?branchId` | `AnyStudyCoordinationPick` (أيٌّ من: Create/EditStudyAssignment + صلاحيات `AnyStudyEmployeePick`) | رؤساء قسم التنسيق والارتباط (منسق مشروع الفرع الجغرافي): `[{ id, fullName, departmentId, departmentName, jobTitle }]` — `departmentId` = قسم التنسيق والارتباط، صفِّ به قائمة «القسم المتابع» في تكليف الفرع الجغرافي |
 | GET | `StudyBranches/GetAll?branchId&activeOnly` | `AnyStudyBranchPick` (قوائم الدراسات، Create/EditStudyRequest، ViewStudyRequests، ViewStudyProjects) | أفرع الدراسات: `{ id, branchId, branchName, code, name, track, trackName, isActive, inUse, rowVersion }` |
 | POST/PUT/DELETE | `StudyBranches/Create`، `StudyBranches/Update/{id}`، `StudyBranches/Delete/{id}` | Create/Edit/DeleteStudyLookup | الجسم `{ branchId?, code, name, track, isActive }` — `branchId` لنظرة المؤسسة عند الإنشاء فقط؛ الرمز 0–99 فريد في الفرع، والاسم كذلك. **`inUse` (له طلبات): لا يتغير الرمز ولا المسار ولا يُحذف** (عطّله) |
 
 **`Employees`: قائمة اختيار الموظفين بلا `ViewUsers`:**
 
-- **الاستعمال:** مدير المشروع المقترح في الرد، ومدير المشروع والمهندسون في أمر البدء، وتغيير مدير المشروع، وإضافة أعضاء القسم المشارك (مع `departmentId` القسم المشارك).
+- **الاستعمال:** منسق المشروع المقترح في الرد، ومنسق المشروع والمهندسون في أمر البدء، وتغيير منسق المشروع، وإضافة أعضاء القسم المشارك (مع `departmentId` القسم المشارك).
 - **الحقول:** يعيد الموظفين **النشطين** فقط، بالحقول `id`، `fullName`، `departmentId`، `departmentName`، `officeId`، `officeName`. لا بريد ولا هاتف ولا رقم ذاتي ولا دور.
 - **الترتيب:** بالقسم ثم الاسم.
 - **الحد:** فرع المستخدم دائماً.
@@ -111,7 +111,7 @@
   - فرع أو قسم خارج حدك = 403.
   - قسم ليس من الفرع المحدد = 400.
   - مستخدم بلا فرع = قائمة فارغة.
-- **مطابقة الخادم:** ما في القائمة هو ما يقبله الخادم. مدير المشروع المقترح ومدير المشروع والمهندسون يجب أن يكونوا موظفين نشطين من فرع الدراسة، وإلا يعود 400 «… ليس من موظفي فرع الدراسة»، أو 404 للموظف غير النشط. والعضو يجب أن يكون من القسم المشارك نفسه.
+- **مطابقة الخادم:** ما في القائمة هو ما يقبله الخادم. منسق المشروع المقترح ومنسق المشروع والمهندسون يجب أن يكونوا موظفين نشطين من فرع الدراسة، وإلا يعود 400 «… ليس من موظفي فرع الدراسة»، أو 404 للموظف غير النشط. والعضو يجب أن يكون من القسم المشارك نفسه.
 
 ### المستندات
 
@@ -147,7 +147,7 @@
 - **أجزاء الرد وأمر البدء** تُرسل كاملة في كل حفظ وتُستبدل:
   - في الرد (جزء القسم المتابع): `buildings` و`costItems` بالشكل الموحّد وحده (انظر «إشعار الرد» أدناه)؛ ومعهما `siteArea` و`initialCost` حقلان واحدان للرد كله؛
   - في أمر البدء: `engineers` و`resources`.
-- **مدير المشروع موظف أو اسم من خارج النظام (2026-12-12، يحلّ محل فكرة «الحقل الإضافي للعرض»):** في نموذج أمر البدء `projectManagerUserId` (`int?`) **أو** `externalManagerName` (نص ≤ 200 بعد القص)، **واحد بالضبط**. لا شيء → 400 «اختر مدير المشروع أو اكتب اسمه»؛ الاثنان → 400 «اختر مدير المشروع من القائمة أو اكتب اسمه، لا الاثنين»؛ الطول → «اسم مدير المشروع الخارجي لا يتجاوز 200 حرف». **لا جهة** (`externalManagerParty` حُذف). الاسم مسموح في المسارين؛ فحص الموظف (نشط في فرع الدراسة، ورئيس التنسيق في الفرع الجغرافي) على المعرّف وحده. في المخرجات `projectManagerUserId` = `null` حين المدير من خارج النظام، و`projectManagerName` = اسم الموظف أو الاسم المكتوب (`Get` و`GetAll` و`StudyPrint/StartOrder/{id}`). المدير من خارج النظام لا يُقارن بالمستخدمين: لا رؤية كاملة ولا إشعارات بصفته مديراً. تغيير المدير يضيف سطراً في سجل الدراسة («مدير المشروع: X (من خارج النظام)»).
+- **منسق المشروع موظف أو اسم من خارج النظام (2026-12-12، يحلّ محل فكرة «الحقل الإضافي للعرض»):** في نموذج أمر البدء `projectManagerUserId` (`int?`) **أو** `externalManagerName` (نص ≤ 200 بعد القص)، **واحد بالضبط**. لا شيء → 400 «اختر منسق المشروع أو اكتب اسمه»؛ الاثنان → 400 «اختر منسق المشروع من القائمة أو اكتب اسمه، لا الاثنين»؛ الطول → «اسم منسق المشروع الخارجي لا يتجاوز 200 حرف». **لا جهة** (`externalManagerParty` حُذف). الاسم مسموح في المسارين؛ فحص الموظف (نشط في فرع الدراسة، ورئيس التنسيق في الفرع الجغرافي) على المعرّف وحده. في المخرجات `projectManagerUserId` = `null` حين المدير من خارج النظام، و`projectManagerName` = اسم الموظف أو الاسم المكتوب (`Get` و`GetAll` و`StudyPrint/StartOrder/{id}`). المدير من خارج النظام لا يُقارن بالمستخدمين: لا رؤية كاملة ولا إشعارات بصفته مديراً. تغيير المدير يضيف سطراً في سجل الدراسة («منسق المشروع: X (من خارج النظام)»).
 - **من يوقّع الآن ومن يصدر التالي (2026-11-09):** في `Get/{id}` للطلب والتكليف والرد وأمر البدء حقلان اختياريان (`null` = لا ينطبق):
   - `nextSigners` (+ `nextSignersTotal`): والمستند بانتظار الاعتماد، حاملو صلاحية أول صفة لم توقّع ضمن حدّها.
   - `nextIssuers` (+ `nextIssuersTotal`): والمستند معتمد ولم يُنجز الإجراء التالي، حاملو صلاحية الإجراء. بعد اعتماد إشعار الرد تُحسب الجهة حسب حالة معاملة الديوان.
@@ -161,7 +161,7 @@
 
 | الجزء | الحقول | صاحبه | الحفظ |
 |---|---|---|---|
-| القسم المتابع | `responseDate`، `proposedManagerUserId` أو `proposedExternalManagerName` (اختياري، لا الاثنان — 400 «اختر مدير المشروع المقترح من القائمة أو اكتب اسمه، لا الاثنين»؛ الاسم ≤ 200)، `recommendation`، `siteArea`، `siteNote`، `initialCost`، `buildings`، `costItems` | موظفو القسم المتابع للتكليف (`CreateStudyResponse`/`EditStudyResponse`) | `Create`، `Update/{id}` ثم `Submit/{id}` |
+| القسم المتابع | `responseDate`، `proposedManagerUserId` أو `proposedExternalManagerName` (اختياري، لا الاثنان — 400 «اختر منسق المشروع المقترح من القائمة أو اكتب اسمه، لا الاثنين»؛ الاسم ≤ 200)، `recommendation`، `siteArea`، `siteNote`، `initialCost`، `buildings`، `costItems` | موظفو القسم المتابع للتكليف (`CreateStudyResponse`/`EditStudyResponse`) | `Create`، `Update/{id}` ثم `Submit/{id}` |
 | التخطيط وإدارة المشاريع | `requiredDays`، `staffEstimates`، `logisticItems` | من يملك `EditStudyResponsePlanning` في الفرع | `PUT UpdatePlanning/{id}` بالجسم `{ requiredDays, staffEstimates, logisticItems, rowVersion }` (الأجزاء تُرسل كاملة) |
 | مكتب التخطيط (2026-12-10) | `planningOfficeDays` «المدة اللازمة لإعداد الدراسة» بتقديره، حقل منفصل عن `requiredDays` | من يملك `SetStudyPlanningOfficeDuration` في الفرع | `PUT PlanningOfficeDays/{id}` بالجسم `{ planningOfficeDays, rowVersion }` (1–3650 أو `null` لمسحها)، في نافذة جزء التخطيط نفسها؛ العلم `canEditPlanningOfficeDays` (في التفاصيل فقط). اختيارية: لا تمنع التوقيع |
 
@@ -288,7 +288,7 @@
 - **مكاتب الأقسام المشاركة:** كل `departments[]` في التفاصيل يحمل `offices: [{ id, name }]` (مرتبة بالاسم، وقائمة فارغة لقسم بلا مكاتب). منها يُختار هدف «مكتب» في المهمة، بلا `ViewOffices`.
 - **`siteId`:** موقع المشروع في سجل المواقع، منسوخ من طلب الدراسة عند إنشاء المشروع (قد يكون فارغاً). منه تظهر المشاريع على خريطة الفرع (انظر «الخريطة» أدناه).
 - **تفاصيل المشروع:** تأتي من `Get/{id}` ومن ردود كل التعديلات (الأقسام والأعضاء…)، أما `GetAll` فلا يحمل الأقسام.
-- **مدير المشروع من خارج النظام (2026-12-12):** `managerUserId` (`int?`, `null` حين المدير اسم) و`managerName` (اسم الموظف أو الاسم المكتوب) و`externalManagerName` في `StudyProjectDto` (القائمة والتفاصيل) و`StudyProjectArchiveDto`. **عند الإنشاء يُنسخ المدير من أمر البدء** (موظفاً أو اسماً) ويُهمل ما يُرسل. **في `Update/{id}`:** `managerUserId > 0` = موظف (يُمسح الاسم)؛ وإلا اسم غير فارغ = من خارج النظام (`managerUserId` يصير `null`)؛ الاثنان فارغان = بلا تغيير؛ الاثنان معاً = 400 «اختر مدير المشروع من القائمة أو اكتب اسمه، لا الاثنين». لا يمسّ أمر البدء. الرؤية الكاملة والإشعارات للمدير الموظف وحده؛ تقرير المشاريع يبحث في اسم المدير أياً كان.
+- **منسق المشروع من خارج النظام (2026-12-12):** `managerUserId` (`int?`, `null` حين المدير اسم) و`managerName` (اسم الموظف أو الاسم المكتوب) و`externalManagerName` في `StudyProjectDto` (القائمة والتفاصيل) و`StudyProjectArchiveDto`. **عند الإنشاء يُنسخ المدير من أمر البدء** (موظفاً أو اسماً) ويُهمل ما يُرسل. **في `Update/{id}`:** `managerUserId > 0` = موظف (يُمسح الاسم)؛ وإلا اسم غير فارغ = من خارج النظام (`managerUserId` يصير `null`)؛ الاثنان فارغان = بلا تغيير؛ الاثنان معاً = 400 «اختر منسق المشروع من القائمة أو اكتب اسمه، لا الاثنين». لا يمسّ أمر البدء. الرؤية الكاملة والإشعارات للمدير الموظف وحده؛ تقرير المشاريع يبحث في اسم المدير أياً كان.
 - **`managerUserId`** (حين يُختار موظف): موظف نشط من فرع المشروع (من `StudyLookups/Employees`)، وفي مشروع الفرع الجغرافي رئيس قسم التنسيق والارتباط فقط (من `StudyLookups/CoordinationHeads`).
 
 ### حدّ رؤية المشروع بالقسم والمكتب (2026-11-10)
@@ -303,7 +303,7 @@
 | بلا أيٍّ منها | مهامه فقط (المسندة إليه أو إلى مكتبه، أو إلى قسمه إن لم يكن له مكتب) وزملاء مكتبه |
 
 - **الأسبقية:** القسم يغني عن المكتب. وصلاحية القسم أو المكتب لمن لا قسم له (أو لا مكتب له) لا تعطي شيئاً فيبقى على «مهامي».
-- **مدير المشروع** (`managerUserId`) ومدير النظام يريان المشروع كاملاً دائماً. حدّ سجل لا منصب.
+- **منسق المشروع** (`managerUserId`) ومدير النظام يريان المشروع كاملاً دائماً. حدّ سجل لا منصب.
 - **Migration** `Study_Project_View_Scopes`: منحت `ViewFullStudyProject` للأدوار التي تملك `CreateStudyStage` أو `EditStudyProject` أو `CreateStudyProject` أو `SignStudyAsBranchHead` أو `SignStudyAsProjectManagement` كي لا يفقد أحد رؤيته. الصلاحيتان الأخريان تُمنحان يدوياً.
 - **الأعلام في تفاصيل المشروع وقائمته:** `canViewFull` (bool)، و`viewLevel` (1 كاملة، 2 مهام القسم، 3 مهام المكتب، 4 مهامي) و`viewLevelName`. أخفِ في الواجهة ما لا يصل إليه المستخدم. الأعلام الحالية (`canEdit`…) باقية.
 
@@ -357,7 +357,7 @@
 - **الاعتماد `QualityApprove/{id}`:**
   - **من:** `SignStudyAsQualityControl` من قسم الجودة.
   - **الشروط:** مرحلة جودة واحدة على الأقل، وكلها مغلقة (عمل الجودة إلزامي).
-  - **ما يحدث:** يُحفظ توقيعه الحالي لحظتها، ويُشعَر من يدير مراحل العمل ومدير المشروع، ويُشعَر حملة `UploadStudyExecutionSchedule` في الفرع ليرفعوا مخطط التنفيذ.
+  - **ما يحدث:** يُحفظ توقيعه الحالي لحظتها، ويُشعَر من يدير مراحل العمل ومنسق المشروع، ويُشعَر حملة `UploadStudyExecutionSchedule` في الفرع ليرفعوا مخطط التنفيذ.
   - **العلم:** `canApproveQuality`.
 - **الإعادة `QualityReturn/{id}` `{ reason }`:**
   - **من:** الصلاحية نفسها. السبب إلزامي.
@@ -393,8 +393,8 @@
   - **السجل:** «رفع» أو «استبدل» مع الاسم والحجم، أو عدد المهام وعنوان المخطط.
 - **التأكيد `PUT Schedule/{id}/Submit`:**
   - **الشروط:** الخطوة 3، وملف PDF مرفوع (XML غير مطلوب).
-  - **ما يحدث:** الخطوة 4، و`scheduleSubmittedAt` و`scheduleSubmittedByName`، ويُشعَر مكتب الطباعة والأرشفة (`relatedEntityType = "StudyProjectArchive"`)، ومن يدير مراحل العمل ومدير المشروع.
-- **من يرى المخطط** (العرض والملفات): من يرى المشروع كاملاً (`ViewFullStudyProject` أو مدير المشروع أو مدير النظام)، ومن يملك الرفع، في فرع المشروع. غيرهم `403`.
+  - **ما يحدث:** الخطوة 4، و`scheduleSubmittedAt` و`scheduleSubmittedByName`، ويُشعَر مكتب الطباعة والأرشفة (`relatedEntityType = "StudyProjectArchive"`)، ومن يدير مراحل العمل ومنسق المشروع.
+- **من يرى المخطط** (العرض والملفات): من يرى المشروع كاملاً (`ViewFullStudyProject` أو منسق المشروع أو مدير النظام)، ومن يملك الرفع، في فرع المشروع. غيرهم `403`.
 - **في تفاصيل المشروع** (`Get/{id}` وكل أمر يعيد التفاصيل؛ القائمة لا تحمل الملفات ولا `canViewSchedule`/`canSubmitSchedule`، فاعتمد على أعلام التفاصيل):
   - `scheduleFiles: [{ id, kind, kindName, fileName, contentType, size, uploadedByName, uploadedAt }]` (فارغة لمن لا يرى المخطط).
   - `scheduleSubmittedAt`، `scheduleSubmittedByName` (في القائمة أيضاً).

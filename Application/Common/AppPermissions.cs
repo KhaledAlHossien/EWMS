@@ -253,7 +253,7 @@
             new("SignStudyAsCoordination",        "التوقيع بصفة التنسيق والارتباط في مشاريع الأفرع الجغرافية: على مخطط التنفيذ الزمني بعد ضبط الجودة (مشاريع فرعه)"),
 
             new("ViewStudyProjects",  "عرض مشاريع الدراسات بأقسامها وفريقها ومراحلها ومهامها (مشاريع فرعه)"),
-            new("ViewFullStudyProject",      "رؤية مشاريع فرعه كاملة: كل المراحل والمهام والمخطط الزمني والفريق والمرفقات والتواقيع وسجل النشاط (بلاها يرى ما يخص قسمه ومكتبه فقط؛ ومدير المشروع يرى مشروعه كاملاً)"),
+            new("ViewFullStudyProject",      "رؤية مشاريع فرعه كاملة: كل المراحل والمهام والمخطط الزمني والفريق والمرفقات والتواقيع وسجل النشاط (بلاها يرى ما يخص قسمه ومكتبه فقط؛ ومنسق المشروع يرى مشروعه كاملاً)"),
             new("ViewDepartmentStudyTasks",  "رؤية كل مهام قسمه في المشاريع: مراحل قسمه والمهام المسندة لقسمه أو مكاتبه أو موظفيه، وأعضاء فريق قسمه"),
             new("ViewOfficeStudyTasks",      "رؤية مهام مكتبه وموظفيه في المشاريع، وأعضاء فريق مكتبه"),
             new("CreateStudyProject", "إنشاء مشروع من أمر بدء معتمد في فرعه (مشروع الفرع الجغرافي لموظفي التنسيق والارتباط)"),
@@ -351,10 +351,10 @@
             // أفرع الدراسات (المركزية والجغرافية): لمن يديرها، ولمن يختار فرع الدراسة في الطلب أو يصفّي به الطلبات والمشاريع
             ["AnyStudyBranchPick"] = ["ViewStudyLookups", "CreateStudyLookup", "EditStudyLookup", "DeleteStudyLookup",
                 "CreateStudyRequest", "EditStudyRequest", "ViewStudyRequests", "ViewStudyProjects"],
-            // قائمة موظفي فرع الدراسة (بلا بيانات حساسة): لمن يختار مدير المشروع أو المهندسين أو أعضاء الفريق
+            // قائمة موظفي فرع الدراسة (بلا بيانات حساسة): لمن يختار منسق المشروع أو المهندسين أو أعضاء الفريق
             ["AnyStudyEmployeePick"] = ["CreateStudyResponse", "EditStudyResponse", "CreateStudyStartOrder", "EditStudyStartOrder",
                 "EditStudyProject", "AddStudyProjectMember"],
-            // رؤساء التنسيق والارتباط وأقسامهم: من يصدر التكليف (القسم المتابع لدراسة الفرع الجغرافي) ومن يختار مدير مشروعه
+            // رؤساء التنسيق والارتباط وأقسامهم: من يصدر التكليف (القسم المتابع لدراسة الفرع الجغرافي) ومن يختار منسق مشروعه
             ["AnyStudyCoordinationPick"] = ["CreateStudyAssignment", "EditStudyAssignment",
                 "CreateStudyResponse", "EditStudyResponse", "CreateStudyStartOrder", "EditStudyStartOrder",
                 "EditStudyProject", "AddStudyProjectMember"],

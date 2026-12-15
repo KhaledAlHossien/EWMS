@@ -46,7 +46,7 @@ namespace Application.Features.CentralStudies.StartOrders
         }
 
         /// <summary>
-        /// القسم المختص ومدير المشروع والمهندسون من فرع الدراسة. أمر بدء دراسة الفرع الجغرافي (قرار المستخدم 2026-11-29) يصدره
+        /// القسم المختص ومنسق المشروع والمهندسون من فرع الدراسة. أمر بدء دراسة الفرع الجغرافي (قرار المستخدم 2026-11-29) يصدره
         /// التنسيق والارتباط: القسم المختص هو القسم المتابع للتكليف، والمدير رئيس قسم التنسيق والارتباط، والمهندسون اختياريون
         /// (مهندسو الفرع الجغرافي ليسوا في النظام).
         /// </summary>
@@ -69,8 +69,8 @@ namespace Application.Features.CentralStudies.StartOrders
             {
                 if (regional && !(await _kit.CoordinationHeadsAsync(branchId)).Any(u => u.Id == managerId))
                     throw new InvalidOperationException(
-                        "مدير مشروع الفرع الجغرافي هو رئيس قسم التنسيق والارتباط: من يملك صلاحية «التوقيع بصفة التنسيق والارتباط» في فرع الدراسة");
-                StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(managerId), branchId, "مدير المشروع");
+                        "منسق مشروع الفرع الجغرافي هو رئيس قسم التنسيق والارتباط: من يملك صلاحية «التوقيع بصفة التنسيق والارتباط» في فرع الدراسة");
+                StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(managerId), branchId, "منسق المشروع");
             }
 
             foreach (var engineerId in dto.Engineers.Select(e => e.EngineerUserId).Distinct())

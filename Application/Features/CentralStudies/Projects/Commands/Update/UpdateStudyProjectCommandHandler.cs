@@ -40,7 +40,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.Update
                     if (StudyRules.TrackOf(entity.Request) == StudyTrack.Coordination)
                         await _support.CoordinationManagerAsync(entity.BranchId, id, viewer);
                     else
-                        StudyRules.EnsureBranchEmployee(employee, entity.BranchId, "مدير المشروع");
+                        StudyRules.EnsureBranchEmployee(employee, entity.BranchId, "منسق المشروع");
                 }
                 (entity.ManagerUserId, entity.ExternalManagerName, employeeName) = (id, null, employee?.FullName);
             }

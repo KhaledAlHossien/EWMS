@@ -50,7 +50,7 @@ namespace Application.Features.CentralStudies.Responses
         public async Task ValidateAsync(StudyResponseFormDto dto, int branchId)
         {
             if (dto.ProposedManagerUserId is int managerId)
-                StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(managerId), branchId, "مدير المشروع المقترح");
+                StudyRules.EnsureBranchEmployee(await _users.GetByIdAsync(managerId), branchId, "منسق المشروع المقترح");
         }
 
         public static void EnsureFollowingDepartment(Viewer viewer, StudyAssignmentResponse entity)

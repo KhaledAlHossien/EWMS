@@ -14,7 +14,7 @@ namespace Application.Features.CentralStudies.StartOrders
                 .Must((d, _) => StudyRules.ManagerChoice(d.ProjectManagerUserId, d.ExternalManagerName) is not (null, null)).WithMessage(StudyRules.ManagerMissing)
                 .Must((d, _) => StudyRules.ManagerChoice(d.ProjectManagerUserId, d.ExternalManagerName) is not ({ }, { })).WithMessage(StudyRules.ManagerBoth);
             RuleFor(x => x.ExternalManagerName).Must(v => v == null || v.Trim().Length <= StudyRules.ExternalManagerMaxLength)
-                .WithMessage("اسم مدير المشروع الخارجي لا يتجاوز 200 حرف");
+                .WithMessage("اسم منسق المشروع الخارجي لا يتجاوز 200 حرف");
             RuleFor(x => x.OrderDate).NotEmpty().WithMessage("تاريخ الأمر مطلوب");
             RuleFor(x => x.StudyStartDate).NotEmpty().WithMessage("تاريخ بدء الدراسة مطلوب");
             RuleFor(x => x.StudyDeadline).NotEmpty().WithMessage("الحد الأقصى للإنهاء مطلوب")
