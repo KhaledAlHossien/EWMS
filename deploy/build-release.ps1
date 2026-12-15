@@ -2,6 +2,7 @@
 # الاستعمال (PowerShell على جهاز التطوير):
 #   powershell -ExecutionPolicy Bypass -File F:\EWMSSS\deploy\build-release.ps1            ← مجلدان (الافتراضي)
 #   powershell -ExecutionPolicy Bypass -File F:\EWMSSS\deploy\build-release.ps1 -Single    ← حزمة واحدة مستقلة
+#   powershell -ExecutionPolicy Bypass -File F:\EWMSSS\deploy\build-release.ps1 -ApiOnly   ← الخادم وحده (الواجهة يُصدرها مبرمجها)
 #
 # مجلدان (الطريقة المعتمدة على الخادم الحالي: الخادم في مجلد يُشغَّل بـ dotnet API.dll، والواجهة في مجلد يقدّمه Nginx):
 # المخرجات في release\<v>\ (ملفات الرفع فقط: الحزم + بصماتها + الدليل)، والمجلدات الوسيطة في release\_build\:
@@ -14,8 +15,11 @@
 param(
     [string]$UiPath = 'F:\-EWMS-UI-main-main',
     [string]$OutDir = (Join-Path $PSScriptRoot '..\release'),
-    [switch]$Single
+    [switch]$Single,
+    # الخادم وحده (حزمة الـ API + ملفات التثبيت المنفصل)، بلا بناء الواجهة: مبرمج الواجهة يبني حزمتها ويُصدرها بنفسه
+    [switch]$ApiOnly
 )
+if ($Single -and $ApiOnly) { throw '-Single includes the UI; it cannot be combined with -ApiOnly' }
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 [xml]$csproj = Get-Content (Join-Path $root 'API\API.csproj')
@@ -50,11 +54,13 @@ function New-Archive([string]$stage, [string]$archiveName, [bool]$contentsOnly) 
     Write-Host "SHA256: $hash"
 }
 
-Write-Host "== UI build ($UiPath)"
-Push-Location $UiPath
-try { npx ng build --configuration production; if ($LASTEXITCODE -ne 0) { throw 'ng build failed' } } finally { Pop-Location }
-$uiDist = Join-Path $UiPath 'dist\EWMS.Client\browser'
-if (-not (Test-Path (Join-Path $uiDist 'index.html'))) { throw 'index.html missing in the UI build' }
+if (-not $ApiOnly) {
+    Write-Host "== UI build ($UiPath)"
+    Push-Location $UiPath
+    try { npx ng build --configuration production; if ($LASTEXITCODE -ne 0) { throw 'ng build failed' } } finally { Pop-Location }
+    $uiDist = Join-Path $UiPath 'dist\EWMS.Client\browser'
+    if (-not (Test-Path (Join-Path $uiDist 'index.html'))) { throw 'index.html missing in the UI build' }
+}
 
 if (-not $Single) {
     Write-Host '== API publish (framework-dependent linux-x64)'
@@ -71,10 +77,12 @@ if (-not $Single) {
     Set-Content -Path (Join-Path $api 'VERSION') -Value $version -Encoding ascii
     New-Archive $api "EWMS-$version-api-linux-x64.tar.gz" $true
 
-    Write-Host '== UI package'
-    $web = New-Stage "EWMS-$version-web"
-    Copy-Item (Join-Path $uiDist '*') $web -Recurse -Force
-    New-Archive $web "EWMS-$version-web.tar.gz" $true
+    if (-not $ApiOnly) {
+        Write-Host '== UI package'
+        $web = New-Stage "EWMS-$version-web"
+        Copy-Item (Join-Path $uiDist '*') $web -Recurse -Force
+        New-Archive $web "EWMS-$version-web.tar.gz" $true
+    }
 
     Write-Host '== deploy config (split install)'
     $cfg = New-Stage "EWMS-$version-deploy-config"
