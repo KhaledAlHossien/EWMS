@@ -1,4 +1,4 @@
-using Application.DTOs.Response.CentralStudies;
+﻿using Application.DTOs.Response.CentralStudies;
 using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
 using Domain.Enums.CentralStudiesBranch;
@@ -24,7 +24,7 @@ namespace Application.Features.CentralStudies.DiwanTransactions.Commands.Refer
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyDiwanTransactionSupport.EnsureStage(entity, StudyDiwanStage.AtBranchHead, "تُحال المعاملة وهي بانتظار رئيس الفرع");
-            if (entity.ReplyNumber == null || entity.ReplyDate == null)
+            if (!StudyDiwanTransactionSupport.HasReply(entity))
                 throw new InvalidOperationException("لا رد مركزي مسجّل في المعاملة — أعدها إلى الديوان");
 
             var decision = (StudyDiwanDecision)request.Dto.CentralDecision;
@@ -37,8 +37,9 @@ namespace Application.Features.CentralStudies.DiwanTransactions.Commands.Refer
                 RoundNumber = entity.RoundNumber,
                 DispatchNumber = entity.DispatchNumber,
                 DispatchDate = entity.DispatchDate,
-                ReplyNumber = entity.ReplyNumber,
-                ReplyDate = entity.ReplyDate.Value,
+                ReplyNumber = entity.ReplyIsVerbal ? null : entity.ReplyNumber,
+                ReplyIsVerbal = entity.ReplyIsVerbal,
+                ReplyDate = entity.ReplyDate!.Value,
                 CentralDecision = decision,
                 ReferredByUserId = viewer.Id,
                 ReferredAt = DateTime.Now,
@@ -53,7 +54,7 @@ namespace Application.Features.CentralStudies.DiwanTransactions.Commands.Refer
             var closes = approved && entity.Response.Recommendation == StudyRecommendation.NotAvailable;
             await _kit.LogAsync(owner.RequestId, StudyEntityType.DiwanTransaction, entity.Id, StudyLogAction.Approved,
                 $"أحال معاملة الديوان {entity.TransactionNumber} إلى مدير المشاريع: {StudyRules.Name(decision)} مركزية",
-                $"الرد المركزي {entity.ReplyNumber}" + (note == null ? "" : $" — {note}")
+                StudyDiwanTransactionSupport.ReplyLogText(entity) + (note == null ? "" : $" — {note}")
                 + (closes ? " — التوصية الفنية «غير متاح»: تُغلق السلسلة بلا أمر بدء" : ""));
 
             if (approved)

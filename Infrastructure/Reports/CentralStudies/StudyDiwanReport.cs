@@ -1,6 +1,7 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.DTOs.Response.Reports;
 using Application.Features.CentralStudies;
+using Application.Features.CentralStudies.DiwanTransactions;
 using Application.Interfaces.Reports;
 using Domain.Enums.CentralStudiesBranch;
 using Infrastructure.Persistence.Data;
@@ -63,6 +64,7 @@ namespace Infrastructure.Reports.CentralStudies
                 t.DispatchNumber,
                 t.DispatchDate,
                 t.ReplyNumber,
+                t.ReplyIsVerbal,
                 t.ReplyDate
             }).ToListAsync(ct);
             var ids = query.Select(t => t.Id);
@@ -80,7 +82,8 @@ namespace Infrastructure.Reports.CentralStudies
                 return new object?[]
                 {
                     t.TransactionNumber, t.ResponseNumber, t.ProjectCode, t.MainBeneficiary, StudyRules.Name(t.Stage), done.Count,
-                    done.FirstOrDefault()?.DispatchDate.Date ?? t.DispatchDate.Date, t.DispatchNumber, t.ReplyNumber, t.ReplyDate?.Date,
+                    done.FirstOrDefault()?.DispatchDate.Date ?? t.DispatchDate.Date, t.DispatchNumber,
+                    t.ReplyIsVerbal ? StudyDiwanTransactionSupport.VerbalReplyName : t.ReplyNumber, t.ReplyDate?.Date,
                     last == null ? null : (last.ReplyDate.Date - last.DispatchDate.Date).Days,
                     waits.Count == 0 ? null : Math.Round((decimal)waits.Average(), 1),
                     done.Count(r => r.CentralDecision == StudyDiwanDecision.Approved), done.Count(r => r.CentralDecision == StudyDiwanDecision.Rejected),
