@@ -1,6 +1,7 @@
 ﻿using Domain.Entities.AssignedTasks;
 using Domain.Entities.CentralStudiesBranch;
 using Domain.Entities.DeviceInventory;
+using Domain.Entities.EngineeringSupervision;
 using Domain.Entities.Identity;
 using Domain.Entities.Maintenance;
 using Domain.Entities.MapLayers;
@@ -202,6 +203,19 @@ namespace Infrastructure.Persistence.Data
         public DbSet<StudyNumberSequence> StudyNumberSequences { get; set; }
         public DbSet<StudyDiwanTransaction> StudyDiwanTransactions { get; set; }
         public DbSet<StudyDiwanRound> StudyDiwanRounds { get; set; }
+
+        // ==================== فرع الإشراف الهندسي (التكوين في EngineeringSupervisionModel) ====================
+        public DbSet<SupervisionSettings> SupervisionSettings { get; set; }
+        public DbSet<SupervisionExecutingBranch> SupervisionExecutingBranches { get; set; }
+        public DbSet<SupervisionContractor> SupervisionContractors { get; set; }
+        public DbSet<SupervisionProject> SupervisionProjects { get; set; }
+        public DbSet<SupervisionBoq> SupervisionBoqs { get; set; }
+        public DbSet<SupervisionBoqItem> SupervisionBoqItems { get; set; }
+        public DbSet<SupervisionContract> SupervisionContracts { get; set; }
+        public DbSet<SupervisionContractItem> SupervisionContractItems { get; set; }
+        public DbSet<SupervisionGuarantee> SupervisionGuarantees { get; set; }
+        public DbSet<SupervisionAttachment> SupervisionAttachments { get; set; }
+        public DbSet<SupervisionActivityLog> SupervisionActivityLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -1016,6 +1030,9 @@ namespace Infrastructure.Persistence.Data
 
             // ==================== فرع الدراسات المركزية ====================
             CentralStudiesModel.Configure(builder);
+
+            // ==================== فرع الإشراف الهندسي ====================
+            EngineeringSupervisionModel.Configure(builder);
         }
     }
 }

@@ -1,0 +1,79 @@
+using Application.DTOs.Request.EngineeringSupervision;
+
+namespace Application.DTOs.Response.EngineeringSupervision
+{
+    public class SupervisionContractDto
+    {
+        public int Id { get; set; }
+        public int ProjectId { get; set; }
+        public string ProjectCode { get; set; } = string.Empty;
+        public string ProjectName { get; set; } = string.Empty;
+        public int ProjectStatus { get; set; }
+        public int BranchId { get; set; }
+
+        public int ContractorId { get; set; }
+        public string ContractorName { get; set; } = string.Empty;
+        public string? ContractorCompany { get; set; }
+
+        public string? Number { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string? Scope { get; set; }
+        public int Status { get; set; }
+        public string StatusName { get; set; } = string.Empty;
+        /// <summary>سبب الفسخ أو الإلغاء</summary>
+        public string? ClosingReason { get; set; }
+
+        public int Currency { get; set; }
+        public string CurrencyName { get; set; } = string.Empty;
+        public decimal? UsdToSypRate { get; set; }
+        /// <summary>القيمة الأصلية</summary>
+        public decimal Value { get; set; }
+
+        public DateTime? ContractDate { get; set; }
+        public DateTime? CertifiedDate { get; set; }
+        public int DurationDays { get; set; }
+        /// <summary>من وثيقتي المباشرة والانتهاء (المرحلة 2)؛ plannedEndDate = المباشرة + المدة</summary>
+        public DateTime? CommencementDate { get; set; }
+        public DateTime? PlannedEndDate { get; set; }
+        public DateTime? ActualEndDate { get; set; }
+        public DateTime? WarrantyStart { get; set; }
+        public DateTime? WarrantyEnd { get; set; }
+
+        public SupervisionTermsDto Terms { get; set; } = new();
+        public string? PaymentTerms { get; set; }
+
+        public int ItemsCount { get; set; }
+        /// <summary>مجموع الكمية × السعر للبنود؛ null = عقد بقيمة إجمالية بلا بنود</summary>
+        public decimal? ItemsTotal { get; set; }
+        public int GuaranteesCount { get; set; }
+        /// <summary>مرفقات العقد نفسه (لا مرفقات كفالاته)</summary>
+        public int AttachmentsCount { get; set; }
+        /// <summary>التأمين النهائي المطلوب من قيمة العقد (0 مع الإعفاء)، والمحجوز منه بعملة العقد</summary>
+        public decimal FinalGuaranteeRequired { get; set; }
+        public decimal FinalGuaranteeHeld { get; set; }
+        /// <summary>سُجّل له إعفاء من التأمين النهائي (جهات القطاع العام)</summary>
+        public bool FinalGuaranteeExempt { get; set; }
+
+        /// <summary>تنبيهات لا تمنع: مقاول موقوف بعد التعاقد، وثائق منتهية، قيمة لا تطابق البنود، تأمين ناقص — في التفاصيل فقط</summary>
+        public List<string> Warnings { get; set; } = [];
+
+        public string CreatedByName { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public byte[] RowVersion { get; set; } = [];
+
+        /// <summary>في التفاصيل فقط</summary>
+        public List<SupervisionContractItemDto> Items { get; set; } = [];
+
+        public bool CanEdit { get; set; }
+        /// <summary>إضافة مرفقات العقد: بعد التوقيع والفسخ أيضاً ما دام المشروع مفتوحاً</summary>
+        public bool CanAttach { get; set; }
+        public bool CanDelete { get; set; }
+        public bool CanSign { get; set; }
+        public bool CanCertify { get; set; }
+        public bool CanReturnToPreparation { get; set; }
+        public bool CanCancel { get; set; }
+        public bool CanTerminate { get; set; }
+        public bool CanAddGuarantee { get; set; }
+    }
+}

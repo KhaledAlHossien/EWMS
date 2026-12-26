@@ -1,0 +1,77 @@
+using Domain.Entities.Identity;
+using Domain.Enums.EngineeringSupervision;
+
+namespace Domain.Entities.EngineeringSupervision
+{
+    /// <summary>
+    /// عقد مع مقاول — محور الإشراف: للمشروع عقد أو أكثر (كهرباء وحدها، مصاعد وحدها…)، ولكل عقد شروطه المالية وبنوده وكفالاته.
+    /// القيمة الأصلية لا تتغير بعد التوقيع؛ أوامر التغيير والأيام المبررة سجلات مستقلة (المرحلة 2).
+    /// </summary>
+    public class SupervisionContract : ISupervisionTerms
+    {
+        public int Id { get; set; }
+
+        public int ProjectId { get; set; }
+        public SupervisionProject Project { get; set; } = null!;
+
+        public int ContractorId { get; set; }
+        public SupervisionContractor Contractor { get; set; } = null!;
+
+        /// <summary>رقم العقد الرسمي — فريد، ويلزم عند التوقيع</summary>
+        public string? Number { get; set; }
+        /// <summary>موضوع العقد</summary>
+        public string Title { get; set; } = string.Empty;
+        /// <summary>نطاق العمل</summary>
+        public string? Scope { get; set; }
+        public SupervisionContractStatus Status { get; set; }
+
+        public SupervisionCurrency Currency { get; set; }
+        /// <summary>سعر الصرف المعتمد (ليرة لكل دولار)</summary>
+        public decimal? UsdToSypRate { get; set; }
+        /// <summary>القيمة الأصلية</summary>
+        public decimal Value { get; set; }
+
+        /// <summary>تاريخ التوقيع</summary>
+        public DateTime? ContractDate { get; set; }
+        /// <summary>تاريخ التصديق</summary>
+        public DateTime? CertifiedDate { get; set; }
+        /// <summary>المدة العقدية بالأيام</summary>
+        public int DurationDays { get; set; }
+        /// <summary>المباشرة: تكتبه وثيقة أمر المباشرة (المرحلة 2)</summary>
+        public DateTime? CommencementDate { get; set; }
+        /// <summary>الانتهاء الفعلي: يكتبه كتاب انتهاء الأعمال (المرحلة 2)</summary>
+        public DateTime? ActualEndDate { get; set; }
+        /// <summary>الضمان: يبدأ بمحضر الاستلام المؤقت (المرحلة 3)</summary>
+        public DateTime? WarrantyStart { get; set; }
+        public DateTime? WarrantyEnd { get; set; }
+
+        public decimal DailyPenaltyPercent { get; set; }
+        public int? PenaltyDoublesEveryDays { get; set; }
+        public decimal PenaltyCapPercent { get; set; }
+        public int? MaxDelayDays { get; set; }
+        public decimal FinalGuaranteePercent { get; set; }
+        public decimal RetentionPercent { get; set; }
+        public decimal ChangeLimitPercent { get; set; }
+        public int WarrantyMonths { get; set; }
+        public string? PaymentTerms { get; set; }
+
+        /// <summary>آخر تنبيه بانقضاء المدة (25، 50، 75، 100) — المرحلة 2</summary>
+        public int? TimeAlertPercent { get; set; }
+        /// <summary>تنبيه بلوغ 80% من الكميات — المرحلة 2</summary>
+        public DateTime? QuantityAlertAt { get; set; }
+        /// <summary>تنبيه قرب نهاية الضمان — المرحلة 3</summary>
+        public DateTime? WarrantyAlertAt { get; set; }
+
+        /// <summary>سبب الفسخ أو الإلغاء (إلزامي معهما — قيد CHECK)</summary>
+        public string? ClosingReason { get; set; }
+
+        public int CreatedByUserId { get; set; }
+        public User CreatedBy { get; set; } = null!;
+        public DateTime CreatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public byte[] RowVersion { get; set; } = [];
+
+        public List<SupervisionContractItem> Items { get; set; } = [];
+        public List<SupervisionGuarantee> Guarantees { get; set; } = [];
+    }
+}

@@ -1,5 +1,6 @@
 ﻿using Application.Common;
 using Application.Features.CentralStudies.Schedules;
+using Application.Features.EngineeringSupervision;
 using Application.Interfaces.CentralStudies;
 using Application.Interfaces.Identity;
 using Domain.Entities.CentralStudiesBranch;
@@ -20,10 +21,12 @@ namespace Application.Features.CentralStudies.Projects
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _projects;
         private readonly StudyScheduleSupport _schedule;
+        private readonly SupervisionStudyNotices _supervision;
 
         public StudyQualityApprovalSupport(IStudyApprovalService approvals, IStudyProjectService service, IUserSignatureService signatures,
-            StudyKit kit, StudyProjectSupport projects, StudyScheduleSupport schedule)
+            StudyKit kit, StudyProjectSupport projects, StudyScheduleSupport schedule, SupervisionStudyNotices supervision)
         {
+            _supervision = supervision;
             _approvals = approvals;
             _service = service;
             _signatures = signatures;
@@ -118,6 +121,7 @@ namespace Application.Features.CentralStudies.Projects
                 var done = $"وقّع رئيس الفرع اعتماد ضبط الجودة للمشروع {label}: اكتمل الإصدار V{project.Version}";
                 await _projects.NotifyPlanManagersAsync(project, "اكتمل إصدار مشروع دراسات", done);
                 await _kit.NotifyBranchHeadsAsync(project, "اكتمل إصدار مشروع دراسات", $"اكتمل الإصدار V{project.Version}");
+                await _supervision.DeliveredAsync(project);
                 return;
             }
             const string next = "الخطوة التالية رفع الجدول الزمني لتنفيذ المشروع من التخطيط وإدارة المشاريع، ثم تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع";

@@ -21,11 +21,12 @@ namespace Infrastructure.Persistence.Data
         public const string Tasks = "tasks";
         public const string Todo = "todo";
         public const string Studies = "studies";
+        public const string Supervision = "supervision";
         public const string Reports = "reports";
 
         /// <summary>كل المجالات (ما يقبله NotificationHub.Watch)</summary>
         public static readonly IReadOnlySet<string> All = new HashSet<string>
-            { Org, Vacations, Settings, Devices, Maintenance, Map, Tasks, Todo, Studies, Reports };
+            { Org, Vacations, Settings, Devices, Maintenance, Map, Tasks, Todo, Studies, Supervision, Reports };
 
         /// <summary>تتغيّر مع كل دخول وخروج ولها قناتها الخاصة (الإشعارات) — لا تُبث</summary>
         private static readonly HashSet<Type> Ignored = [typeof(UserToken), typeof(Notification)];
@@ -60,6 +61,7 @@ namespace Infrastructure.Persistence.Data
             ["AssignedTasks"] = Tasks,
             ["ToDoLists"] = Todo,
             ["CentralStudiesBranch"] = Studies,
+            ["EngineeringSupervision"] = Supervision,
             ["Reports"] = Reports,
         };
 

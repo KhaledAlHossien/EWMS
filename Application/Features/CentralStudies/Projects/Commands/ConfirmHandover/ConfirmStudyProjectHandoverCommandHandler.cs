@@ -1,6 +1,7 @@
 ﻿using Application.DTOs.Response.CentralStudies;
 using Application.Features.CentralStudies.Archives;
 using Application.Features.CentralStudies.Schedules;
+using Application.Features.EngineeringSupervision;
 using Application.Interfaces.CentralStudies;
 using Domain.Enums.CentralStudiesBranch;
 using MediatR;
@@ -11,6 +12,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ConfirmHandover
     /// تسليم المشروع بتأكيد واحد (قرار المستخدم 2026-12-10، بدل تواقيع إدارة المشاريع ورئيس الفرع والتنسيق — وقّعوا الجدول الزمني للتنفيذ
     /// الزمني قبلُ): من يملك ConfirmStudyProjectHandover (الديوان أو التنسيق والارتباط) في فرع المشروع، مركزياً كان أو جغرافياً، بعد
     /// الطباعة والأرشفة. يكتمل المشروع (تاريخ الانتهاء الفعلي) ويُحفظ من أكّده ومتى، ويُشعَر من يدير مراحله ومدير المشروع. لا رفض هنا.
+    /// ومنه يبدأ عمل فرع الإشراف: تظهر الدراسة في «جاهز للتنفيذ» ويُشعَر من يفتح مشاريعه (2026-12-26).
     /// </summary>
     public class ConfirmStudyProjectHandoverCommandHandler : IRequestHandler<ConfirmStudyProjectHandoverCommand, StudyProjectDto>
     {
@@ -18,10 +20,12 @@ namespace Application.Features.CentralStudies.Projects.Commands.ConfirmHandover
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _projects;
         private readonly StudyScheduleSupport _schedule;
+        private readonly SupervisionStudyNotices _supervision;
 
         public ConfirmStudyProjectHandoverCommandHandler(IStudyProjectService service, StudyKit kit, StudyProjectSupport projects,
-            StudyScheduleSupport schedule)
+            StudyScheduleSupport schedule, SupervisionStudyNotices supervision)
         {
+            _supervision = supervision;
             _service = service;
             _kit = kit;
             _projects = projects;
@@ -52,6 +56,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ConfirmHandover
                 $"أُكّد تسليم المشروع {project.Code} — {project.Name}: اكتمل المشروع");
             await _kit.NotifyBranchHeadsAsync(project, "سُلِّم مشروع دراسات", $"أكّد {viewer.User.FullName} التسليم — اكتمل المشروع");
             await _kit.NotifyProjectFollowersAsync(project, "سُلِّم مشروع دراسات", $"أكّد {viewer.User.FullName} التسليم — اكتمل المشروع");
+            await _supervision.DeliveredAsync(project);
             return await _projects.DetailAsync(project.Id, viewer);
         }
     }

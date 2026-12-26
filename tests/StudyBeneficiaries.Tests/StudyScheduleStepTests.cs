@@ -539,7 +539,8 @@ public sealed partial class StudyScheduleStepTests : IDisposable
     private async Task<StudyProjectDto> ConfirmHandover(int user)
     {
         var kit = Kit(user);
-        return await new ConfirmStudyProjectHandoverCommandHandler(new StudyProjectService(_db), kit, ProjectSupport(kit), Schedule(kit))
+        return await new ConfirmStudyProjectHandoverCommandHandler(new StudyProjectService(_db), kit, ProjectSupport(kit), Schedule(kit),
+                TestDecider.Supervision(_db))
             .Handle(new ConfirmStudyProjectHandoverCommand(Project), default);
     }
 
