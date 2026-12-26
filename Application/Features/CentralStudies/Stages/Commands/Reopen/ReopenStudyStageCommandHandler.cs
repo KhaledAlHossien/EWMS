@@ -31,6 +31,15 @@ namespace Application.Features.CentralStudies.Stages.Commands.Reopen
             if (stages.Any(s => s.IsQualityControl == stage.IsQualityControl && s.SortOrder > stage.SortOrder && s.Status == StudyStageStatus.Closed))
                 throw new InvalidOperationException("أُغلقت مراحل بعدها — يُعاد فتح آخر مرحلة مغلقة فقط");
 
+            // مرحلة إصدار سابق تنتقل بإعادة فتحها إلى الإصدار الحالي، فيدخل وزنها في سقفه (2026-12-26)
+            if (stage.ProjectVersion != stage.Project.Version)
+            {
+                var used = stages.Where(s => s.Id != stage.Id && StudyRules.InCurrentVersion(s, stage.Project.Version)).Sum(s => s.Weight);
+                if (used + stage.Weight > StudyRules.MaxWeightTotal)
+                    throw new InvalidOperationException(
+                        $"وزن المرحلة «{stage.Name}» {stage.Weight:0.##}% والمتاح في الإصدار V{stage.Project.Version} {Math.Max(0, StudyRules.MaxWeightTotal - used):0.##}% — خفّض وزنها أو أوزان مراحل الإصدار ثم أعد فتحها");
+                stage.ProjectVersion = stage.Project.Version;
+            }
             stage.Status = StudyStageStatus.InProgress;
             stage.ClosedByUserId = null;
             stage.ClosedAt = null;

@@ -15,6 +15,11 @@
         public bool IsQualityControl { get; set; }
         /// <summary>مرحلة «تقرير ضبط الجودة» الإلزامية: تُنشأ عند الإحالة إلى الجودة، لا تُحذف ولا يتغير اسمها</summary>
         public bool IsQualityReport { get; set; }
+        /// <summary>
+        /// إصدار المشروع الذي تُحسب فيه المرحلة: تدخل في نسبة الإنجاز وسقف الأوزان حين يساوي version المشروع
+        /// (مرحلة إصدار سابق أُعيد فتحها تنتقل إلى الإصدار الحالي)
+        /// </summary>
+        public int ProjectVersion { get; set; }
         public int SortOrder { get; set; }
         public decimal Weight { get; set; }
         public DateTime? PlannedStartDate { get; set; }

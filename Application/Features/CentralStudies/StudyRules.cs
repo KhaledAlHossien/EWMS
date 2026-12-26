@@ -460,7 +460,7 @@ namespace Application.Features.CentralStudies
             return Math.Round(Math.Clamp(value, 0, 100), 1);
         }
 
-        /// <summary>مجموع أوزان مراحل العمل في المشروع، أو مهام المرحلة، لا يتجاوز 100% (طلب الواجهة 2026-12-20)</summary>
+        /// <summary>مجموع أوزان مراحل العمل في إصدار المشروع، أو مهام المرحلة، لا يتجاوز 100% (طلب الواجهة 2026-12-20)</summary>
         public const decimal MaxWeightTotal = 100;
 
         /// <summary>
@@ -484,10 +484,26 @@ namespace Application.Features.CentralStudies
 
         /// <summary>
         /// نسبة المشروع من مراحل العمل وحدها (قرار المستخدم 2026-12-01): مراحل المستندات سجلّ لما سبق المشروع، مغلقة منذ إنشائه،
-        /// فلو دخلت لظهر المشروع الجديد مكتملاً. بلا مراحل عمل = 0.
+        /// فلو دخلت لظهر المشروع الجديد مكتملاً. ومن مراحل الإصدار الحالي وحدها (2026-12-26): مراحل V1 المغلقة لا تجعل V2 يبدأ
+        /// من 100%. بلا مراحل عمل = 0.
         /// </summary>
-        public static decimal ProjectProgress(IEnumerable<ProjectStage> stages) =>
-            Weighted(stages.Where(s => s.LinkedDocument == StudyLinkedDocument.None).Select(s => (StageProgress(s), s.Weight)));
+        public static decimal ProjectProgress(IEnumerable<ProjectStage> stages, int projectVersion) =>
+            Weighted(stages.Where(s => InCurrentVersion(s, projectVersion)).Select(s => (StageProgress(s), s.Weight)));
+
+        /// <summary>مرحلة (عمل أو جودة، لا مستند) من الإصدار المعطى للمشروع: أُضيفت فيه أو أُعيد فتحها فيه</summary>
+        public static bool InCurrentVersion(ProjectStage stage, int projectVersion) =>
+            stage.LinkedDocument == StudyLinkedDocument.None && stage.ProjectVersion == projectVersion;
+
+        /// <summary>سبب منع الإحالة إلى ضبط الجودة من مراحل المشروع: لا مرحلة عمل في الإصدار الحالي، أو مرحلة عمل غير مغلقة؛ أو null</summary>
+        public static string? ReferProblem(IReadOnlyCollection<ProjectStage> stages, int projectVersion)
+        {
+            var work = stages.Where(s => !s.IsQualityControl).ToList();
+            if (!work.Any(s => InCurrentVersion(s, projectVersion)))
+                return projectVersion > 1
+                    ? $"لا مراحل عمل في الإصدار V{projectVersion} — أضف مرحلة أو أعد فتح مرحلة سابقة وأغلقها قبل الإحالة إلى ضبط الجودة"
+                    : "لا مراحل عمل في المشروع — أضفها وأغلقها قبل الإحالة إلى ضبط الجودة";
+            return work.Any(s => s.Status != StudyStageStatus.Closed) ? "أغلق كل مراحل العمل قبل الإحالة إلى ضبط الجودة" : null;
+        }
 
         /// <summary>يُرسَل المشروع للتسليم حين تُغلق كل مراحله وفيها مرحلة عمل واحدة على الأقل</summary>
         public static bool ReadyForCompletion(IReadOnlyCollection<(StudyLinkedDocument Document, StudyStageStatus Status)> stages) =>
@@ -679,7 +695,7 @@ namespace Application.Features.CentralStudies
         /// <summary>
         /// إعادة فتح المشروع المسلَّم كإصدار جديد: جارٍ في خطوة عمل الأقسام بنهاية مخططة جديدة، ويُمسح اعتماد الجودة السابق لجولة
         /// جديدة (يبقى في السجل وتواقيعه). بيانات الجدول الزمني والطباعة والأرشفة والتسليم تبقى من الإصدار الأول: لا تُعاد.
-        /// المراحل تبقى مغلقة؛ يضيف من يدير الخطة مراحل جديدة أو يعيد فتح آخر مرحلة.
+        /// المراحل تبقى مغلقة ومحسوبة على إصدارها (ProjectStage.ProjectVersion)؛ يضيف من يدير الخطة مراحل جديدة أو يعيد فتح آخر مرحلة.
         /// </summary>
         public static void Reopen(StudyProject p, int version, DateTime plannedEnd, DateTime now)
         {

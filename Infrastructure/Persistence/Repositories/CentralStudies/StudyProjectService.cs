@@ -172,6 +172,7 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
                     LinkedDocument = (int)s.LinkedDocument,
                     IsQualityControl = s.IsQualityControl,
                     IsQualityReport = s.IsQualityReport,
+                    ProjectVersion = s.ProjectVersion,
                     SortOrder = s.SortOrder,
                     Weight = s.Weight,
                     PlannedStartDate = s.PlannedStartDate,
@@ -211,9 +212,9 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
                 project.StatusName = StudyRules.Name((StudyProjectStatus)project.Status);
                 project.QualityPhaseName = StudyRules.Name((StudyQualityPhase)project.QualityPhase, project.ScheduleApprovedAt != null, project.QualityApprovedAt != null);
                 project.TrackName = StudyRules.Name((StudyTrack)project.Track);
-                // مراحل العمل وحدها (StudyRules.ProjectProgress)
+                // مراحل العمل في الإصدار الحالي وحدها (StudyRules.ProjectProgress)
                 project.Progress = StudyRules.Weighted(project.Stages
-                    .Where(s => s.LinkedDocument == (int)StudyLinkedDocument.None).Select(s => (s.Progress, s.Weight)));
+                    .Where(s => s.LinkedDocument == (int)StudyLinkedDocument.None && s.ProjectVersion == project.Version).Select(s => (s.Progress, s.Weight)));
             }
             return (projects.OrderBy(p => ids.IndexOf(p.Id)).ToList(), total);
         }
@@ -362,12 +363,12 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
             if (projects.Count == 0) return [];
             var ids = projects.Select(p => p.Id).ToList();
             var stages = await _context.ProjectStages.AsNoTracking()
-                .Where(s => ids.Contains(s.ProjectId) && s.LinkedDocument == StudyLinkedDocument.None)
+                .Where(s => ids.Contains(s.ProjectId) && s.LinkedDocument == StudyLinkedDocument.None && s.ProjectVersion == s.Project.Version)
                 .Select(s => new { s.Id, s.ProjectId, s.Status, s.Weight }).ToListAsync();
             var stageIds = stages.Select(s => s.Id).ToList();
             var tasks = (await _context.StageTasks.AsNoTracking().Where(t => stageIds.Contains(t.StageId))
                 .Select(t => new { t.StageId, t.Progress, t.Weight }).ToListAsync()).ToLookup(t => t.StageId);
-            // نسبة المشروع كـ StudyRules.ProjectProgress: مراحل العمل، المغلقة 100، وغيرها من مهامها الموزونة
+            // نسبة المشروع كـ StudyRules.ProjectProgress: مراحل العمل في الإصدار الحالي، المغلقة 100، وغيرها من مهامها الموزونة
             var progress = stages.GroupBy(s => s.ProjectId).ToDictionary(g => g.Key, g => StudyRules.Weighted(g.Select(s =>
                 (s.Status == StudyStageStatus.Closed ? 100m : StudyRules.Weighted(tasks[s.Id].Select(t => (t.Progress, t.Weight))), s.Weight))));
             return projects.Select(p => new StudyProjectReminderRow(p.Id, p.BranchId, p.Code, p.Name, p.ManagerUserId, p.PlannedEndDate,

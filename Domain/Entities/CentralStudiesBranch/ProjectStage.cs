@@ -33,6 +33,12 @@ namespace Domain.Entities.CentralStudiesBranch
 
         public bool IsDocumentStage => LinkedDocument != StudyLinkedDocument.None;
 
+        /// <summary>
+        /// إصدار المشروع الذي تُحسب فيه المرحلة (2026-12-26): إصداره عند إضافتها، وإعادة فتحها في إصدار لاحق تنقلها إليه.
+        /// سقف الأوزان ونسبة الإنجاز والإحالة إلى الجودة من مراحل الإصدار الحالي وحدها (StudyRules.InCurrentVersion)
+        /// </summary>
+        public int ProjectVersion { get; set; } = 1;
+
         public int? ResponsibleDepartmentId { get; set; }
         public Department? ResponsibleDepartment { get; set; }
 

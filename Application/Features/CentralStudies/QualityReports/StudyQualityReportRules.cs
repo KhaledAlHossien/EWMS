@@ -46,6 +46,7 @@ namespace Application.Features.CentralStudies.QualityReports
                     LinkedDocument = StudyLinkedDocument.None,
                     IsQualityControl = true,
                     IsQualityReport = true,
+                    ProjectVersion = project.Version,
                     SortOrder = lastOrder + 1,
                     Weight = 0,
                     ResponsibleDepartmentId = department,
@@ -57,6 +58,12 @@ namespace Application.Features.CentralStudies.QualityReports
             {
                 if (stage.ResponsibleDepartmentId is not int current || !qualityDepartments.Contains(current))
                     stage.ResponsibleDepartmentId = department;
+                // أول جولة جودة في إصدار جديد: المرحلة منه، بوزن صفر كما أُنشئت (وزن سابق لا يتجاوز به سقف الإصدار)
+                if (stage.ProjectVersion != project.Version)
+                {
+                    stage.ProjectVersion = project.Version;
+                    stage.Weight = 0;
+                }
                 stage.Status = StudyStageStatus.NotStarted;
                 stage.ClosedByUserId = null;
                 stage.ClosedBy = null;

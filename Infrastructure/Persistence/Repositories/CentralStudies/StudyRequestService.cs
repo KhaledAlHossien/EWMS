@@ -162,6 +162,7 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
                     ProjectId = r.Project == null ? null : r.Project.Id,
                     ProjectCode = r.Project == null ? null : r.Project.Code,
                     ProjectStatus = r.Project == null ? null : (int)r.Project.Status,
+                    ProjectVersion = r.Project == null ? null : r.Project.Version,
                     // خطوة ضبط الجودة الإلزامية: لعقدتها بعد المشروع في خط الخطوات
                     ProjectQualityPhase = r.Project == null ? null : (int)r.Project.QualityPhase,
                     // أعاده ضبط الجودة = آخر إعادة بعد آخر إحالة. السبب القديم لا يُمسح (سجلّ في صفحة المشروع)، فلا يكفي
