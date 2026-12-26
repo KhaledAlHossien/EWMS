@@ -223,12 +223,12 @@ public sealed partial class StudyProjectPlanTests : IDisposable
     public void Document_stages_count_neither_in_progress_nor_in_completion()
     {
         var documents = StudyRules.DocumentStages.Select(d => new ProjectStage { LinkedDocument = d, Status = StudyStageStatus.Closed, Weight = 25 }).ToList();
-        Assert.Equal(0, StudyRules.ProjectProgress(documents));
+        Assert.Equal(0, StudyRules.ProjectProgress(documents, 1));
         Assert.False(StudyRules.ReadyForCompletion(documents.Select(s => (s.LinkedDocument, s.Status)).ToList()));
 
         var work = new ProjectStage { Status = StudyStageStatus.Closed, Weight = 40 };
         var open = new ProjectStage { Status = StudyStageStatus.NotStarted, Weight = 60 };
-        Assert.Equal(40, StudyRules.ProjectProgress([.. documents, work, open]));
+        Assert.Equal(40, StudyRules.ProjectProgress([.. documents, work, open], 1));
         Assert.False(StudyRules.ReadyForCompletion([.. documents.Concat([work, open]).Select(s => (s.LinkedDocument, s.Status))]));
         Assert.True(StudyRules.ReadyForCompletion([.. documents.Concat([work]).Select(s => (s.LinkedDocument, s.Status))]));
         Assert.Equal([StudyLinkedDocument.Request, StudyLinkedDocument.Assignment, StudyLinkedDocument.Response,

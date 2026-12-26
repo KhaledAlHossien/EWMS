@@ -106,7 +106,7 @@ namespace Domain.Entities.CentralStudiesBranch
         /// الإصدار (2026-12-20): 1 عند الإنشاء، ويزيد بإعادة فتح المشروع المسلَّم (StudyProjectRevision). في الإصدار 2 وما بعده يكتمل
         /// المشروع بتوقيع رئيس الفرع على اعتماد ضبط الجودة
         /// </summary>
-        public int Version { get; set; }
+        public int Version { get; set; } = 1;
 
         /// <summary>إشعارا اقتراب النهاية المخططة (قبل 14 يوماً ثم 3 أيام)، مرة لكل تاريخ نهاية (يُمسحان إن تغيّر)</summary>
         public DateTime? EndIn14NotifiedAt { get; set; }

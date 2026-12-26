@@ -100,7 +100,9 @@ namespace Application.Features.CentralStudies.Projects
             dto.CanChangeEndDate = StudyEndDateRules.CanChangeProject(viewer, dto.BranchId, status, access);
 
             // خطوة ضبط الجودة الإلزامية: إحالة من يدير مراحل العمل، واعتماد قسم الجودة أو إعادته
-            var workStages = dto.Stages.Where(s => !s.IsQualityControl && s.LinkedDocument == (int)StudyLinkedDocument.None).ToList();
+            // القاعدة نفسها في StudyRules.ReferProblem: مرحلة عمل واحدة على الأقل في الإصدار الحالي، وكل مراحل العمل مغلقة
+            var workStages = dto.Stages.Where(s => !s.IsQualityControl && s.LinkedDocument == (int)StudyLinkedDocument.None
+                                                   && s.ProjectVersion == dto.Version).ToList();
             var qualityStages = dto.Stages.Where(s => s.IsQualityControl).ToList();
             dto.CanReferToQuality = running && phase == StudyQualityPhase.Execution && access.Work && viewer.Has(StudyPermissions.EditProject)
                 && workStages.Count > 0 && dto.Stages.Where(s => !s.IsQualityControl).All(s => s.Status == (int)StudyStageStatus.Closed);
