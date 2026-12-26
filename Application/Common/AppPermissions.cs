@@ -297,6 +297,52 @@
             new("ViewStudyDashboard", "عرض لوحة مؤشرات الدراسات: مراحل الدراسات وتوزعها على أفرع الدراسة والكلفة التقديرية (دراسات فرعه)"),
 
             new("PrintStudyDocuments", "طباعة مستندات الدراسات (الطلب والتكليف والرد ومعاملة الديوان وأمر البدء واعتماد المخططات) بشرط صلاحية عرض المستند نفسه (دراسات فرعه)"),
+
+            // ════════ فرع الإشراف الهندسي (2026-12-26؛ حدّ كل صلاحية = مشاريع فرعه، والمؤسسة كلها لنظرة المؤسسة، إلا ما ذُكر) ════════
+            new("ViewSupervisionSettings", "عرض إعدادات الإشراف: النسب والمدد الافتراضية (فرعه)"),
+            new("EditSupervisionSettings", "تعديل إعدادات الإشراف: الغرامة والتأمين والمحتجز وحد أوامر التغيير ومهل التنبيه — تُنسخ إلى العقود الجديدة ولا تغيّر القائمة (فرعه)"),
+            new("ViewSupervisionExecutingBranches", "عرض قائمة الأفرع التنفيذية (قائمة فرعه)"),
+            new("CreateSupervisionExecutingBranch", "إضافة فرع تنفيذي إلى القائمة (قائمة فرعه)"),
+            new("EditSupervisionExecutingBranch",   "تعديل اسم فرع تنفيذي أو تعطيله (قائمة فرعه)"),
+            new("DeleteSupervisionExecutingBranch", "حذف فرع تنفيذي غير مستعمل في أي مشروع إشراف (قائمة فرعه)"),
+
+            // المقاولون: سجل مشترك بين الأفرع كسجل المواقع، فالحرمان من التعاقد يسري على الجميع — الحد: السجل كله
+            new("ViewSupervisionContractors",  "عرض سجل المقاولين والاستشاريين والمزوّدين ومرفقاتهم (السجل المشترك كله)"),
+            new("CreateSupervisionContractor", "إضافة مقاول أو استشاري أو مزوّد إلى السجل المشترك"),
+            new("EditSupervisionContractor",   "تعديل بيانات مقاول ومرفقاته (السجل المشترك كله)"),
+            new("DeleteSupervisionContractor", "حذف مقاول لا عقد له (السجل المشترك كله)"),
+            new("ChangeSupervisionContractorStatus", "إيقاف مقاول أو حرمانه من التعاقد أو إعادة تفعيله، بسبب وقرار (السجل المشترك كله)"),
+
+            // الدراسات المسلَّمة: الصلاحيتان الوحيدتان اللتان تعبران إلى فرع الدراسات، قراءة فقط وبلا كلف ولا مراسلات
+            new("ViewStudiesReadyForExecution", "عرض الدراسات المسلَّمة الجاهزة للتنفيذ: كود كل دراسة مكتملة لم يُفتح لها مشروع إشراف واسمها وجهتها وموقعها (كل أفرع الدراسات)"),
+            new("ViewSupervisionStudyFiles",    "عرض ملف الدراسة من مشروع الإشراف: المخططات المطبوعة وملفاتها والجدول الزمني لتنفيذ المشروع وتقرير ضبط الجودة، بلا كلف ولا مراسلات (مشاريع إشراف فرعه)"),
+
+            new("ViewSupervisionProjects",  "عرض مشاريع الإشراف (مشاريع فرعه)"),
+            new("CreateSupervisionProject", "فتح مشروع إشراف بعد وصول أمر التنفيذ، من دراسة مسلَّمة أو لمشروع قائم بلا دراسة، واستلام إشعار تسليم الدراسات (لفرعه)"),
+            new("EditSupervisionProject",   "تعديل بيانات مشروع إشراف ومتابعه ومرفقاته (مشاريع فرعه)"),
+            new("DeleteSupervisionProject", "حذف مشروع إشراف بلا عقود ولا جدول كميات ولا مرفقات (مشاريع فرعه)"),
+            new("ChangeSupervisionProjectStatus", "تعليق مشروع إشراف أو إكماله أو إلغاؤه أو إعادته إلى جارٍ، بسبب يُسجَّل (مشاريع فرعه)"),
+
+            new("ViewSupervisionBoqs",   "عرض جداول الكميات ونسخها دون الأسعار التقديرية (مشاريع فرعه)"),
+            new("ViewSupervisionEstimatedPrices", "رؤية الأسعار التقديرية في جدول الكميات (مشاريع فرعه)"),
+            new("ImportSupervisionBoq",  "إضافة نسخة من جدول الكميات باستيراد Excel أو بالإدخال (مشاريع فرعه)"),
+            new("DeleteSupervisionBoq",  "حذف نسخة من جدول الكميات لا بنود عقد مربوطة بها (مشاريع فرعه)"),
+            new("ExportSupervisionBoq",  "تنزيل جدول الكميات Excel — يُسجَّل في سجل التقارير، والأسعار التقديرية لمن يملك صلاحية رؤيتها (مشاريع فرعه)"),
+
+            new("ViewSupervisionContracts",  "عرض عقود الإشراف وبنودها وأسعارها (مشاريع فرعه)"),
+            new("CreateSupervisionContract", "إضافة عقد مع مقاول إلى مشروع إشراف (مشاريع فرعه)"),
+            new("EditSupervisionContract",   "تعديل عقد قيد الإعداد وبنوده، ومرفقات العقود (مشاريع فرعه)"),
+            new("DeleteSupervisionContract", "حذف عقد قيد الإعداد بلا كفالات ولا مرفقات (مشاريع فرعه)"),
+            new("SignSupervisionContract",   "تسجيل توقيع العقد ثم تصديقه، وإعادته إلى الإعداد بسبب قبل المباشرة (مشاريع فرعه)"),
+            new("CloseSupervisionContract",  "إلغاء عقد لم يُباشَر أو فسخ عقد موقّع، بسبب (مشاريع فرعه)"),
+
+            new("ViewSupervisionGuarantees",  "عرض تأمينات العقود وكفالاتها (مشاريع فرعه)"),
+            new("CreateSupervisionGuarantee", "إضافة تأمين أو كفالة إلى عقد (مشاريع فرعه)"),
+            new("EditSupervisionGuarantee",   "تعديل كفالة محجوزة أو تمديدها، ومرفقات الكفالات، واستلام تنبيه انتهائها حين لا متابع للمشروع (مشاريع فرعه)"),
+            new("DeleteSupervisionGuarantee", "حذف كفالة محجوزة أُدخلت خطأً (مشاريع فرعه)"),
+            new("DecideSupervisionGuarantee", "الإفراج عن كفالة أو مصادرتها أو التراجع عن القرار، بتاريخه وسببه (مشاريع فرعه)"),
+
+            new("ViewSupervisionActivityLog", "عرض سجل نشاط الإشراف: من فعل ماذا ومتى (مشاريع فرعه، وسجل المقاولين لمن يراه)"),
         ];
 
         /// <summary>
@@ -348,8 +394,9 @@
             // ملف تقرير ضبط الجودة: من يرى المشروع أو مهمته، ومن يرى صفحة الطباعة والأرشفة (الحدّ في المعالج)
             ["AnyStudyQualityReportView"] = ["ViewStudyProjects", "UpdateStudyTaskProgress", "ViewStudyDrawings", "ArchiveStudyProjectDrawings"],
             ["AnyStudyAssignmentWrite"] = ["CreateStudyAssignment", "EditStudyAssignment"],
+            // الجهات المستفيدة: لمن يديرها، ولمن يختارها في طلب دراسة أو مشروع إشراف (الجهة المالكة من القائمة نفسها)
             ["AnyStudyBeneficiaryPick"] = ["ViewStudyLookups", "CreateStudyLookup", "EditStudyLookup", "DeleteStudyLookup",
-                "CreateStudyRequest", "EditStudyRequest"],
+                "CreateStudyRequest", "EditStudyRequest", "CreateSupervisionProject", "EditSupervisionProject"],
             // أفرع الدراسات (المركزية والجغرافية): لمن يديرها، ولمن يختار فرع الدراسة في الطلب أو يصفّي به الطلبات والمشاريع
             ["AnyStudyBranchPick"] = ["ViewStudyLookups", "CreateStudyLookup", "EditStudyLookup", "DeleteStudyLookup",
                 "CreateStudyRequest", "EditStudyRequest", "ViewStudyRequests", "ViewStudyProjects"],
@@ -364,10 +411,24 @@
             ["AnyStudyAttachmentWrite"] = ["EditStudyRequest", "EditStudyAssignment", "EditStudyResponse", "EditStudyDiwanTransaction", "EditStudyStartOrder",
                 "EditStudyProject", "EditStudyDrawing", "EditArchitecturalVersion"],
             // سجل المواقع المشترك (قراءة بيانات الموقع الأساسية): مديرو المواقع، موثّقو الأجهزة، مسجّلو طبقات الفرع،
-            // ومن يرى مشاريع الدراسات (صفحة الموقع تعرض له بطاقة المشاريع وحدها) أو يكتب طلب دراسة (يختار الموقع). تفاصيل كل بطاقة تبقى بصلاحياتها.
+            // ومن يرى مشاريع الدراسات أو الإشراف (صفحة الموقع تعرض له بطاقتها وحدها) أو يكتب طلب دراسة أو مشروع إشراف (يختار الموقع). تفاصيل كل بطاقة تبقى بصلاحياتها.
             ["AnySiteView"] = ["ViewSites", "CreateSite", "EditSite", "DeleteSite", "ViewDevices", "ViewBranchDevices", "CreateDevice", "EditDevice", "DeleteDevice",
                 "ViewDepartmentMapEntries", "ViewBranchMapEntries", "CreateMapEntry", "EditMapEntry", "DeleteMapEntry",
-                "ViewStudyProjects", "CreateStudyRequest", "EditStudyRequest"],
+                "ViewStudyProjects", "CreateStudyRequest", "EditStudyRequest",
+                "ViewSupervisionProjects", "CreateSupervisionProject", "EditSupervisionProject"],
+            // فرع الإشراف: القراءة المشتركة (المرفقات والقيم) لمن يرى أي سجل، ورفع مرفق أو حذفه بصلاحية تعديل صاحبه (يفحصها الـ handler)
+            ["AnySupervisionView"] = ["ViewSupervisionProjects", "ViewSupervisionContracts", "ViewSupervisionContractors", "ViewSupervisionGuarantees"],
+            ["AnySupervisionAttachmentWrite"] = ["EditSupervisionProject", "EditSupervisionContract", "EditSupervisionContractor", "EditSupervisionGuarantee"],
+            ["AnySupervisionReadyStudies"] = ["ViewStudiesReadyForExecution", "CreateSupervisionProject"],
+            // قوائم نماذج الإشراف: موظفو الفرع (المتابع)، والأفرع التنفيذية، والمقاولون، والإعدادات الافتراضية لنموذج العقد
+            ["AnySupervisionEmployeePick"] = ["CreateSupervisionProject", "EditSupervisionProject"],
+            ["AnySupervisionExecutingBranchPick"] = ["ViewSupervisionExecutingBranches", "CreateSupervisionExecutingBranch", "EditSupervisionExecutingBranch",
+                "DeleteSupervisionExecutingBranch", "ViewSupervisionProjects", "CreateSupervisionProject", "EditSupervisionProject"],
+            ["AnySupervisionContractorPick"] = ["ViewSupervisionContractors", "CreateSupervisionContractor", "EditSupervisionContractor",
+                "DeleteSupervisionContractor", "ChangeSupervisionContractorStatus", "CreateSupervisionContract", "EditSupervisionContract"],
+            ["AnySupervisionSettingsRead"] = ["ViewSupervisionSettings", "EditSupervisionSettings", "CreateSupervisionContract", "EditSupervisionContract"],
+            // قالب Excel واحد لجدول الكميات ولبنود العقد
+            ["AnySupervisionItemsImport"] = ["ImportSupervisionBoq", "CreateSupervisionContract", "EditSupervisionContract"],
         };
 
         // أسماء الصلاحيات التي تفحصها الـ handlers نفسها (لتحديد السجلات) — ثوابت بدل نصوص متكررة

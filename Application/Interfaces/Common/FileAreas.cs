@@ -7,7 +7,9 @@ namespace Application.Interfaces.Common
         public const string Tasks = "tasks";
         public const string MapFiles = "map-files";
         public const string Studies = "studies";
+        /// <summary>مرفقات الإشراف الهندسي: supervision/projects/{id} (المشروع وعقوده وكفالاته) وsupervision/contractors/{id}</summary>
+        public const string Supervision = "supervision";
 
-        public static readonly string[] All = [Vacations, Tasks, MapFiles, Studies];
+        public static readonly string[] All = [Vacations, Tasks, MapFiles, Studies, Supervision];
     }
 }

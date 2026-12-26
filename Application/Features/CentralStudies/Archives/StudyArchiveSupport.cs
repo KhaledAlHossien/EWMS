@@ -63,20 +63,31 @@ namespace Application.Features.CentralStudies.Archives
                 // تقرير ضبط الجودة المعتمد (جولة الاعتماد = الجولة الحالية) يُطبع ويُؤرشف مع المخططات (2026-12-10)
                 QualityApprovedAt = project.QualityApprovedAt,
                 QualityApprovedByName = project.QualityApprovedBy?.FullName,
-                QualityReport = await _reports.CurrentDtoAsync(project)
+                QualityReport = await _reports.CurrentDtoAsync(project),
+                Drawings = await DrawingsAsync(project.Id, withRejected: true)
             };
+            return dto;
+        }
 
-            var drawings = await _drawings.GetByProjectAsync(project.Id, null);
-            var versions = (await _drawings.GetVersionsOfProjectAsync(project.Id)).ToLookup(v => v.DrawingId);
+        /// <summary>
+        /// مخططات المشروع بملفاتها، وللمعماري ملفات نسخته التي تُطبع (StudyArchiveRules.PrintedVersion). لصفحة الطباعة والأرشفة،
+        /// ولملف الدراسة في فرع الإشراف الهندسي (withRejected = false: بلا المرفوض من المخططات والنسخ، كما في تنزيلها المضغوط).
+        /// </summary>
+        public async Task<List<StudyArchiveDrawingDto>> DrawingsAsync(int projectId, bool withRejected)
+        {
+            bool Shown(DrawingStatus status) => withRejected || status != DrawingStatus.Rejected;
+            var drawings = (await _drawings.GetByProjectAsync(projectId, null)).Where(d => Shown(d.Status)).ToList();
+            var versions = (await _drawings.GetVersionsOfProjectAsync(projectId)).Where(v => Shown(v.Status)).ToLookup(v => v.DrawingId);
             var printed = drawings.Where(d => d.Kind == DrawingKind.Architectural)
                 .Select(d => StudyArchiveRules.PrintedVersion(versions[d.Id])).OfType<ArchitecturalVersion>()
                 .ToDictionary(v => v.DrawingId);
             var files = await _attachments.GetForDrawingsAsync(drawings.Select(d => d.Id).ToList(), printed.Values.Select(v => v.Id).ToList());
 
+            var rows = new List<StudyArchiveDrawingDto>();
             foreach (var d in drawings)
             {
                 printed.TryGetValue(d.Id, out var version);
-                dto.Drawings.Add(new StudyArchiveDrawingDto
+                rows.Add(new StudyArchiveDrawingDto
                 {
                     Id = d.Id,
                     Kind = (int)d.Kind,
@@ -96,7 +107,7 @@ namespace Application.Features.CentralStudies.Archives
                                              || (version != null && f.OwnerType == (int)StudyEntityType.Version && f.OwnerId == version.Id)).ToList()
                 });
             }
-            return dto;
+            return rows;
         }
     }
 }

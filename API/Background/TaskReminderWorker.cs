@@ -100,6 +100,21 @@ namespace API.Background
 
                 try
                 {
+                    // فرع الإشراف: قرب انتهاء الكفالات وانقطاع التحديث، ثم «دراسة جاهزة للتنفيذ» لمن مُنح صلاحية فتح المشاريع بعد التسليم
+                    using var supervision = _scopes.CreateScope();
+                    var supervisionSent = await supervision.ServiceProvider.GetRequiredService<Application.Features.EngineeringSupervision.SupervisionAlerts>()
+                        .RunAsync(DateTime.Now);
+                    supervisionSent += await supervision.ServiceProvider.GetRequiredService<Application.Features.EngineeringSupervision.SupervisionStudyNotices>()
+                        .CatchUpAsync(DateTime.Now);
+                    if (supervisionSent > 0) _logger.LogInformation("أُرسل {Count} إشعاراً لفرع الإشراف", supervisionSent);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "تعذّر إرسال تنبيهات الإشراف — تُعاد المحاولة في الدورة التالية");
+                }
+
+                try
+                {
                     // ملفات حقول الطبقات المرفوعة ولم يُحفظ سجلها خلال 24 ساعة
                     using var files = _scopes.CreateScope();
                     var removed = await MapEntryFiles.CleanupAsync(files.ServiceProvider.GetRequiredService<IMapEntryFileService>(), DateTime.UtcNow);

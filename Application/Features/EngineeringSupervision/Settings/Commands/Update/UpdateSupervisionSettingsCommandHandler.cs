@@ -1,0 +1,66 @@
+using Application.DTOs.Request.EngineeringSupervision;
+using Application.DTOs.Response.EngineeringSupervision;
+using Application.Interfaces.EngineeringSupervision;
+using Domain.Entities.EngineeringSupervision;
+using Domain.Enums.EngineeringSupervision;
+using MediatR;
+
+namespace Application.Features.EngineeringSupervision.Settings.Commands.Update
+{
+    /// <summary>يحفظ إعدادات الفرع (أول حفظ ينشئ سطرها). العقود القائمة لا تتغيّر: لكل عقد نسخته من الشروط</summary>
+    public class UpdateSupervisionSettingsCommandHandler : IRequestHandler<UpdateSupervisionSettingsCommand, SupervisionSettingsDto>
+    {
+        private readonly ISupervisionSettingsService _service;
+        private readonly SupervisionSettingsSupport _support;
+        private readonly SupervisionKit _kit;
+
+        public UpdateSupervisionSettingsCommandHandler(ISupervisionSettingsService service, SupervisionSettingsSupport support, SupervisionKit kit)
+        {
+            _service = service;
+            _support = support;
+            _kit = kit;
+        }
+
+        public async Task<SupervisionSettingsDto> Handle(UpdateSupervisionSettingsCommand request, CancellationToken ct)
+        {
+            var viewer = await _kit.ViewerAsync();
+            var dto = request.Dto;
+            var branchId = SupervisionSettingsSupport.ResolveBranch(viewer, dto.BranchId);
+
+            var saved = await _service.GetAsync(branchId);
+            var settings = saved ?? SupervisionRules.DefaultSettings(branchId);
+            // فتح النموذج قبل أول حفظ ثم حفظ غيره: القيم التي رآها ليست المحفوظة
+            if (saved != null && dto.RowVersion is not { Length: > 0 })
+                throw new InvalidOperationException("حفظ مستخدم آخر إعدادات الفرع بعد أن فتحت الصفحة — أعد تحميلها ثم أعد المحاولة");
+
+            var changes = Changes(settings, dto);
+            SupervisionRules.CopyTerms(dto.Terms, settings);
+            settings.StaleProjectDays = dto.StaleProjectDays;
+            settings.VisitEntryDays = dto.VisitEntryDays;
+            settings.GuaranteeFirstAlertDays = dto.GuaranteeFirstAlertDays;
+            settings.GuaranteeSecondAlertDays = dto.GuaranteeSecondAlertDays;
+            settings.UpdatedByUserId = viewer.Id;
+            settings.UpdatedAt = DateTime.Now;
+            await _service.SaveAsync(settings, isNew: saved == null, dto.RowVersion);
+
+            await _kit.LogAsync(branchId, null, SupervisionEntityType.Settings, branchId, SupervisionLogAction.Edited,
+                "عدّل إعدادات الإشراف", changes.Text ?? "ثبّت القيم الافتراضية");
+            var fresh = await _service.GetAsync(branchId);
+            return await _support.ToDtoAsync(fresh!, isSaved: true, viewer);
+        }
+
+        private static SupervisionChanges Changes(SupervisionSettings before, SupervisionSettingsFormDto after) => new SupervisionChanges()
+            .Add("الغرامة اليومية %", before.DailyPenaltyPercent, after.Terms.DailyPenaltyPercent)
+            .Add("تتضاعف كل (يوم)", before.PenaltyDoublesEveryDays, after.Terms.PenaltyDoublesEveryDays)
+            .Add("سقف الغرامة %", before.PenaltyCapPercent, after.Terms.PenaltyCapPercent)
+            .Add("أقصى تأخير (يوم)", before.MaxDelayDays, after.Terms.MaxDelayDays)
+            .Add("التأمين النهائي %", before.FinalGuaranteePercent, after.Terms.FinalGuaranteePercent)
+            .Add("المحتجز %", before.RetentionPercent, after.Terms.RetentionPercent)
+            .Add("حد أوامر التغيير %", before.ChangeLimitPercent, after.Terms.ChangeLimitPercent)
+            .Add("الضمان (شهر)", before.WarrantyMonths, after.Terms.WarrantyMonths)
+            .Add("تنبيه مشروع بلا تحديث (يوم)", before.StaleProjectDays, after.StaleProjectDays)
+            .Add("مهلة إدخال الزيارة (يوم)", before.VisitEntryDays, after.VisitEntryDays)
+            .Add("تنبيه الكفالة الأول (يوم)", before.GuaranteeFirstAlertDays, after.GuaranteeFirstAlertDays)
+            .Add("تنبيه الكفالة الثاني (يوم)", before.GuaranteeSecondAlertDays, after.GuaranteeSecondAlertDays);
+    }
+}

@@ -25,7 +25,7 @@ namespace Application.Features.CentralStudies.Lookups.SubBeneficiaries.Commands.
             {
                 // الطلبات تحفظ الجهة الرئيسية والفرعية معاً، فنقلها يجعل الطلبات القديمة متناقضة
                 if (inUse)
-                    throw new InvalidOperationException("لا تُنقل جهة فرعية مختارة في طلبات دراسة إلى جهة رئيسية أخرى — أضف جهة فرعية جديدة وعطّل هذه");
+                    throw new InvalidOperationException("لا تُنقل جهة فرعية مختارة في طلبات دراسة أو مشاريع إشراف إلى جهة رئيسية أخرى — أضف جهة فرعية جديدة وعطّل هذه");
                 entity.MainBeneficiary = await _service.GetBeneficiaryAsync(request.Dto.MainBeneficiaryId)
                     ?? throw new KeyNotFoundException("الجهة المستفيدة الرئيسية غير موجودة");
                 entity.MainBeneficiaryId = entity.MainBeneficiary.Id;

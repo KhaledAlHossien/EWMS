@@ -14,8 +14,9 @@ namespace Infrastructure.Files
 
         public FileStore(FileStorageSettings settings) => _settings = settings;
 
-        // «منطقة/سنة/شهر/معرّف» لكل المناطق، ولمرفقات الدراسات أيضاً «studies/projects|documents/رقم/معرّف» (مجلد لكل مشروع، ومجلد لكل دراسة قبل مشروعها)
-        [GeneratedRegex("^(?:(?:vacations|tasks|map-files|studies)/[0-9]{4}/[0-9]{2}|studies/(?:projects|documents)/[0-9]{1,10})/[0-9a-f]{32}\\z")]
+        // «منطقة/سنة/شهر/معرّف» لكل المناطق، ولمرفقات الدراسات أيضاً «studies/projects|documents/رقم/معرّف» (مجلد لكل مشروع، ومجلد لكل دراسة قبل مشروعها)،
+        // ولمرفقات الإشراف «supervision/projects|contractors/رقم/معرّف»
+        [GeneratedRegex("^(?:(?:vacations|tasks|map-files|studies|supervision)/[0-9]{4}/[0-9]{2}|(?:studies/(?:projects|documents)|supervision/(?:projects|contractors))/[0-9]{1,10})/[0-9a-f]{32}\\z")]
         private static partial Regex KeyPattern();
 
         public static bool IsValidKey(string key) => KeyPattern().IsMatch(key);
