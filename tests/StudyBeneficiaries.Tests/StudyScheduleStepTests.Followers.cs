@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Application.Features.CentralStudies;
 using Domain.Entities.Identity;
 using Domain.Enums.CentralStudiesBranch;
@@ -22,7 +22,7 @@ public sealed partial class StudyScheduleStepTests
         AddDrawings();
         SetPhase(StudyQualityPhase.QualityApproved);
 
-        await Upload(Planner, StudyScheduleFileKind.Pdf, "plan.pdf", Pdf);
+        await UploadBoth();
         Assert.Empty(Progress(Follower));   // رفع ملف قبل التأكيد ليس محطة
         await Submit(Planner);
         await ApproveSchedule(Designer);
@@ -47,7 +47,7 @@ public sealed partial class StudyScheduleStepTests
     public async Task A_returned_schedule_is_reported_with_its_reason()
     {
         SetPhase(StudyQualityPhase.QualityApproved);
-        await Upload(Planner, StudyScheduleFileKind.Pdf, "plan.pdf", Pdf);
+        await UploadBoth();
         await Submit(Planner);
         await ReturnSchedule(Designer, "ينقص مسار المرحلة الثانية");
 
@@ -67,7 +67,7 @@ public sealed partial class StudyScheduleStepTests
         });
         _db.SaveChanges();
         SetPhase(StudyQualityPhase.QualityApproved);
-        await Upload(Planner, StudyScheduleFileKind.Pdf, "plan.pdf", Pdf);
+        await UploadBoth();
 
         await Submit(Planner);
         Assert.Single(_db.Notifications.Where(n => n.UserId == ManagementSigner));          // المتابعة وحدها

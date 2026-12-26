@@ -1263,10 +1263,6 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal?>("AllocatedBudget")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<DateTime>("AssignmentDate")
                         .HasColumnType("date");
 
@@ -1806,6 +1802,54 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyEndDateChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ChangedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EntityType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("NewEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("OldEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("ProjectId", "EntityType", "EntityId");
+
+                    b.ToTable("StudyEndDateChanges");
+                });
+
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyNumberSequence", b =>
                 {
                     b.Property<int>("DocumentType")
@@ -1856,6 +1900,12 @@ namespace Infrastructure.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("EndIn14NotifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EndIn3NotifiedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ExternalManagerName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -1879,6 +1929,9 @@ namespace Infrastructure.Migrations
 
                     b.Property<DateTime>("PlannedStartDate")
                         .HasColumnType("date");
+
+                    b.Property<DateTime?>("Progress80NotifiedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("QualityApprovedAt")
                         .HasColumnType("datetime2");
@@ -1955,6 +2008,9 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ArchivedByUserId");
@@ -1997,6 +2053,50 @@ namespace Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_StudyProjects_Manager", "([ManagerUserId] IS NULL AND [ExternalManagerName] IS NOT NULL) OR ([ManagerUserId] IS NOT NULL AND [ExternalManagerName] IS NULL)");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyProjectRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PreviousActualEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("PreviousPlannedEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("ReopenedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ReopenedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReopenedByUserId");
+
+                    b.HasIndex("ProjectId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("StudyProjectRevisions");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyQualityReport", b =>
@@ -2283,6 +2383,10 @@ namespace Infrastructure.Migrations
 
                     b.Property<int?>("ProjectManagerUserId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ProjectName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("ResponseId")
                         .HasColumnType("int");
@@ -5172,6 +5276,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("Response");
                 });
 
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyEndDateChange", b =>
+                {
+                    b.HasOne("Domain.Entities.Identity.User", "ChangedBy")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyProject", "Project")
+                        .WithMany("EndDateChanges")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangedBy");
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyProject", b =>
                 {
                     b.HasOne("Domain.Entities.Identity.User", "ArchivedBy")
@@ -5267,6 +5390,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("Site");
 
                     b.Navigation("StartOrder");
+                });
+
+            modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyProjectRevision", b =>
+                {
+                    b.HasOne("Domain.Entities.CentralStudiesBranch.StudyProject", "Project")
+                        .WithMany("Revisions")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Identity.User", "ReopenedBy")
+                        .WithMany()
+                        .HasForeignKey("ReopenedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+
+                    b.Navigation("ReopenedBy");
                 });
 
             modelBuilder.Entity("Domain.Entities.CentralStudiesBranch.StudyQualityReport", b =>
@@ -6154,7 +6296,11 @@ namespace Infrastructure.Migrations
                 {
                     b.Navigation("Departments");
 
+                    b.Navigation("EndDateChanges");
+
                     b.Navigation("QualityReports");
+
+                    b.Navigation("Revisions");
 
                     b.Navigation("ScheduleFiles");
 

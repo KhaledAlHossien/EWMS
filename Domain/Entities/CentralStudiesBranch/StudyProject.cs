@@ -102,6 +102,18 @@ namespace Domain.Entities.CentralStudiesBranch
         public User? HandedOverBy { get; set; }
         public DateTime? HandedOverAt { get; set; }
 
+        /// <summary>
+        /// الإصدار (2026-12-20): 1 عند الإنشاء، ويزيد بإعادة فتح المشروع المسلَّم (StudyProjectRevision). في الإصدار 2 وما بعده يكتمل
+        /// المشروع بتوقيع رئيس الفرع على اعتماد ضبط الجودة
+        /// </summary>
+        public int Version { get; set; }
+
+        /// <summary>إشعارا اقتراب النهاية المخططة (قبل 14 يوماً ثم 3 أيام)، مرة لكل تاريخ نهاية (يُمسحان إن تغيّر)</summary>
+        public DateTime? EndIn14NotifiedAt { get; set; }
+        public DateTime? EndIn3NotifiedAt { get; set; }
+        /// <summary>إشعار رئيس الفرع ببلوغ الإنجاز 80%، مرة واحدة</summary>
+        public DateTime? Progress80NotifiedAt { get; set; }
+
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public byte[] RowVersion { get; set; } = [];
@@ -110,5 +122,7 @@ namespace Domain.Entities.CentralStudiesBranch
         public List<ProjectStage> Stages { get; set; } = [];
         public List<StudyScheduleFile> ScheduleFiles { get; set; } = [];
         public List<StudyQualityReport> QualityReports { get; set; } = [];
+        public List<StudyProjectRevision> Revisions { get; set; } = [];
+        public List<StudyEndDateChange> EndDateChanges { get; set; } = [];
     }
 }

@@ -65,6 +65,12 @@ namespace API.Controllers.CentralStudies
         public async Task<ActionResult<StageTaskDto>> Update(int id, [FromBody] StudyTaskFormDto dto)
             => Ok(await _mediator.Send(new UpdateStudyTaskCommand(id, dto)));
 
+        /// <summary>تعديل تاريخ نهاية المهمة المخطط بسبب (مهمة غير منجزة، لمن يعدّل مهام المرحلة)</summary>
+        [HttpPut("EndDate/{id}")]
+        [Authorize(Policy = "EditStudyTask")]
+        public async Task<ActionResult<StageTaskDto>> ChangeEndDate(int id, [FromBody] StudyEndDateFormDto dto)
+            => Ok(await _mediator.Send(new Application.Features.CentralStudies.Tasks.Commands.ChangeEndDate.ChangeStudyTaskEndDateCommand(id, dto)));
+
         [HttpDelete("Delete/{id}")]
         [Authorize(Policy = "DeleteStudyTask")]
         public async Task<ActionResult> Delete(int id)

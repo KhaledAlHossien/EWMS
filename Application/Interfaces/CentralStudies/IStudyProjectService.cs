@@ -48,6 +48,23 @@ namespace Application.Interfaces.CentralStudies
         /// <summary>فرع دراسة المشروع (مساره واسمه) دون تحميل الطلب — لمخططات الأفرع الجغرافية</summary>
         Task<(StudyTrack Track, string Name)> GetStudyBranchAsync(int projectId);
 
+        /// <summary>إصدارات المشروع المسلَّم (الأحدث أولاً) باسم من أعاد الفتح</summary>
+        Task<List<Application.DTOs.Response.CentralStudies.StudyProjectRevisionDto>> GetRevisionsAsync(int projectId);
+        /// <summary>يضيف سطر الإصدار إلى السياق (يحفظه حفظ المشروع التالي)</summary>
+        void AddRevision(StudyProjectRevision revision);
+        /// <summary>اكتمال الإصدار (يحفظه حفظ المشروع التالي)</summary>
+        Task CompleteRevisionAsync(int projectId, int version, DateTime at);
+
+        /// <summary>تعديلات تواريخ النهاية في المشروع (الأحدث أولاً) باسم من عدّلها</summary>
+        Task<List<Application.DTOs.Response.CentralStudies.StudyEndDateChangeDto>> GetEndDateChangesAsync(int projectId);
+        /// <summary>يضيف سطر التعديل إلى السياق (يحفظه حفظ المشروع أو المرحلة أو المهمة التالي)</summary>
+        void AddEndDateChange(StudyEndDateChange change);
+
+        /// <summary>المشاريع الجارية بنسب إنجازها (إسقاطات مسطّحة) — للتذكيرات الدورية</summary>
+        Task<List<StudyProjectReminderRow>> GetReminderRowsAsync();
+        /// <summary>يسجّل ما أُرسل من التذكيرات (null = بلا تغيير) دون تحميل المشروع</summary>
+        Task MarkRemindersAsync(int projectId, DateTime? endIn14, DateTime? endIn3, DateTime? progress80);
+
         Task<StudyProject> AddAsync(StudyProject project);
         Task UpdateAsync(StudyProject project, byte[]? expectedRowVersion = null);
         Task ReactivateAsync(StudyProject project, StudyActivityLog activity, IReadOnlyCollection<Notification> notifications, CancellationToken ct);

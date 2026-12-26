@@ -29,6 +29,7 @@ namespace Application.Features.CentralStudies.Tasks.Commands.Create
             StudyStageSupport.EnsureOpen(stage.Project);
             StudyStageSupport.EnsureStageOpen(stage);
             await _support.ValidateTargetAsync(request.Dto, stage, viewer);
+            StudyRules.EnsureWeightTotal(stage.Tasks.Select(t => t.Weight), request.Dto.Weight, 0, StudyRules.TaskWeightsName);
 
             var task = new StageTask
             {

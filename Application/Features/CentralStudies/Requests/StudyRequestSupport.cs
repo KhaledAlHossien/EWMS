@@ -103,6 +103,8 @@ namespace Application.Features.CentralStudies.Requests
             return (sub.Id, unchanged ? current!.SubBeneficiary : sub.Name);
         }
 
+        public const string VerbalClosed = "لا يُقدَّم طلب دراسة شفهي — أدخل رقم الطلب الرسمي";
+
         public static void Normalize(StudyRequest e)
         {
             // الطلب الشفهي رقمه XXX دائماً (يُتجاهل ما أُرسل) إلى أن يُسجَّل رقمه الرسمي

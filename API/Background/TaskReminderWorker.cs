@@ -1,4 +1,4 @@
-using Application.Features.AssignedTasks;
+﻿using Application.Features.AssignedTasks;
 using Application.Features.MapLayers.EntryFiles;
 using Application.Features.ToDoLists;
 using Application.Interfaces.AssignedTasks;
@@ -87,6 +87,11 @@ namespace API.Background
                     var studySent = await studies.ServiceProvider.GetRequiredService<Application.Features.CentralStudies.StudyKit>()
                         .CatchUpNextStepAsync(DateTime.Now);
                     if (studySent > 0) _logger.LogInformation("أُرسل {Count} إشعاراً مستدرَكاً بالخطوة التالية في الدراسات", studySent);
+                    // مشاريع الدراسات: اقتراب النهاية المخططة (14 ثم 3 أيام) وبلوغ الإنجاز 80% (2026-12-20)
+                    using var reminders = _scopes.CreateScope();
+                    var projectSent = await reminders.ServiceProvider.GetRequiredService<Application.Features.CentralStudies.Projects.StudyProjectReminders>()
+                        .RunAsync(DateTime.Now);
+                    if (projectSent > 0) _logger.LogInformation("أُرسل {Count} إشعاراً بمواعيد مشاريع الدراسات وإنجازها", projectSent);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

@@ -19,6 +19,7 @@ namespace Application.Features.CentralStudies.StartOrders
             RuleFor(x => x.StudyStartDate).NotEmpty().WithMessage("تاريخ بدء الدراسة مطلوب");
             RuleFor(x => x.StudyDeadline).NotEmpty().WithMessage("الحد الأقصى للإنهاء مطلوب")
                 .GreaterThanOrEqualTo(x => x.StudyStartDate).WithMessage("الحد الأقصى للإنهاء لا يسبق تاريخ البدء");
+            RuleFor(x => x.ProjectName).Must(v => v == null || v.Trim().Length <= 200).WithMessage("اسم المشروع لا يتجاوز 200 حرف");
             RuleFor(x => x.Staff).Must(s => s.Count <= 100).WithMessage("الكوادر 100 سطر على الأكثر")
                 .Must(s => s.Select(x => x.DisciplineId).Distinct().Count() == s.Count).WithMessage("كل اختصاص مرة واحدة فقط");
             RuleForEach(x => x.Staff).ChildRules(s =>

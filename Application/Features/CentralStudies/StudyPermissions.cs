@@ -47,5 +47,7 @@
         public const string ConfirmHandover = "ConfirmStudyProjectHandover";
         /// <summary>متابعة مشاريع الفرع حتى التسليم: إشعار عند كل محطة — لإدارة المشاريع (2026-12-15)</summary>
         public const string FollowProjects = "FollowStudyProjects";
+        /// <summary>إعادة فتح مشروع مسلَّم كإصدار جديد (V2…) إلى مراحل العمل ثم ضبط الجودة (2026-12-20)</summary>
+        public const string ReopenProject = "ReopenStudyProject";
     }
 }

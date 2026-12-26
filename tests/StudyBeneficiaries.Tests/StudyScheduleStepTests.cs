@@ -166,7 +166,8 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         var afterPdf = await Upload(Planner, StudyScheduleFileKind.Pdf, "المخطط.pdf", Pdf);
         Assert.Single(afterPdf.ScheduleFiles);
         Assert.True(afterPdf.CanUploadSchedule);
-        Assert.True(afterPdf.CanSubmitSchedule);   // الـ PDF يكفي، وXML اختياري
+        Assert.False(afterPdf.CanSubmitSchedule);   // الملفان إلزاميان: الـ PDF وحده لا يكفي
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(Planner));
         await Assert.ThrowsAsync<KeyNotFoundException>(() => Timeline(ProjectManager));   // لا عرض تفاعلي بلا XML
 
         var afterXml = await Upload(Planner, StudyScheduleFileKind.Xml, "المخطط.xml", Encoding.UTF8.GetBytes(PrimaveraSample.Xml));
@@ -251,16 +252,19 @@ public sealed partial class StudyScheduleStepTests : IDisposable
     }
 
     [Fact]
-    public async Task A_pdf_alone_completes_the_step()
+    public async Task Both_files_are_required_and_the_xml_can_be_replaced_before_the_signatures_end()
     {
         SetPhase(StudyQualityPhase.QualityApproved);
         await Upload(Planner, StudyScheduleFileKind.Pdf, "المخطط.pdf", Pdf);
+        var pdfOnly = await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(Planner));
+        Assert.Equal(StudyScheduleRules.BothFilesRequired, pdfOnly.Message);
 
+        await Upload(Planner, StudyScheduleFileKind.Xml, "المخطط.xml", Encoding.UTF8.GetBytes(PrimaveraSample.Xml));
         var submitted = await Submit(Planner);
         Assert.Equal((int)StudyQualityPhase.ScheduleUploaded, submitted.QualityPhase);
-        Assert.Single(submitted.ScheduleFiles);
-        // ويُضاف XML بعد التأكيد للعرض التفاعلي ما لم يكتمل الاعتماد
-        var withXml = await Upload(Planner, StudyScheduleFileKind.Xml, "المخطط.xml", Encoding.UTF8.GetBytes(MsProjectSample.Xml));
+        Assert.Equal(2, submitted.ScheduleFiles.Count);
+        // ويُستبدل الـ XML بعد التأكيد ما لم يكتمل الاعتماد
+        var withXml = await Upload(Planner, StudyScheduleFileKind.Xml, "المخطط-2.xml", Encoding.UTF8.GetBytes(MsProjectSample.Xml));
         Assert.Equal(2, withXml.ScheduleFiles.Count);
         Assert.Equal("MS Project", (await Timeline(ProjectManager)).Format);
 
@@ -275,7 +279,7 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         _db.StudyBranches.Single().Track = StudyTrack.Coordination;
         _db.SaveChanges();
         SetPhase(StudyQualityPhase.QualityApproved);
-        await Upload(Planner, StudyScheduleFileKind.Pdf, "المخطط.pdf", Pdf);
+        await UploadBoth();
         await Submit(Planner);
 
         Assert.Equal([StudySignerRole.QualityControl, StudySignerRole.Coordination, StudySignerRole.ProjectManagement, StudySignerRole.BranchHead],
@@ -443,9 +447,9 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         Assert.True(StudyScheduleRules.CanView(designer, 5, viewsFullProject: false));
         Assert.False(StudyScheduleRules.CanView(designer, 6, viewsFullProject: false));
 
-        Assert.True(StudyScheduleRules.CanSubmit(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.QualityApproved, hasPdf: true));
-        Assert.False(StudyScheduleRules.CanSubmit(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.QualityApproved, hasPdf: false));
-        Assert.False(StudyScheduleRules.CanSubmit(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.ScheduleUploaded, hasPdf: true));
+        Assert.True(StudyScheduleRules.CanSubmit(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.QualityApproved, hasFiles: true));
+        Assert.False(StudyScheduleRules.CanSubmit(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.QualityApproved, hasFiles: false));
+        Assert.False(StudyScheduleRules.CanSubmit(planner, 5, StudyProjectStatus.Running, StudyQualityPhase.ScheduleUploaded, hasFiles: true));
 
         Assert.True(StudyScheduleRules.IsHandoverPending([StudyDecision.Approved, StudyDecision.Pending]));
         Assert.False(StudyScheduleRules.IsHandoverPending([StudyDecision.Rejected, StudyDecision.Pending]));
@@ -495,6 +499,13 @@ public sealed partial class StudyScheduleStepTests : IDisposable
         _db.StudyApprovals.AsNoTracking().Where(a => a.ScheduleProjectId == Project).OrderBy(a => a.SortOrder).ToList();
 
     private List<StudySignerRole> ScheduleRoles() => ScheduleRows().Select(r => r.SignerRole).ToList();
+
+    /// <summary>ملفا الجدول الإلزاميان: PDF ثم XML.</summary>
+    private async Task UploadBoth()
+    {
+        await Upload(Planner, StudyScheduleFileKind.Pdf, "plan.pdf", Pdf);
+        await Upload(Planner, StudyScheduleFileKind.Xml, "plan.xml", Encoding.UTF8.GetBytes(MsProjectSample.Xml));
+    }
 
     private async Task<StudyProjectDto> Upload(int user, StudyScheduleFileKind kind, string name, byte[] data)
     {

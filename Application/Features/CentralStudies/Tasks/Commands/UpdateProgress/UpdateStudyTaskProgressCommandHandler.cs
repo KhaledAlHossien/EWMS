@@ -35,6 +35,11 @@ namespace Application.Features.CentralStudies.Tasks.Commands.UpdateProgress
             if (status == StudyTaskStatus.Done) progress = 100;
             else if (progress >= 100) status = StudyTaskStatus.Done;
             else if (progress > 0 && status == StudyTaskStatus.NotStarted) status = StudyTaskStatus.InProgress;
+            // الإنجاز يزيد ولا ينقص، والحالة لا تعود إلى ما قبلها (طلب الواجهة 2026-12-20)
+            if (progress < task.Progress)
+                throw new InvalidOperationException($"نسبة إنجاز المهمة تزيد ولا تنقص — النسبة الحالية {task.Progress:0.#}%");
+            if (status < task.Status)
+                throw new InvalidOperationException($"لا تعود حالة المهمة إلى ما قبلها — الحالة الحالية «{StudyRules.Name(task.Status)}»");
             // مهمة رفع تقرير ضبط الجودة: الإنجاز برفع التقرير لا يدوياً (2026-12-10)
             if (task.IsQualityReport)
                 QualityReports.StudyQualityReportRules.EnsureProgressAllowed(task, status, progress, await _reports.HasCurrentAsync(task.Stage.Project));

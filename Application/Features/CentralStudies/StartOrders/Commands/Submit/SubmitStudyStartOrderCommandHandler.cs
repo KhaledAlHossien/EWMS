@@ -26,6 +26,8 @@ namespace Application.Features.CentralStudies.StartOrders.Commands.Submit
             StudyRules.EnsureRegionalFollower(viewer, entity.Response.Assignment);
             await _kit.EnsureCanIssueCentralDocumentAsync(viewer, entity.Response.Assignment.Request, StudyRules.CentralStartOrderNotCoordination);
             // الكوادر إلزامية في أمر بدء المركزية فقط (اختصاص واحد على الأقل بعدد > 0)، واختيارية في الفرع الجغرافي
+            if (entity.ProjectName == null)
+                throw new InvalidOperationException("اكتب اسم المشروع قبل الإرسال — يُنشأ المشروع به تلقائياً عند اعتماد الأمر");
             if (!entity.Staff.Any(s => s.StaffCount > 0) && !StudyRules.IsRegional(entity.Response.Assignment.Request))
                 throw new InvalidOperationException("حدد عدد الكوادر الهندسية لاختصاص واحد على الأقل قبل الإرسال");
 
