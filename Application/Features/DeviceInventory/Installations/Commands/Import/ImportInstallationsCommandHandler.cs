@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Application.Common;
 using Application.DTOs.Request.DeviceInventory;
 using Application.DTOs.Response.DeviceInventory;
@@ -77,8 +77,10 @@ namespace Application.Features.DeviceInventory.Installations.Commands.Import
                 DateTime? installDate = null;
                 if (Clean(row.InstallDate).Length > 0)
                 {
-                    if (DateTime.TryParseExact(Clean(row.InstallDate), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)) installDate = d;
-                    else errors.Add("تاريخ التركيب غير مفهوم (مثال 2026-10-05)");
+                    if (!DateTime.TryParseExact(Clean(row.InstallDate), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
+                        errors.Add("تاريخ التركيب غير مفهوم (مثال 2026-10-05)");
+                    else if (Application.Common.DateRules.IsTooEarly(d)) errors.Add(Application.Common.DateRules.TooEarly("تاريخ التركيب"));
+                    else installDate = d;
                 }
                 var status = ParseStatus(row.Status);
                 if (status == null) errors.Add("الحالة غير مفهومة (يعمل / معطّل / أُزيل)");

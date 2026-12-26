@@ -23,6 +23,8 @@ namespace Application.Features.CentralStudies.Requests.Commands.Update
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id, viewer);
             StudyRules.EnsureEditable(entity.Status);
+            // طلب برقم رسمي لا يصير شفهياً (2026-12-20)؛ مسودة شفهية موجودة تبقى كما هي إلى أن يُسجَّل رقمها
+            if (request.Dto.IsVerbal && !entity.IsVerbal) throw new InvalidOperationException(StudyRequestSupport.VerbalClosed);
             await _support.EnsureSiteAsync(request.Dto.SiteId);
             if (!request.Dto.IsVerbal && await _service.NumberExistsAsync(request.Dto.RequestNumber.Trim(), entity.Id))
                 throw new InvalidOperationException(string.Format(StudyRequestSupport.DuplicateNumber, request.Dto.RequestNumber.Trim()));

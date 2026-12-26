@@ -72,6 +72,19 @@
         public string? HandedOverByName { get; set; }
         /// <summary>تأكيد التسليم: ConfirmStudyProjectHandover (مشاريع فرعه، أي مسار)، والمشروع جارٍ بعد الطباعة والأرشفة (الخطوة 5)</summary>
         public bool CanConfirmHandover { get; set; }
+        /// <summary>
+        /// الإصدار (2026-12-20): 1 ثم يزيد بإعادة فتح المشروع المسلَّم. VersionLabel = "V2"… للعرض بجانب الكود
+        /// </summary>
+        public int Version { get; set; }
+        public string VersionLabel => $"V{Version}";
+        /// <summary>إعادة فتح المشروع المسلَّم كإصدار جديد: ReopenStudyProject (مشاريع فرعه) والمشروع مكتمل</summary>
+        public bool CanReopen { get; set; }
+        /// <summary>تعديل تاريخ نهاية المشروع بسبب (StudyProjects/EndDate): من يعدّل المشروع ويدير خطته، والمشروع جارٍ أو معلّق</summary>
+        public bool CanChangeEndDate { get; set; }
+        /// <summary>التفاصيل فقط: إصدارات إعادة الفتح، الأحدث أولاً (فارغة لمشروع لم يُعَد فتحه)</summary>
+        public List<StudyProjectRevisionDto> VersionHistory { get; set; } = [];
+        /// <summary>التفاصيل فقط، لصاحب الرؤية الكاملة: تعديلات تواريخ النهاية في المشروع ومراحله ومهامه، الأحدث أولاً</summary>
+        public List<StudyEndDateChangeDto> EndDateHistory { get; set; } = [];
         public decimal Progress { get; set; }
         public string CreatedByName { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }

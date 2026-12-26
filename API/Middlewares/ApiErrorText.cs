@@ -27,7 +27,6 @@ namespace API.Middlewares
             ["requiredDays"] = "المدة اللازمة بالأيام",
             ["weight"] = "الوزن",
             ["progress"] = "نسبة الإنجاز",
-            ["allocatedBudget"] = "الميزانية المخصصة",
             ["latitude"] = "خط العرض",
             ["longitude"] = "خط الطول",
             ["defaultOrder"] = "الترتيب",

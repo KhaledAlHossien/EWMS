@@ -174,6 +174,31 @@ namespace Application.Features.CentralStudies
             if (notes.Count > 0) await AddNotesAsync(notes);
         }
 
+        /// <summary>
+        /// رئيس الفرع (حاملو SignStudyAsBranchHead في فرع المشروع) — عند تسليم المشروع، واقتراب نهايته، وبلوغ إنجازه 80%
+        /// (طلب الواجهة 2026-12-20). بلا من نفّذ الإجراء ولا من أُعلم بالمشروع في هذا الطلب.
+        /// </summary>
+        public async Task NotifyBranchHeadsAsync(StudyProject project, string title, string message, IEnumerable<int>? extraRecipients = null)
+        {
+            var viewer = await ViewerAsync();
+            var already = _projectRecipients.TryGetValue(project.Id, out var set) ? set : [];
+            var heads = await _permissions.GetUsersWithPermissionAsync(StudyPermissions.SignAsBranchHead, branchId: project.BranchId);
+            var now = DateTime.Now;
+            var notes = heads.Select(u => u.Id).Concat(extraRecipients ?? [])
+                .Where(id => id != viewer.Id && !already.Contains(id)).Distinct()
+                .Select(id => new Notification
+                {
+                    UserId = id,
+                    Title = title,
+                    Message = $"{project.Code} — {project.Name}: {message}",
+                    Type = NotificationType.StudyProjectProgress,
+                    RelatedEntityType = RelatedType(StudyEntityType.Project),
+                    RelatedEntityId = project.Id,
+                    CreatedAt = now
+                }).ToList();
+            if (notes.Count > 0) await AddNotesAsync(notes);
+        }
+
         /// <summary>متابعو مشاريع الفرع (حاملو FollowStudyProjects)، بلا من نفّذ الإجراء</summary>
         public async Task<List<int>> ProjectFollowersAsync(int branchId)
         {

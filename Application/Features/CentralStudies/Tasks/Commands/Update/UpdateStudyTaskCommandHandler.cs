@@ -32,6 +32,9 @@ namespace Application.Features.CentralStudies.Tasks.Commands.Update
             if (task.IsQualityReport && request.Dto.Title.Trim() != task.Title)
                 throw new InvalidOperationException(QualityReports.StudyQualityReportRules.TaskTitleFixed);
 
+            if (request.Dto.Weight > task.Weight)
+                StudyRules.EnsureWeightTotal((await _service.GetTasksAsync(task.StageId)).Where(t => t.Id != task.Id).Select(t => t.Weight),
+                    request.Dto.Weight, task.Weight, StudyRules.TaskWeightsName);
             var oldTarget = (task.TargetType, task.DepartmentId, task.OfficeId, task.AssigneeUserId);
             task.Title = request.Dto.Title.Trim();
             task.Description = StudyRules.Clean(request.Dto.Description);

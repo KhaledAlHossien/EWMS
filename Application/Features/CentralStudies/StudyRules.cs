@@ -460,6 +460,25 @@ namespace Application.Features.CentralStudies
             return Math.Round(Math.Clamp(value, 0, 100), 1);
         }
 
+        /// <summary>مجموع أوزان مراحل العمل في المشروع، أو مهام المرحلة، لا يتجاوز 100% (طلب الواجهة 2026-12-20)</summary>
+        public const decimal MaxWeightTotal = 100;
+
+        /// <summary>
+        /// يرفض وزناً يجعل المجموع فوق 100%. يُفحص فقط إن زاد الوزن عن قيمته السابقة (<paramref name="oldWeight"/>)، فبيانات
+        /// سابقة تجاوزت الحد تبقى قابلة للتعديل والإنقاص.
+        /// </summary>
+        public static void EnsureWeightTotal(IEnumerable<decimal> others, decimal weight, decimal oldWeight, string what)
+        {
+            if (weight <= oldWeight) return;
+            var used = others.Sum();
+            if (used + weight > MaxWeightTotal)
+                throw new InvalidOperationException(
+                    $"مجموع أوزان {what} لا يتجاوز 100% — المستخدَم {used:0.##}%، والمتاح {Math.Max(0, MaxWeightTotal - used):0.##}%");
+        }
+
+        public const string StageWeightsName = "مراحل المشروع";
+        public const string TaskWeightsName = "مهام المرحلة";
+
         public static decimal StageProgress(ProjectStage stage) =>
             stage.Status == StudyStageStatus.Closed ? 100 : Weighted(stage.Tasks.Select(t => (t.Progress, t.Weight)));
 
@@ -543,8 +562,8 @@ namespace Application.Features.CentralStudies
         public static string Name(StudyPriority s) => s switch
         {
             StudyPriority.TopSecretUrgent => "عاجل جداً وسري",
-            StudyPriority.Urgent => "عاجل",
-            _ => "عادي"
+            StudyPriority.Urgent => "عاجل وسري",
+            _ => "عادي وسري"
         };
 
         public static string Name(StudyRecommendation s) => s switch
@@ -654,6 +673,46 @@ namespace Application.Features.CentralStudies
             StudyScheduleFileKind.Xml => "ملف XML",
             _ => s.ToString()
         };
+
+        // ════════════════════ إصدارات المشروع المسلَّم (2026-12-20) ════════════════════
+
+        /// <summary>
+        /// إعادة فتح المشروع المسلَّم كإصدار جديد: جارٍ في خطوة عمل الأقسام بنهاية مخططة جديدة، ويُمسح اعتماد الجودة السابق لجولة
+        /// جديدة (يبقى في السجل وتواقيعه). بيانات الجدول الزمني والطباعة والأرشفة والتسليم تبقى من الإصدار الأول: لا تُعاد.
+        /// المراحل تبقى مغلقة؛ يضيف من يدير الخطة مراحل جديدة أو يعيد فتح آخر مرحلة.
+        /// </summary>
+        public static void Reopen(StudyProject p, int version, DateTime plannedEnd, DateTime now)
+        {
+            p.Version = version;
+            p.Status = StudyProjectStatus.Running;
+            p.QualityPhase = StudyQualityPhase.Execution;
+            p.PlannedEndDate = plannedEnd.Date;
+            p.ActualEndDate = null;
+            p.QualityApprovedAt = null;
+            p.QualityApprovedByUserId = null;
+            p.QualitySignatureId = null;
+            p.QualityBranchHeadApprovedAt = null;
+            p.EndIn14NotifiedAt = p.EndIn3NotifiedAt = null;
+            p.UpdatedAt = now;
+        }
+
+        /// <summary>إصدار بعد الأول: توقيع رئيس الفرع على اعتماد الجودة يكمل المشروع (الخطوة 5 كما سُلّم، فالمخططات مقفلة من جديد)</summary>
+        public static bool CompletesAtQuality(StudyProject p) => p.Version > 1;
+
+        public static void CompleteVersion(StudyProject p, DateTime now)
+        {
+            p.Status = StudyProjectStatus.Completed;
+            p.QualityPhase = StudyQualityPhase.Archived;
+            p.ActualEndDate = now.Date;
+        }
+
+        /// <summary>اسم مشروع أمر بدء أقدم بلا اسم (2026-12-20): الجهة المستفيدة وفرعيتها والمدينة أو القرية</summary>
+        public static string DefaultProjectName(StudyRequest r)
+        {
+            var parts = new[] { r.MainBeneficiary, r.SubBeneficiary, r.CityOrVillage }.Select(Clean).OfType<string>();
+            var name = "دراسة " + string.Join(" — ", parts);
+            return name.Length > 200 ? name[..200] : name;
+        }
 
         public static string Name(StudyLinkedDocument s) => s switch
         {

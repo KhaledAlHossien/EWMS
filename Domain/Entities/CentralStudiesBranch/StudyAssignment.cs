@@ -1,4 +1,4 @@
-using Domain.Entities.Identity;
+﻿using Domain.Entities.Identity;
 using Domain.Entities.Organization;
 using Domain.Enums.CentralStudiesBranch;
 
@@ -24,8 +24,7 @@ namespace Domain.Entities.CentralStudiesBranch
         public string AssignmentNumber { get; set; } = string.Empty;   // IPA-26-0001
         public DateTime AssignmentDate { get; set; }
         public string? ProjectCode { get; set; }
-        public decimal? AllocatedBudget { get; set; }
-        /// <summary>الميزانية المرصودة للجهة المستفيدة (اختيارية) — غير الميزانية المخصصة</summary>
+        /// <summary>الميزانية المرصودة للجهة المستفيدة (اختيارية)</summary>
         public decimal? BeneficiaryBudget { get; set; }
         public string ScopeSummary { get; set; } = string.Empty;
 

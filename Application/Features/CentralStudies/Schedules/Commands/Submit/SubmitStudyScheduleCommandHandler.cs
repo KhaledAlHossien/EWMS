@@ -42,9 +42,9 @@ namespace Application.Features.CentralStudies.Schedules.Commands.Submit
             if (project.QualityPhase != StudyQualityPhase.QualityApproved)
                 throw new InvalidOperationException("يُرفع الجدول الزمني لتنفيذ المشروع بعد اعتماد ضبط الجودة المشروع");
             var files = await _service.GetScheduleFilesAsync(project.Id);
-            // الـ PDF وحده إلزامي؛ ملف XML اختياري للعرض التفاعلي
-            if (files.All(f => f.Kind != (int)StudyScheduleFileKind.Pdf))
-                throw new InvalidOperationException("ارفع ملف PDF للجدول الزمني لتنفيذ المشروع قبل التأكيد (ملف XML اختياري)");
+            // الملفان إلزاميان (طلب الواجهة 2026-12-20؛ كان XML اختيارياً)
+            if (!StudyScheduleRules.HasBothFiles(files.Select(f => f.Kind)))
+                throw new InvalidOperationException(StudyScheduleRules.BothFilesRequired);
 
             var now = DateTime.Now;
             project.QualityPhase = StudyQualityPhase.ScheduleUploaded;

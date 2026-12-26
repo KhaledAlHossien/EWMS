@@ -14,8 +14,7 @@
         public string AssignmentNumber { get; set; } = string.Empty;
         public DateTime AssignmentDate { get; set; }
         public string? ProjectCode { get; set; }
-        public decimal? AllocatedBudget { get; set; }
-        /// <summary>الميزانية المرصودة للجهة المستفيدة (اختيارية) — غير الميزانية المخصصة</summary>
+        /// <summary>الميزانية المرصودة للجهة المستفيدة (اختيارية)</summary>
         public decimal? BeneficiaryBudget { get; set; }
         public string ScopeSummary { get; set; } = string.Empty;
         public bool NeedsTechnicalEvaluation { get; set; }

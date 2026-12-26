@@ -10,6 +10,7 @@ using Application.Features.CentralStudies.Projects.Commands.AddMember;
 using Application.Features.CentralStudies.Projects.Commands.ApproveQuality;
 using Application.Features.CentralStudies.Projects.Commands.ApproveQualityAsBranchHead;
 using Application.Features.CentralStudies.Projects.Commands.Cancel;
+using Application.Features.CentralStudies.Projects.Commands.ChangeEndDate;
 using Application.Features.CentralStudies.Projects.Commands.ConfirmHandover;
 using Application.Features.CentralStudies.Projects.Commands.Create;
 using Application.Features.CentralStudies.Projects.Commands.Delete;
@@ -17,6 +18,7 @@ using Application.Features.CentralStudies.Projects.Commands.Reactivate;
 using Application.Features.CentralStudies.Projects.Commands.ReferToQuality;
 using Application.Features.CentralStudies.Projects.Commands.RemoveDepartment;
 using Application.Features.CentralStudies.Projects.Commands.RemoveMember;
+using Application.Features.CentralStudies.Projects.Commands.Reopen;
 using Application.Features.CentralStudies.Projects.Commands.ReturnFromQuality;
 using Application.Features.CentralStudies.Projects.Commands.ReturnQualityAsBranchHead;
 using Application.Features.CentralStudies.Projects.Commands.Update;
@@ -85,6 +87,21 @@ namespace API.Controllers.CentralStudies
         [Authorize(Policy = "CancelStudyDocuments")]
         public async Task<ActionResult<StudyProjectDto>> Reactivate(int id)
             => Ok(await _mediator.Send(new ReactivateStudyProjectCommand(id)));
+
+        /// <summary>
+        /// إعادة فتح مشروع مسلَّم كإصدار جديد (V2…) بسبب ونهاية مخططة جديدة: يعود إلى مراحل العمل ثم ضبط الجودة، ويكتمل بتوقيع
+        /// رئيس الفرع على اعتماد الجودة (2026-12-20)
+        /// </summary>
+        [HttpPut("Reopen/{id}")]
+        [Authorize(Policy = "ReopenStudyProject")]
+        public async Task<ActionResult<StudyProjectDto>> Reopen(int id, [FromBody] StudyProjectReopenDto dto)
+            => Ok(await _mediator.Send(new ReopenStudyProjectCommand(id, dto)));
+
+        /// <summary>تعديل تاريخ نهاية المشروع المخطط بسبب (يُسجَّل في EndDateHistory) — من يدير خطة المشروع</summary>
+        [HttpPut("EndDate/{id}")]
+        [Authorize(Policy = "EditStudyProject")]
+        public async Task<ActionResult<StudyProjectDto>> ChangeEndDate(int id, [FromBody] StudyEndDateFormDto dto)
+            => Ok(await _mediator.Send(new ChangeStudyProjectEndDateCommand(id, dto)));
 
         // ════════ خطوة ضبط الجودة الإلزامية ════════
 

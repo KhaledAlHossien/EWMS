@@ -36,6 +36,8 @@ namespace Domain.Entities.CentralStudiesBranch
         public DateTime OrderDate { get; set; }
         public DateTime StudyStartDate { get; set; }
         public DateTime StudyDeadline { get; set; }
+        /// <summary>اسم المشروع الذي يُنشأ به تلقائياً عند اعتماد الأمر (2026-12-20)؛ null في الأوامر الأقدم</summary>
+        public string? ProjectName { get; set; }
 
         public StudyDocumentStatus Status { get; set; }
         public DateTime CreatedAt { get; set; }

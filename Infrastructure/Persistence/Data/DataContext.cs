@@ -196,6 +196,8 @@ namespace Infrastructure.Persistence.Data
         public DbSet<StudyAttachment> StudyAttachments { get; set; }
         public DbSet<StudyScheduleFile> StudyScheduleFiles { get; set; }
         public DbSet<StudyQualityReport> StudyQualityReports { get; set; }
+        public DbSet<StudyProjectRevision> StudyProjectRevisions { get; set; }
+        public DbSet<StudyEndDateChange> StudyEndDateChanges { get; set; }
         public DbSet<StudyActivityLog> StudyActivityLogs { get; set; }
         public DbSet<StudyNumberSequence> StudyNumberSequences { get; set; }
         public DbSet<StudyDiwanTransaction> StudyDiwanTransactions { get; set; }

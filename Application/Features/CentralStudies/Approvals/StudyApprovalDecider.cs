@@ -19,10 +19,12 @@ namespace Application.Features.CentralStudies.Approvals
         private readonly StudyKit _kit;
         private readonly StudyScheduleSupport _schedule;
         private readonly Projects.StudyQualityApprovalSupport _quality;
+        private readonly Projects.StudyProjectCreator _creator;
 
         public StudyApprovalDecider(IStudyApprovalService service, IUserSignatureService signatures, IStudyResponseService responses,
-            StudyKit kit, StudyScheduleSupport schedule, Projects.StudyQualityApprovalSupport quality)
+            StudyKit kit, StudyScheduleSupport schedule, Projects.StudyQualityApprovalSupport quality, Projects.StudyProjectCreator creator)
         {
+            _creator = creator;
             _quality = quality;
             _service = service;
             _signatures = signatures;
@@ -38,12 +40,31 @@ namespace Application.Features.CentralStudies.Approvals
             var (title, message) = final switch
             {
                 true when schedule => ("اكتملت تواقيع الجدول الزمني لتنفيذ المشروع", "الخطوة التالية الطباعة والأرشفة"),
+                true when StudyRules.CompletesAtQuality(project) => ("اكتمل إصدار مشروع دراسات", $"وقّع رئيس الفرع اعتماد ضبط الجودة — اكتمل الإصدار V{project.Version}"),
                 true => ("وقّع رئيس الفرع اعتماد ضبط الجودة", "الخطوة التالية رفع الجدول الزمني لتنفيذ المشروع"),
                 false when schedule => ("أُعيد الجدول الزمني لتنفيذ المشروع", $"أعاده {signer} بصفة {role}: {row.Note}"),
                 false => ("أعاد رئيس الفرع المشروع إلى ضبط الجودة", $"أعاده {signer}: {row.Note}"),
                 null => ($"توقيع على {subject}", $"وقّع {signer} بصفة {role}")
             };
             await _kit.NotifyProjectFollowersAsync(project, title, message);
+        }
+
+        /// <summary>إنشاء المشروع تلقائياً عند اعتماد أمر البدء؛ مانع (تكليف بلا كود، كود مستخدم…) يُسجَّل ولا يُفشل التوقيع</summary>
+        private async Task<bool> TryCreateProjectAsync(ApprovalOwner owner, Common.Viewer viewer)
+        {
+            try
+            {
+                var order = await _creator.LoadOrderAsync(owner.Id);
+                await _creator.EnsureCreatableAsync(order);
+                await _creator.CreateAsync(order, viewer, Projects.StudyProjectCreator.AutoSpec(order), automatic: true);
+                return true;
+            }
+            catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException)
+            {
+                await _kit.LogAsync(owner.RequestId, StudyEntityType.StartOrder, owner.Id, StudyLogAction.Edited,
+                    $"تعذّر إنشاء المشروع تلقائياً من أمر البدء {owner.Number} — يُنشأ يدوياً", e.Message);
+                return false;
+            }
         }
 
         /// <returns>السطر بعد القرار</returns>
@@ -122,7 +143,9 @@ namespace Application.Features.CentralStudies.Approvals
                     if (done)
                     {
                         await _kit.LogAsync(owner.RequestId, owner.Type, owner.Id, StudyLogAction.Approved, $"اعتُمد {label} نهائياً");
-                        await _kit.NotifyNextStepAsync(owner.Type, owner.Id);   // لمن يصدر المستند التالي
+                        // أمر البدء: يُنشأ المشروع فوراً (2026-12-20)؛ إن تعذّر بقي الإنشاء اليدوي وأُعلم من يصدره
+                        if (owner.Type != StudyEntityType.StartOrder || !await TryCreateProjectAsync(owner, viewer))
+                            await _kit.NotifyNextStepAsync(owner.Type, owner.Id);   // لمن يصدر المستند التالي
                     }
                     await _kit.NotifyDecisionAsync(owner, done, row.Note);
                 }

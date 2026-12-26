@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Application.Common;
@@ -150,6 +150,7 @@ namespace Application.Features.MapLayers
                 case MapFieldType.Date:
                     if (!DateTime.TryParseExact(text.Length >= 10 ? text[..10] : text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
                         throw new InvalidOperationException($"الحقل «{field.Label}» يقبل تاريخاً (مثال 2026-10-11)");
+                    if (Common.DateRules.IsTooEarly(date)) throw new InvalidOperationException(Common.DateRules.TooEarly(field.Label));
                     return date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 case MapFieldType.Select:
                     var options = ParseOptions(field.Options);
