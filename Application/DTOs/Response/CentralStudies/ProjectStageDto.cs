@@ -32,6 +32,8 @@
         public int TasksDone { get; set; }
         /// <summary>يضيف المستخدم مهمة في هذه المرحلة: القسم المسؤول عنها فقط (أو مدير النظام)، والمشروع والمرحلة مفتوحان</summary>
         public bool CanAddTask { get; set; }
+        /// <summary>تعديل تاريخ نهاية المرحلة بسبب (StudyStages/EndDate): مرحلة عمل أو جودة غير مغلقة لمن يدير مراحل الخطوة الحالية</summary>
+        public bool CanChangeEndDate { get; set; }
         public byte[] RowVersion { get; set; } = [];
     }
 }

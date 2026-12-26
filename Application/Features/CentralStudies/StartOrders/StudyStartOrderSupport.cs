@@ -107,6 +107,7 @@ namespace Application.Features.CentralStudies.StartOrders
             e.OrderDate = dto.OrderDate.Date;
             e.StudyStartDate = dto.StudyStartDate.Date;
             e.StudyDeadline = dto.StudyDeadline.Date;
+            e.ProjectName = StudyRules.Clean(dto.ProjectName);
 
             // الكوادر: مزامنة بالاختصاص (مفتاح مركّب)، كتقدير الكوادر في جزء التخطيط من الرد
             var disciplines = dto.Staff.Select(s => s.DisciplineId).ToHashSet();

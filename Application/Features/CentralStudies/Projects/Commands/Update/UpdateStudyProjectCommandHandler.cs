@@ -50,6 +50,8 @@ namespace Application.Features.CentralStudies.Projects.Commands.Update
             var externalChange = StudyRules.ManagerChange(oldManager, oldName, entity.ManagerUserId, entity.ExternalManagerName, employeeName);
             entity.Name = request.Dto.Name.Trim();
             entity.PlannedStartDate = request.Dto.PlannedStartDate.Date;
+            // تاريخ نهاية جديد = تذكيرا اقتراب النهاية من جديد (14 ثم 3 أيام)
+            if (entity.PlannedEndDate.Date != request.Dto.PlannedEndDate.Date) entity.EndIn14NotifiedAt = entity.EndIn3NotifiedAt = null;
             entity.PlannedEndDate = request.Dto.PlannedEndDate.Date;
             entity.ActualStartDate = request.Dto.ActualStartDate?.Date ?? entity.ActualStartDate;
             if (request.Dto.Status is int status) entity.Status = (StudyProjectStatus)status;

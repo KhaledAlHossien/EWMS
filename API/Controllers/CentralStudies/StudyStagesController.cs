@@ -51,6 +51,12 @@ namespace API.Controllers.CentralStudies
         public async Task<ActionResult<List<ProjectStageDto>>> Reorder(int projectId, [FromBody] ReorderStudyStagesDto dto)
             => Ok(await _mediator.Send(new ReorderStudyStagesCommand(projectId, dto.StageIds)));
 
+        /// <summary>تعديل تاريخ نهاية المرحلة المخطط بسبب (مرحلة غير مغلقة، لمن يدير مراحل الخطوة الحالية)</summary>
+        [HttpPut("EndDate/{id}")]
+        [Authorize(Policy = "EditStudyStage")]
+        public async Task<ActionResult<ProjectStageDto>> ChangeEndDate(int id, [FromBody] StudyEndDateFormDto dto)
+            => Ok(await _mediator.Send(new Application.Features.CentralStudies.Stages.Commands.ChangeEndDate.ChangeStudyStageEndDateCommand(id, dto)));
+
         /// <summary>تُغلق بعد إغلاق ما قبلها وإنجاز كل مهامها</summary>
         [HttpPut("Close/{id}")]
         [Authorize(Policy = "CloseStudyStage")]

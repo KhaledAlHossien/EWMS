@@ -186,6 +186,7 @@ namespace Application.Features.CentralStudies.Stages
                 && StudyRules.CanManageStage(access, StudyRules.StagePhase(project), stage.IsQualityControl)
                 && StudyRules.InScope(viewer, project.BranchId) && viewer.Has("CreateStudyTask")
                 && StudyRules.CanManageStageTasks(viewer, stage.ResponsibleDepartmentId);
+            dto.CanChangeEndDate = StudyEndDateRules.CanChangeStage(viewer, project, stage, access);
             return dto;
         }
 
@@ -198,6 +199,7 @@ namespace Application.Features.CentralStudies.Stages
                 && StudyRules.CanManageStageTasks(viewer, t.Stage.ResponsibleDepartmentId)
                 && StudyRules.CanManageStage(await _kit.PlanAccessAsync(viewer, t.Stage.Project), StudyRules.StagePhase(t.Stage.Project), t.Stage.IsQualityControl);
             dto.CanUpdateProgress = editable && viewer.Has(StudyPermissions.UpdateTaskProgress) && IsTarget(viewer, t);
+            dto.CanChangeEndDate = dto.CanEdit && t.Status != StudyTaskStatus.Done;
             // مهمة رفع تقرير ضبط الجودة الإلزامية: لا تُحذف، وتكتمل برفع التقرير
             dto.CanDelete = dto.CanEdit && !t.IsQualityReport && viewer.Has("DeleteStudyTask");
             if (t.IsQualityReport)

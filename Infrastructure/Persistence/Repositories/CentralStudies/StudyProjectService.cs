@@ -154,6 +154,7 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
                     ArchivedByName = p.ArchivedBy == null ? null : p.ArchivedBy.FullName,
                     HandedOverAt = p.HandedOverAt,
                     HandedOverByName = p.HandedOverBy == null ? null : p.HandedOverBy.FullName,
+                    Version = p.Version,
                     StartOrderStatus = p.StartOrder == null ? 0 : (int)p.StartOrder.Status,
                     CreatedByName = p.CreatedBy.FullName,
                     CreatedAt = p.CreatedAt,
@@ -309,6 +310,77 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
             _context.StudyProjects.Add(project);
             await SaveChangesAsync();
             return project;
+        }
+
+        public async Task<List<StudyProjectRevisionDto>> GetRevisionsAsync(int projectId) =>
+            (await _context.StudyProjectRevisions.AsNoTracking().Where(r => r.ProjectId == projectId)
+                .Select(r => new StudyProjectRevisionDto
+                {
+                    Version = r.Version,
+                    Reason = r.Reason,
+                    ReopenedByName = r.ReopenedBy.FullName,
+                    ReopenedAt = r.ReopenedAt,
+                    PreviousPlannedEndDate = r.PreviousPlannedEndDate,
+                    PreviousActualEndDate = r.PreviousActualEndDate,
+                    CompletedAt = r.CompletedAt
+                }).ToListAsync())
+            .OrderByDescending(r => r.Version)
+            .Select(r => { r.VersionLabel = $"V{r.Version}"; return r; }).ToList();
+
+        public void AddRevision(StudyProjectRevision revision) => _context.StudyProjectRevisions.Add(revision);
+
+        public async Task CompleteRevisionAsync(int projectId, int version, DateTime at)
+        {
+            var revision = await _context.StudyProjectRevisions.FirstOrDefaultAsync(r => r.ProjectId == projectId && r.Version == version);
+            if (revision != null) revision.CompletedAt ??= at;
+        }
+
+        public async Task<List<StudyEndDateChangeDto>> GetEndDateChangesAsync(int projectId) =>
+            (await _context.StudyEndDateChanges.AsNoTracking().Where(c => c.ProjectId == projectId)
+                .Select(c => new StudyEndDateChangeDto
+                {
+                    Id = c.Id,
+                    EntityType = (int)c.EntityType,
+                    EntityId = c.EntityId,
+                    Title = c.Title,
+                    OldEndDate = c.OldEndDate,
+                    NewEndDate = c.NewEndDate,
+                    Reason = c.Reason,
+                    ChangedByName = c.ChangedBy.FullName,
+                    ChangedAt = c.ChangedAt
+                }).ToListAsync())
+            .OrderByDescending(c => c.ChangedAt).ThenByDescending(c => c.Id)
+            .Select(c => { c.EntityTypeName = StudyRules.Name((StudyEntityType)c.EntityType); return c; }).ToList();
+
+        public void AddEndDateChange(StudyEndDateChange change) => _context.StudyEndDateChanges.Add(change);
+
+        public async Task<List<StudyProjectReminderRow>> GetReminderRowsAsync()
+        {
+            var projects = await _context.StudyProjects.AsNoTracking().Where(p => p.Status == StudyProjectStatus.Running)
+                .Select(p => new { p.Id, p.BranchId, p.Code, p.Name, p.ManagerUserId, p.PlannedEndDate, p.EndIn14NotifiedAt, p.EndIn3NotifiedAt, p.Progress80NotifiedAt })
+                .ToListAsync();
+            if (projects.Count == 0) return [];
+            var ids = projects.Select(p => p.Id).ToList();
+            var stages = await _context.ProjectStages.AsNoTracking()
+                .Where(s => ids.Contains(s.ProjectId) && s.LinkedDocument == StudyLinkedDocument.None)
+                .Select(s => new { s.Id, s.ProjectId, s.Status, s.Weight }).ToListAsync();
+            var stageIds = stages.Select(s => s.Id).ToList();
+            var tasks = (await _context.StageTasks.AsNoTracking().Where(t => stageIds.Contains(t.StageId))
+                .Select(t => new { t.StageId, t.Progress, t.Weight }).ToListAsync()).ToLookup(t => t.StageId);
+            // نسبة المشروع كـ StudyRules.ProjectProgress: مراحل العمل، المغلقة 100، وغيرها من مهامها الموزونة
+            var progress = stages.GroupBy(s => s.ProjectId).ToDictionary(g => g.Key, g => StudyRules.Weighted(g.Select(s =>
+                (s.Status == StudyStageStatus.Closed ? 100m : StudyRules.Weighted(tasks[s.Id].Select(t => (t.Progress, t.Weight))), s.Weight))));
+            return projects.Select(p => new StudyProjectReminderRow(p.Id, p.BranchId, p.Code, p.Name, p.ManagerUserId, p.PlannedEndDate,
+                progress.GetValueOrDefault(p.Id), p.EndIn14NotifiedAt, p.EndIn3NotifiedAt, p.Progress80NotifiedAt)).ToList();
+        }
+
+        public async Task MarkRemindersAsync(int projectId, DateTime? endIn14, DateTime? endIn3, DateTime? progress80)
+        {
+            var project = await _context.StudyProjects.FirstAsync(p => p.Id == projectId);
+            if (endIn14 != null) project.EndIn14NotifiedAt = endIn14;
+            if (endIn3 != null) project.EndIn3NotifiedAt = endIn3;
+            if (progress80 != null) project.Progress80NotifiedAt = progress80;
+            await _context.SaveChangesAsync();
         }
 
         public async Task UpdateAsync(StudyProject project, byte[]? expectedRowVersion = null)

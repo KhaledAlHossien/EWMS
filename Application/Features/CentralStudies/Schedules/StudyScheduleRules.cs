@@ -6,7 +6,7 @@ namespace Application.Features.CentralStudies.Schedules
 {
     /// <summary>
     /// خطوة الجدول الزمني لتنفيذ المشروع الإلزامية (قرار المستخدم 2026-12-03): بعد اعتماد ضبط الجودة يرفع التخطيط وإدارة المشاريع
-    /// (UploadStudyExecutionSchedule، مشاريع فرعه، في المسارين) ملف PDF، وملف XML اختيارياً (من Primavera P6 أو MS Project)
+    /// (UploadStudyExecutionSchedule، مشاريع فرعه، في المسارين) ملف PDF وملف XML (من Primavera P6 أو MS Project)، كلاهما إلزامي منذ 2026-12-20
     /// للعرض التفاعلي، ثم يؤكد الخطوة. الـ PDF وحده إلزامي (قرار المستخدم في اليوم نفسه).
     /// بعد التأكيد (الخطوة 4) يُعتمد بتواقيع مرتبة بحسب المسار (قرار المستخدم 2026-12-10، StudyRules.RequiredSigners):
     /// المركزية = إدارة التصميم ثم إدارة المشاريع ثم رئيس الفرع، والفرع الجغرافي = ضبط الجودة ثم التنسيق والارتباط ثم إدارة المشاريع
@@ -43,9 +43,18 @@ namespace Application.Features.CentralStudies.Schedules
             && (phase == StudyQualityPhase.QualityApproved || (phase == StudyQualityPhase.ScheduleUploaded && !scheduleApproved))
             && !handoverPending;
 
-        /// <summary>التأكيد: الخطوة 3 وفي المشروع ملف PDF (ملف XML اختياري)</summary>
-        public static bool CanSubmit(Viewer viewer, int branchId, StudyProjectStatus status, StudyQualityPhase phase, bool hasPdf) =>
-            CanUpload(viewer, branchId, status, phase, false) && phase == StudyQualityPhase.QualityApproved && hasPdf;
+        /// <summary>التأكيد: الخطوة 3 وفي المشروع ملفا PDF وXML</summary>
+        public static bool CanSubmit(Viewer viewer, int branchId, StudyProjectStatus status, StudyQualityPhase phase, bool hasFiles) =>
+            CanUpload(viewer, branchId, status, phase, false) && phase == StudyQualityPhase.QualityApproved && hasFiles;
+
+        /// <summary>ملفا الجدول الزمني (PDF وXML) كلاهما إلزامي قبل التأكيد (2026-12-20)</summary>
+        public static bool HasBothFiles(IEnumerable<int> kinds)
+        {
+            var set = kinds.ToHashSet();
+            return set.Contains((int)StudyScheduleFileKind.Pdf) && set.Contains((int)StudyScheduleFileKind.Xml);
+        }
+
+        public const string BothFilesRequired = "ارفع ملفي الجدول الزمني لتنفيذ المشروع (PDF وXML) قبل التأكيد";
 
         /// <summary>400 بسبب واضح حين لا تسمح حالة المشروع بالرفع (الصلاحية والفرع يُفحصان قبلها)</summary>
         public static void EnsureUploadAllowed(StudyProject project, bool handoverPending, StudyScheduleFileKind kind)

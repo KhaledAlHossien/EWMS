@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using Application.DTOs.Request.CentralStudies;
 using Application.Features.CentralStudies;
 using Application.Features.CentralStudies.Requests;
@@ -69,6 +69,14 @@ public sealed class StudyVerbalRequestTests : IDisposable
         StudyRequestSupport.Normalize(entity);
         Assert.Equal(StudyRules.VerbalRequestNumber, entity.RequestNumber);
         Assert.True(entity.IsVerbal);
+    }
+
+    [Fact]
+    public void A_new_verbal_request_is_no_longer_accepted()
+    {
+        var errors = new Application.Features.CentralStudies.Requests.Commands.Create.CreateStudyRequestCommandValidator()
+            .Validate(new Application.Features.CentralStudies.Requests.Commands.Create.CreateStudyRequestCommand(Form(isVerbal: true, number: ""))).Errors;
+        Assert.Contains(errors, e => e.ErrorMessage == StudyRequestSupport.VerbalClosed);
     }
 
     [Theory]

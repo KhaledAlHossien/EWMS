@@ -269,6 +269,17 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         await UpdateOrder(order.Id, created.Id, [Staff(1, 0), Staff(2, 3)]);
         Assert.Equal((int)StudyDocumentStatus.PendingApproval, (await SubmitOrder(order.Id)).Status);
 
+        // اعتماد رئيس الفرع لأمر البدء ينشئ المشروع فوراً باسمه في الأمر (2026-12-20)، بلا خطوة إنشاء من إدارة المشاريع
+        Assert.Empty(_db.StudyProjects);
+        _db.StudyAssignments.Single().ProjectCode = "0-26-N-0004-7";   // التكليف المولَّد له كود؛ بلا كود يبقى الإنشاء يدوياً
+        _db.SaveChanges();
+        _db.ChangeTracker.Clear();
+        var orderRow = _db.StudyApprovals.Single(a => a.StartOrderId == order.Id);
+        await Decide(Head, orderRow.Id, StudyDecision.Approved);
+        var project = await _db.StudyProjects.SingleAsync();
+        Assert.Equal(("تأهيل مدرسة", 1, StudyProjectStatus.Running, order.Id), (project.Name, project.Version, project.Status, project.StartOrderId));
+        Assert.True(_db.StudyActivityLogs.Any(l => l.Title.Contains("تلقائياً") || l.Details!.Contains("تلقائياً")));
+
         // اختصاص مستعمل في كوادر أمر بدء لا يُحذف
         Assert.True(await new StudyLookupService(_db).DisciplineInUseAsync(2));
     }
@@ -594,6 +605,7 @@ public sealed class StudyDiwanWorkflowTests : IDisposable
         OrderDate = Date,
         StudyStartDate = Date,
         StudyDeadline = Date.AddDays(7),
+        ProjectName = "تأهيل مدرسة",
         Staff = staff ?? []
     };
 

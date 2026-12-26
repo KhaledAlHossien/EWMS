@@ -1,4 +1,4 @@
-using Application.Common;
+﻿using Application.Common;
 using Application.Features.CentralStudies.Schedules;
 using Application.Interfaces.CentralStudies;
 using Application.Interfaces.Identity;
@@ -74,7 +74,9 @@ namespace Application.Features.CentralStudies.Projects
         {
             if (approved)
             {
-                project.QualityPhase = StudyQualityPhase.QualityApproved;
+                // إصدار بعد الأول (مشروع أُعيد فتحه): يكتمل هنا بلا الجدول الزمني والطباعة والأرشفة والتسليم (2026-12-20)
+                if (StudyRules.CompletesAtQuality(project)) StudyRules.CompleteVersion(project, now);
+                else project.QualityPhase = StudyQualityPhase.QualityApproved;
                 project.QualityBranchHeadApprovedAt = now;
             }
             else
@@ -109,9 +111,18 @@ namespace Application.Features.CentralStudies.Projects
                     StudyEntityType.Project, project.Id, StudyRules.ManagerRecipients(project));
                 return;
             }
+            if (StudyRules.CompletesAtQuality(project))
+            {
+                await _service.CompleteRevisionAsync(project.Id, project.Version, DateTime.Now);
+                await _service.SaveAsync();
+                var done = $"وقّع رئيس الفرع اعتماد ضبط الجودة للمشروع {label}: اكتمل الإصدار V{project.Version}";
+                await _projects.NotifyPlanManagersAsync(project, "اكتمل إصدار مشروع دراسات", done);
+                await _kit.NotifyBranchHeadsAsync(project, "اكتمل إصدار مشروع دراسات", $"اكتمل الإصدار V{project.Version}");
+                return;
+            }
             const string next = "الخطوة التالية رفع الجدول الزمني لتنفيذ المشروع من التخطيط وإدارة المشاريع، ثم تواقيع اعتماده، ثم الطباعة والأرشفة وتسليم المشروع";
             await _schedule.NotifyUploadersAsync(project, "مشروع بانتظار الجدول الزمني لتنفيذ المشروع",
-                $"وقّع رئيس الفرع اعتماد ضبط الجودة للمشروع {label}: ارفع الجدول الزمني لتنفيذ المشروع (ملف PDF، وXML اختياري) ثم أكّده");
+                $"وقّع رئيس الفرع اعتماد ضبط الجودة للمشروع {label}: ارفع الجدول الزمني لتنفيذ المشروع (ملفي PDF وXML) ثم أكّده");
             await _projects.NotifyPlanManagersAsync(project, "اعتُمدت خطوة ضبط الجودة",
                 $"اعتمد ضبط الجودة ورئيس الفرع المشروع {label}: {next}");
             // إدارة التصميم تُعلَم كإدارة المشاريع (2026-12-10): حاملو SignStudyAsDesignManagement في فرع المشروع

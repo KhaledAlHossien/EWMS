@@ -95,6 +95,9 @@ namespace Application.Features.CentralStudies.Projects
             // قرار موقّعي المخطط يُحسب من سطوره في التفاصيل (DetailAsync)
             dto.CanApproveSchedule = dto.CanReturnSchedule = false;
             dto.CanConfirmHandover = StudyArchiveRules.CanConfirmHandover(viewer, dto.BranchId, status, phase);
+            // إعادة فتح المشروع المسلَّم كإصدار جديد، وتعديل تاريخ نهايته بسبب (2026-12-20)
+            dto.CanReopen = inScope && viewer.Has(StudyPermissions.ReopenProject) && status == StudyProjectStatus.Completed;
+            dto.CanChangeEndDate = StudyEndDateRules.CanChangeProject(viewer, dto.BranchId, status, access);
 
             // خطوة ضبط الجودة الإلزامية: إحالة من يدير مراحل العمل، واعتماد قسم الجودة أو إعادته
             var workStages = dto.Stages.Where(s => !s.IsQualityControl && s.LinkedDocument == (int)StudyLinkedDocument.None).ToList();
@@ -119,9 +122,14 @@ namespace Application.Features.CentralStudies.Projects
             dto.CanCloseStages = plan && viewer.Has("CloseStudyStage");
             // إضافة مهمة: القسم المسؤول عن المرحلة فقط، ومرحلة الخطوة الحالية — القاعدة نفسها في StudyStageSupport.StageDto
             foreach (var s in dto.Stages)
+            {
                 s.CanAddTask = open && inScope && StudyRules.CanManageStage(access, phase, s.IsQualityControl)
                                && s.Status != (int)StudyStageStatus.Closed && viewer.Has("CreateStudyTask")
                                && StudyRules.CanManageStageTasks(viewer, s.ResponsibleDepartmentId);
+                // القاعدة نفسها في StudyEndDateRules.CanChangeStage (StudyStageSupport.StageDto)
+                s.CanChangeEndDate = open && inScope && viewer.Has("EditStudyStage") && s.LinkedDocument == (int)StudyLinkedDocument.None
+                                     && s.Status != (int)StudyStageStatus.Closed && StudyRules.CanManageStage(access, phase, s.IsQualityControl);
+            }
         }
 
         public static bool IsOpen(StudyProject p) => p.Status is StudyProjectStatus.Running or StudyProjectStatus.Suspended;
@@ -202,7 +210,7 @@ namespace Application.Features.CentralStudies.Projects
             // تسليم معلّق بالتواقيع القديمة (قبل 2026-12-10؛ الهجرة حذفت المعلّق منها — احتياط)
             var handoverPending = StudyScheduleRules.IsHandoverPending(dto.Approvals.Select(a => (StudyDecision)a.Decision));
             if (handoverPending) dto.CanReferToQuality = dto.CanUploadSchedule = dto.CanConfirmHandover = false;
-            // الجدول الزمني لتنفيذ المشروع: ملفاه لمن يراه، والتأكيد في الخطوة 3 بعد رفع الـ PDF (الـ XML اختياري)
+            // الجدول الزمني لتنفيذ المشروع: ملفاه لمن يراه، والتأكيد في الخطوة 3 بعد رفع ملفي PDF وXML
             dto.CanViewSchedule = StudyScheduleRules.CanView(viewer, entity.BranchId, scope.IsFull);
             // تقارير ضبط الجودة بجولاتها: لصاحب الرؤية الكاملة ولقسم الجودة
             if (await _reports.CanViewAsync(viewer, entity)) dto.QualityReports = await _reports.AllAsync(entity);
@@ -210,7 +218,7 @@ namespace Application.Features.CentralStudies.Projects
             {
                 dto.ScheduleFiles = await _service.GetScheduleFilesAsync(id);
                 dto.CanSubmitSchedule = StudyScheduleRules.CanSubmit(viewer, entity.BranchId, entity.Status, entity.QualityPhase,
-                    dto.ScheduleFiles.Any(f => f.Kind == (int)StudyScheduleFileKind.Pdf));
+                    StudyScheduleRules.HasBothFiles(dto.ScheduleFiles.Select(f => f.Kind)));
             }
             // تواقيع المخطط: يراها من يرى المخطط أو يوقّع أحد سطورها، والقرار لمن حان دوره (لا قرار مع تسليم معلّق)
             var scheduleApprovals = await _kit.ApprovalsAsync(ApprovalOwner.OfSchedule(entity));
@@ -223,6 +231,9 @@ namespace Application.Features.CentralStudies.Projects
             if (scope.IsFull || dto.CanApproveQualityAsBranchHead || qualityApprovals.Any(a => a.SignerUserId == viewer.Id)
                 || (await _kit.PlanAccessAsync(viewer, entity)).Quality)
                 dto.QualityApprovals = qualityApprovals;
+            // إصدارات إعادة الفتح للجميع ممن يرى المشروع، وتعديلات تواريخ النهاية لصاحب الرؤية الكاملة
+            dto.VersionHistory = await _service.GetRevisionsAsync(id);
+            if (scope.IsFull) dto.EndDateHistory = await _service.GetEndDateChangesAsync(id);
             // تواقيع التسليم لمن وقّع سطراً منها أو يملك صلاحية توقيع سطر منها (أو الرؤية الكاملة)
             if (!scope.CanSeeApprovals(viewer, dto.Approvals)) dto.Approvals = [];
             return dto;

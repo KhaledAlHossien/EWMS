@@ -8,8 +8,7 @@
         public DateTime AssignmentDate { get; set; }
         /// <summary>يُستخدم عند غياب رقم أرشيف ديوان الإدارة من الطلب المرتبط.</summary>
         public string? AdminArchiveNumber { get; set; }
-        public decimal? AllocatedBudget { get; set; }
-        /// <summary>الميزانية المرصودة للجهة المستفيدة (اختيارية) — غير الميزانية المخصصة</summary>
+        /// <summary>الميزانية المرصودة للجهة المستفيدة (اختيارية)</summary>
         public decimal? BeneficiaryBudget { get; set; }
         public string ScopeSummary { get; set; } = string.Empty;
         public bool NeedsTechnicalEvaluation { get; set; }
@@ -18,7 +17,7 @@
         public bool NeedsFinalRecommendation { get; set; }
         public DateTime ReferralDate { get; set; }
         public DateTime ResponseDeadline { get; set; }
-        /// <summary>1 عاجل جداً وسري، 2 عاجل، 3 عادي</summary>
+        /// <summary>1 عاجل جداً وسري، 2 عاجل وسري، 3 عادي وسري (كلها سرية — 2026-12-20)</summary>
         public int Priority { get; set; }
         public byte[]? RowVersion { get; set; }
     }

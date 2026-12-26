@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Application.Common;
 using Application.DTOs.Response.Reports;
 using Application.Interfaces.Reports;
@@ -65,8 +65,9 @@ namespace Application.Features.Reports
                 switch (filter.Type)
                 {
                     case ReportFilterType.Date:
-                        if (!DateTime.TryParseExact(raw, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+                        if (!DateTime.TryParseExact(raw, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
                             throw new InvalidOperationException($"«{filter.Label}» تاريخ غير صحيح");
+                        if (Common.DateRules.IsTooEarly(day)) throw new InvalidOperationException(Common.DateRules.TooEarly(filter.Label));
                         break;
                     case ReportFilterType.Number:
                         if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) || number < 0 || number > 100_000)

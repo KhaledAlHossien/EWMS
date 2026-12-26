@@ -22,5 +22,9 @@ internal static class TestDecider
             Schedule(db, kit));
 
     public static StudyApprovalDecider Of(DataContext db, StudyKit kit) =>
-        new(new StudyApprovalService(db), new UserSignatureService(db), new StudyResponseService(db), kit, Schedule(db, kit), Quality(db, kit));
+        new(new StudyApprovalService(db), new UserSignatureService(db), new StudyResponseService(db), kit, Schedule(db, kit), Quality(db, kit), Creator(db, kit));
+
+    public static StudyProjectCreator Creator(DataContext db, StudyKit kit) =>
+        new(new StudyProjectService(db), new StudyStartOrderService(db), new StudyAssignmentService(db), new StudyDiwanTransactionService(db), kit,
+            new StudyProjectSupport(new StudyProjectService(db), new StudyStageService(db), kit, new StudyQualityReportSupport(new StudyProjectService(db), kit)));
 }

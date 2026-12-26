@@ -12,6 +12,8 @@
         public DateTime OrderDate { get; set; }
         public DateTime StudyStartDate { get; set; }
         public DateTime StudyDeadline { get; set; }
+        /// <summary>اسم المشروع (≤ 200، إلزامي عند الإرسال): يُنشأ المشروع به تلقائياً عند اعتماد الأمر، وتواريخه من مدة الدراسة</summary>
+        public string? ProjectName { get; set; }
         /// <summary>الكوادر: عدد من كل اختصاص (اختصاص مرة واحدة). تُزامَن بالاختصاص في كل حفظ.</summary>
         public List<ResponseStaffFormDto> Staff { get; set; } = [];
         public List<StudyItemFormDto> Resources { get; set; } = [];

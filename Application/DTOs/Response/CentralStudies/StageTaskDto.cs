@@ -30,6 +30,8 @@
         public byte[] RowVersion { get; set; } = [];
         public bool CanEdit { get; set; }
         public bool CanUpdateProgress { get; set; }
+        /// <summary>تعديل تاريخ نهاية المهمة بسبب (StudyTasks/EndDate): CanEdit والمهمة غير منجزة</summary>
+        public bool CanChangeEndDate { get; set; }
         /// <summary>الحذف: CanEdit وليست مهمة رفع تقرير ضبط الجودة (الإلزامية لا تُحذف)</summary>
         public bool CanDelete { get; set; }
 

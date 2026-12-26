@@ -20,7 +20,7 @@ namespace API.SystemBuild
             IConfiguration configuration)
         {
             // أخطاء ربط الطلب (JSON خاطئ النوع، حقل ناقص…) تعود بالشكل الموحّد نفسه وبعربية دائماً بدل نص إطار العمل بالإنجليزية
-            services.AddControllers().ConfigureApiBehaviorOptions(options =>
+            services.AddControllers(options => options.Filters.Add<API.Filters.MinimumDateFilter>()).ConfigureApiBehaviorOptions(options =>
                 options.InvalidModelStateResponseFactory = context =>
                 {
                     var errors = context.ModelState

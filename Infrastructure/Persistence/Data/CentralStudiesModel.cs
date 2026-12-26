@@ -105,7 +105,6 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.AssignmentNumber).HasMaxLength(30).IsRequired();
                 e.Property(x => x.AssignmentDate).HasColumnType("date");
                 e.Property(x => x.ProjectCode).HasMaxLength(100);
-                e.Property(x => x.AllocatedBudget).HasPrecision(18, 2);
                 e.Property(x => x.BeneficiaryBudget).HasPrecision(18, 2);
                 e.Property(x => x.ScopeSummary).HasMaxLength(4000).IsRequired();
                 e.Property(x => x.ReferralDate).HasColumnType("date");
@@ -218,6 +217,7 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.OrderDate).HasColumnType("date");
                 e.Property(x => x.StudyStartDate).HasColumnType("date");
                 e.Property(x => x.StudyDeadline).HasColumnType("date");
+                e.Property(x => x.ProjectName).HasMaxLength(200);
                 e.Property(x => x.Status).HasConversion<int>();
                 e.Property(x => x.RowVersion).IsRowVersion();
 
@@ -498,6 +498,27 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.UploadedBy).WithMany().HasForeignKey(x => x.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => new { x.ProjectId, x.ReferredAt }).IsUnique();
                 e.HasIndex(x => x.StorageKey).IsUnique();
+            });
+
+            // إصدارات المشروع المسلَّم وتعديلات تواريخ النهاية (2026-12-20)
+            builder.Entity<StudyProjectRevision>(e =>
+            {
+                e.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+                e.Property(x => x.PreviousPlannedEndDate).HasColumnType("date");
+                e.Property(x => x.PreviousActualEndDate).HasColumnType("date");
+                e.HasOne(x => x.Project).WithMany(p => p.Revisions).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.ReopenedBy).WithMany().HasForeignKey(x => x.ReopenedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => new { x.ProjectId, x.Version }).IsUnique();
+            });
+            builder.Entity<StudyEndDateChange>(e =>
+            {
+                e.Property(x => x.Title).HasMaxLength(300).IsRequired();
+                e.Property(x => x.Reason).HasMaxLength(500).IsRequired();
+                e.Property(x => x.OldEndDate).HasColumnType("date");
+                e.Property(x => x.NewEndDate).HasColumnType("date");
+                e.HasOne(x => x.Project).WithMany(p => p.EndDateChanges).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.ChangedBy).WithMany().HasForeignKey(x => x.ChangedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => new { x.ProjectId, x.EntityType, x.EntityId });
             });
 
             // ==================== سجل الدراسة والترقيم ====================

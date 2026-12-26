@@ -25,7 +25,10 @@ namespace Application.Features.CentralStudies.Stages.Commands.Update
             StudyStageSupport.EnsureOpen(stage.Project);
             StudyRules.EnsureWorkStage(stage, "تُعدَّل");
             await _kit.EnsureCanManageStageAsync(viewer, stage.Project, stage.IsQualityControl);
-            var name = StudyStageSupport.EnsureUniqueName(request.Dto.Name, await _service.GetStagesAsync(stage.ProjectId), stage.Id);
+            var stages = await _service.GetStagesAsync(stage.ProjectId);
+            var name = StudyStageSupport.EnsureUniqueName(request.Dto.Name, stages, stage.Id);
+            StudyRules.EnsureWeightTotal(stages.Where(s => s.Id != stage.Id && s.LinkedDocument == StudyLinkedDocument.None).Select(s => s.Weight),
+                request.Dto.Weight, stage.Weight, StudyRules.StageWeightsName);
             if (stage.IsQualityReport && name != stage.Name)
                 throw new InvalidOperationException(QualityReports.StudyQualityReportRules.StageNameFixed);
             var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, stage.Project, stage.IsQualityControl, viewer);
