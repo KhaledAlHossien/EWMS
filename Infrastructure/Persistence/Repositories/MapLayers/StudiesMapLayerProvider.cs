@@ -1,4 +1,3 @@
-using Application.Common;
 using Application.DTOs.Response.MapLayers;
 using Application.Features.CentralStudies;
 using Application.Interfaces.MapLayers;
@@ -50,7 +49,7 @@ namespace Infrastructure.Persistence.Repositories.MapLayers
         {
             var query = _context.StudyProjects.AsNoTracking().Where(p => p.BranchId == branchId && p.SiteId != null);
 
-            if (Ints(filter, Status) is { Count: > 0 } statuses)
+            if (MapLayerProviderQueries.Ints(filter, Status) is { Count: > 0 } statuses)
             {
                 var values = statuses.Select(s => (StudyProjectStatus)s).ToList();
                 query = query.Where(p => values.Contains(p.Status));
@@ -58,7 +57,7 @@ namespace Infrastructure.Persistence.Repositories.MapLayers
             else
                 query = query.Where(p => p.Status != StudyProjectStatus.Cancelled);
 
-            if (Ints(filter, WorkType) is { Count: > 0 } workTypes)
+            if (MapLayerProviderQueries.Ints(filter, WorkType) is { Count: > 0 } workTypes)
             {
                 var values = workTypes.Select(s => (StudyWorkType)s).ToList();
                 query = query.Where(p => values.Contains(p.Request.WorkType));
@@ -68,32 +67,10 @@ namespace Infrastructure.Persistence.Repositories.MapLayers
                 .GroupBy(p => p.SiteId!.Value)
                 .Select(g => new { SiteId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.SiteId, x => x.Count);
-            var siteIds = perSite.Keys.ToList();
-            var sites = await _context.Sites.AsNoTracking()
-                .Where(s => siteIds.Contains(s.Id))
-                .OrderBy(s => s.Name)
-                .Select(s => new MapSiteDto
-                {
-                    Id = s.Id,
-                    Name = s.Name,
-                    Description = s.Description,
-                    GovernorateCode = s.GovernorateCode,
-                    Latitude = s.Latitude,
-                    Longitude = s.Longitude
-                }).ToListAsync();
-
-            foreach (var site in sites)
-            {
-                site.GovernorateName = Governorates.NameOf(site.GovernorateCode);
-                site.Count = perSite[site.Id];
-            }
-            return sites;
+            return await MapLayerProviderQueries.SitesAsync(_context, perSite);
         }
 
         public Task<List<int>> BranchesWithDataAsync() =>
             _context.StudyProjects.AsNoTracking().Where(p => p.SiteId != null).Select(p => p.BranchId).Distinct().ToListAsync();
-
-        private static List<int> Ints(IReadOnlyDictionary<string, List<string>> filter, string key) =>
-            filter.TryGetValue(key, out var values) ? values.Select(v => int.TryParse(v, out var n) ? n : 0).Where(n => n > 0).ToList() : [];
     }
 }

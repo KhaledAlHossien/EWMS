@@ -1,0 +1,10 @@
+namespace Application.DTOs.Request.EngineeringSupervision
+{
+    /// <summary>نوع المرفق وشرحه (تُعدَّل بعد الرفع: شرح صور الزيارة مثلاً)</summary>
+    public class SupervisionAttachmentFormDto
+    {
+        /// <summary>1 صورة الوثيقة الموقّعة، 2 صورة ميدانية، 3 كتاب، 4 ملف آخر</summary>
+        public int Kind { get; set; }
+        public string? Caption { get; set; }
+    }
+}

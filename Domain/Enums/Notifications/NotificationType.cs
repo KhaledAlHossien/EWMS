@@ -34,6 +34,10 @@
         StudyProjectReactivated = 30,        // أُعيد تفعيل مشروع دراسات ملغى
         StudyProjectDepartmentAdded = 31,    // أُضيف قسمك مشاركاً في مشروع دراسات (لرئيس القسم)
         StudyStageAssigned = 32,             // أُسندت إلى قسمك مرحلة في مشروع دراسات (لمن يوزّع مهامها في القسم)
-        StudyProjectProgress = 33            // محطة في مشروع دراسات يتابعه (لحاملي FollowStudyProjects في فرعه — إدارة المشاريع)
+        StudyProjectProgress = 33,           // محطة في مشروع دراسات يتابعه (لحاملي FollowStudyProjects في فرعه — إدارة المشاريع)
+        SupervisionStudyReady = 34,          // دراسة سُلّمت وجاهزة للتنفيذ (لمن يفتح مشاريع الإشراف)، أو تغيّر إصدار دراسة لها مشروع إشراف (لمتابعه)
+        SupervisionProjectAssigned = 35,     // عُيّنت متابعاً لمشروع إشراف
+        SupervisionGuaranteeExpiring = 36,   // كفالة محجوزة تنتهي قريباً أو انتهت (لمتابع المشروع، وإلا لمن يعدّل الكفالات في الفرع)
+        SupervisionProjectStale = 37         // مشروع إشراف جارٍ بلا تحديث منذ مدة الإعدادات (لمتابعه، وإلا لمن يعدّل المشاريع في الفرع)
     }
 }

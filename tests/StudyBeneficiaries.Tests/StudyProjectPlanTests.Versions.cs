@@ -276,7 +276,7 @@ public sealed partial class StudyProjectPlanTests
     private async Task<StudyProjectDto> Reopen(int user, string reason)
     {
         var kit = Kit(user);
-        return await new ReopenStudyProjectCommandHandler(new StudyProjectService(_db), kit, ProjectSupport(kit))
+        return await new ReopenStudyProjectCommandHandler(new StudyProjectService(_db), kit, ProjectSupport(kit), TestDecider.Supervision(_db))
             .Handle(new ReopenStudyProjectCommand(CentralProject, new StudyProjectReopenDto { Reason = reason, PlannedEndDate = DateTime.Today.AddMonths(2) }), default);
     }
 

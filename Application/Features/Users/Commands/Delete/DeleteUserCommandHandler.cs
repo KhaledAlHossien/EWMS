@@ -1,6 +1,7 @@
 using Application.Interfaces.AssignedTasks;
 using Application.Interfaces.CentralStudies;
 using Application.Interfaces.DeviceInventory;
+using Application.Interfaces.EngineeringSupervision;
 using Application.Interfaces.Identity;
 using Application.Interfaces.Maintenance;
 using Application.Interfaces.MapLayers;
@@ -24,6 +25,7 @@ namespace Application.Features.Users.Commands.Delete
         private readonly IMapEntryService _mapEntries;
         private readonly IReportLogService _reportLog;
         private readonly IStudyReferenceService _studies;
+        private readonly ISupervisionReferenceService _supervision;
 
         public DeleteUserCommandHandler(
             IUserService userService,
@@ -37,9 +39,11 @@ namespace Application.Features.Users.Commands.Delete
             IMapLayerService mapLayers,
             IMapEntryService mapEntries,
             IReportLogService reportLog,
-            IStudyReferenceService studies)
+            IStudyReferenceService studies,
+            ISupervisionReferenceService supervision)
         {
             _studies = studies;
+            _supervision = supervision;
             _reportLog = reportLog;
             _mapLayers = mapLayers;
             _mapEntries = mapEntries;
@@ -88,6 +92,9 @@ namespace Application.Features.Users.Commands.Delete
 
             if (await _studies.ExistsForUserAsync(user.Id))
                 throw new InvalidOperationException("لا يمكن حذف موظف له سجلات في فرع الدراسات (مستندات أو تواقيع أو فرق ومهام مشاريع) — عطّل حسابه بدلاً من ذلك");
+
+            if (await _supervision.ExistsForUserAsync(user.Id))
+                throw new InvalidOperationException("لا يمكن حذف موظف له سجلات في الإشراف الهندسي (مشاريع أو عقود أو كفالات أو مرفقات أو سجل نشاط) — عطّل حسابه بدلاً من ذلك");
 
             return await _userService.DeleteAsync(user);
         }

@@ -53,6 +53,20 @@ namespace Application
             services.AddScoped<Application.Features.CentralStudies.StartOrders.StudyStartOrderSupport>();
             services.AddScoped<Application.Features.CentralStudies.DiwanTransactions.StudyDiwanTransactionSupport>();
 
+            // فرع الإشراف الهندسي
+            services.AddScoped<Application.Features.EngineeringSupervision.SupervisionKit>();
+            services.AddScoped<Application.Features.EngineeringSupervision.SupervisionStudyNotices>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Settings.SupervisionSettingsSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.ExecutingBranches.SupervisionExecutingBranchSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Contractors.SupervisionContractorSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Projects.SupervisionProjectSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Studies.SupervisionStudySupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Boqs.SupervisionBoqSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Contracts.SupervisionContractSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Guarantees.SupervisionGuaranteeSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Attachments.SupervisionAttachmentSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.SupervisionAlerts>();
+
             // بقية الميزات: الدوال المشتركة بين عملياتها — صنف «Support» لكل ميزة بالنمط نفسه
             services.AddScoped<Application.Features.AssignedTasks.AssignedTaskExtrasSupport>();
             services.AddScoped<Application.Features.AssignedTasks.TaskTemplatesSupport>();

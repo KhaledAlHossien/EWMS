@@ -16,7 +16,7 @@ namespace Application.Features.CentralStudies.Lookups.SubBeneficiaries.Commands.
         {
             var entity = await _service.GetSubBeneficiaryAsync(request.Id) ?? throw new KeyNotFoundException("الجهة الفرعية غير موجودة");
             if ((await _service.SubBeneficiariesInUseAsync([entity.Id])).Count > 0)
-                throw new InvalidOperationException("لا تُحذف جهة فرعية مختارة في طلبات دراسة — عطّلها بدلاً من ذلك");
+                throw new InvalidOperationException("لا تُحذف جهة فرعية مختارة في طلبات دراسة أو مشاريع إشراف — عطّلها بدلاً من ذلك");
             await _service.RemoveAsync(entity);
             return Unit.Value;
         }

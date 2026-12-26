@@ -208,6 +208,9 @@ sudo -u ewms touch /mnt/ewms-files/.t && sudo -u ewms rm /mnt/ewms-files/.t && e
   sudo nano /etc/nginx/sites-enabled/ewms      # الصق كتلة StudyAttachments من deploy/linux/split/nginx-ewms.conf
   sudo nginx -t && sudo systemctl reload nginx
   ```
+- **مرفقات فرع الإشراف الهندسي (2026-12-26):** كتلة مطابقة `location ^~ /api/SupervisionAttachments/` في الملفين. تُحفظ في المجلد نفسه
+  (`supervision/projects/{رقم مشروع الإشراف}/…` و`supervision/contractors/{رقم المقاول}/…`) وبالشروط نفسها. بدون الكتلة يعمل كل شيء،
+  لكن الملف الأكبر من `client_max_body_size` العام (105m) يُرفض.
 - **تنزيل كل مخططات المشروع بملف ZIP (2026-12-10):** كتلة ثانية `location ^~ /api/StudyDownloads/` بجانبها في الملفين (`proxy_buffering off`،
   ومهلة 3600s): يُبنى الأرشيف أثناء الإرسال فلا يُعرف حجمه مسبقاً. أضفها على الخادم الحالي بالطريقة نفسها (قبل `location /api/`).
   الرابط يحمل رمزاً صالحاً دقيقتين (`?token=`) فيظهر في سجل وصول Nginx — لا خطر منه بعد انتهائه، وهو مقيّد بالمستخدم وجلسته.
@@ -215,7 +218,7 @@ sudo -u ewms touch /mnt/ewms-files/.t && sudo -u ewms rm /mnt/ewms-files/.t && e
 - الحد الفعلي هو **مساحة المجلد**: راقبها (`df -h /mnt/ewms-files`)، وراعِ حجم نسخته الاحتياطية.
 
 **كيف يعمل:**
-- اسم الملف على القرص عشوائي: `vacations|tasks|map-files|studies/<سنة>/<شهر>/<معرّف>`؛ الاسم الأصلي في القاعدة فقط. لا يقدّم Nginx المجلد أبداً:
+- اسم الملف على القرص عشوائي: `vacations|tasks|map-files|studies|supervision/<سنة>/<شهر>/<معرّف>` (ومرفقات الدراسات والإشراف في مجلد لكل مشروع)؛ الاسم الأصلي في القاعدة فقط. لا يقدّم Nginx المجلد أبداً:
   كل تنزيل يمرّ عبر الـ API بالصلاحيات نفسها.
 - **الملفات السابقة للتحويل تبقى في القاعدة** وتُقرأ منها كما هي (لا أداة لنقلها — قرار 2026-10-14). لا ترجع إلى `Database` بعد وجود ملفات
   في المجلد إلا مع إبقاء `FileStorage__Root` مضبوطاً (الملفات ذات المفتاح تُقرأ منه دائماً).

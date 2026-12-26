@@ -1,4 +1,5 @@
 using Application.DTOs.Response.CentralStudies;
+using Application.Features.EngineeringSupervision;
 using Application.Interfaces.CentralStudies;
 using Domain.Entities.CentralStudiesBranch;
 using Domain.Enums.CentralStudiesBranch;
@@ -11,12 +12,14 @@ namespace Application.Features.CentralStudies.Projects.Commands.Reopen
         private readonly IStudyProjectService _service;
         private readonly StudyKit _kit;
         private readonly StudyProjectSupport _support;
+        private readonly SupervisionStudyNotices _supervision;
 
-        public ReopenStudyProjectCommandHandler(IStudyProjectService service, StudyKit kit, StudyProjectSupport support)
+        public ReopenStudyProjectCommandHandler(IStudyProjectService service, StudyKit kit, StudyProjectSupport support, SupervisionStudyNotices supervision)
         {
             _service = service;
             _kit = kit;
             _support = support;
+            _supervision = supervision;
         }
 
         public async Task<StudyProjectDto> Handle(ReopenStudyProjectCommand request, CancellationToken ct)
@@ -54,6 +57,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.Reopen
                     StudyEntityType.Project, project.Id);
             await _kit.NotifyBranchHeadsAsync(project, "أُعيد فتح مشروع دراسات", $"إصدار V{version}: {reason}");
             await _kit.NotifyProjectFollowersAsync(project, "أُعيد فتح مشروع دراسات", $"إصدار V{version}: {reason}");
+            await _supervision.ReopenedAsync(project, reason);
             return await _support.DetailAsync(project.Id, viewer);
         }
     }

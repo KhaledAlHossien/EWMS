@@ -84,8 +84,10 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
         public async Task<bool> BeneficiaryCodeExistsAsync(string code, int? excludeId = null) =>
             await _context.StudyBeneficiaries.AnyAsync(x => x.Code == code && x.Id != excludeId);
 
+        // الجهات المستفيدة قائمة مشتركة: يختارها طلب الدراسة ومشروع الإشراف
         public async Task<bool> BeneficiaryInUseAsync(int id) =>
-            await _context.StudyRequests.AnyAsync(x => x.MainBeneficiaryId == id);
+            await _context.StudyRequests.AnyAsync(x => x.MainBeneficiaryId == id)
+            || await _context.SupervisionProjects.AnyAsync(x => x.OwnerBeneficiaryId == id);
 
         public async Task<bool> BeneficiaryHasSubsAsync(int id) =>
             await _context.StudySubBeneficiaries.AnyAsync(x => x.MainBeneficiaryId == id);
@@ -109,6 +111,8 @@ namespace Infrastructure.Persistence.Repositories.CentralStudies
             if (list.Count == 0) return [];
             var used = await _context.StudyRequests.Where(r => r.SubBeneficiaryId != null && list.Contains(r.SubBeneficiaryId.Value))
                 .Select(r => r.SubBeneficiaryId!.Value).Distinct().ToListAsync();
+            used.AddRange(await _context.SupervisionProjects.Where(p => p.SubBeneficiaryId != null && list.Contains(p.SubBeneficiaryId.Value))
+                .Select(p => p.SubBeneficiaryId!.Value).Distinct().ToListAsync());
             return used.ToHashSet();
         }
 

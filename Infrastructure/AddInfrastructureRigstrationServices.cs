@@ -3,6 +3,7 @@ using System.Text;
 using Application.Common;
 using Application.Interfaces.AssignedTasks;
 using Application.Interfaces.CentralStudies;
+using Application.Interfaces.EngineeringSupervision;
 using Application.Interfaces.Common;
 using Application.Interfaces.Dashboard;
 using Application.Interfaces.DeviceInventory;
@@ -18,6 +19,7 @@ using Application.Interfaces.Vacations;
 using Infrastructure.Persistence.Data;
 using Infrastructure.Persistence.Repositories.AssignedTasks;
 using Infrastructure.Persistence.Repositories.CentralStudies;
+using Infrastructure.Persistence.Repositories.EngineeringSupervision;
 using Infrastructure.Persistence.Repositories.Dashboard;
 using Infrastructure.Persistence.Repositories.DeviceInventory;
 using Infrastructure.Persistence.Repositories.Identity;
@@ -69,6 +71,7 @@ namespace Infrastructure
             // مزوّدات طبقات الخرائط من بيانات النظام — ميزة جديدة سجلاتها على المواقع = مزوّد جديد هنا
             services.AddScoped<IMapLayerProvider, DevicesMapLayerProvider>();
             services.AddScoped<IMapLayerProvider, StudiesMapLayerProvider>();
+            services.AddScoped<IMapLayerProvider, SupervisionMapLayerProvider>();
             services.AddSingleton<IMapLayerSettings>(new MapLayerSettings(configuration));
             // محتوى المرفقات: القاعدة (الافتراضي) أو مجلد/مشاركة SMB (FileStorage:Mode=FileSystem)
             services.AddSingleton(new Infrastructure.Files.FileStorageSettings(configuration));
@@ -91,6 +94,7 @@ namespace Infrastructure
 
             // مركز التقارير: تقرير جديد = صنف واحد هنا (الترتيب = ترتيب العرض) + صلاحية سحب في AppPermissions
             services.AddSingleton<IReportSpreadsheet, Infrastructure.Files.ReportSpreadsheet>();
+            services.AddSingleton<ISupervisionItemsSpreadsheet, Infrastructure.Files.SupervisionItemsSpreadsheet>();
             services.AddScoped<IReportLogService, ReportLogService>();
             services.AddScoped<IReport, Infrastructure.Reports.Vacations.VacationsReport>();
             services.AddScoped<IReport, Infrastructure.Reports.Vacations.VacationUsageReport>();
@@ -149,6 +153,20 @@ namespace Infrastructure
             services.AddScoped<IStudyAttachmentService, StudyAttachmentService>();
             services.AddScoped<IStudyActivityLogService, StudyActivityLogService>();
             services.AddScoped<IStudyReferenceService, StudyReferenceService>();
+
+            // فرع الإشراف الهندسي
+            services.AddScoped<ISupervisionSettingsService, SupervisionSettingsService>();
+            services.AddScoped<ISupervisionExecutingBranchService, SupervisionExecutingBranchService>();
+            services.AddScoped<ISupervisionContractorService, SupervisionContractorService>();
+            services.AddScoped<ISupervisionStudyService, SupervisionStudyService>();
+            services.AddScoped<ISupervisionProjectService, SupervisionProjectService>();
+            services.AddScoped<ISupervisionBoqService, SupervisionBoqService>();
+            services.AddScoped<ISupervisionContractService, SupervisionContractService>();
+            services.AddScoped<ISupervisionGuaranteeService, SupervisionGuaranteeService>();
+            services.AddScoped<ISupervisionAttachmentService, SupervisionAttachmentService>();
+            services.AddScoped<ISupervisionActivityLogService, SupervisionActivityLogService>();
+            services.AddScoped<ISupervisionLookupService, SupervisionLookupService>();
+            services.AddScoped<ISupervisionReferenceService, SupervisionReferenceService>();
 
             services.AddScoped<ICurrentUserService, CurrentUserService>();
             services.AddScoped<IPasswordHasher, PasswordHasher>();
