@@ -27,7 +27,8 @@ namespace Application.Features.CentralStudies.Stages.Commands.Update
             await _kit.EnsureCanManageStageAsync(viewer, stage.Project, stage.IsQualityControl);
             var stages = await _service.GetStagesAsync(stage.ProjectId);
             var name = StudyStageSupport.EnsureUniqueName(request.Dto.Name, stages, stage.Id);
-            StudyRules.EnsureWeightTotal(stages.Where(s => s.Id != stage.Id && s.LinkedDocument == StudyLinkedDocument.None).Select(s => s.Weight),
+            // السقف مع مراحل إصدار المرحلة نفسها: مراحل V1 لا تأخذ من أوزان V2
+            StudyRules.EnsureWeightTotal(stages.Where(s => s.Id != stage.Id && StudyRules.InCurrentVersion(s, stage.ProjectVersion)).Select(s => s.Weight),
                 request.Dto.Weight, stage.Weight, StudyRules.StageWeightsName);
             if (stage.IsQualityReport && name != stage.Name)
                 throw new InvalidOperationException(QualityReports.StudyQualityReportRules.StageNameFixed);

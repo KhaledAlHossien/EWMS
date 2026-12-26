@@ -33,7 +33,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Create
             await _kit.EnsureCanManageStageAsync(viewer, project, quality);
             var name = StudyStageSupport.EnsureUniqueName(request.Dto.Name, project.Stages);
             var responsible = await _support.ResolveResponsibleAsync(request.Dto.ResponsibleDepartmentId, project, quality, viewer);
-            StudyRules.EnsureWeightTotal(project.Stages.Where(s => s.LinkedDocument == StudyLinkedDocument.None).Select(s => s.Weight),
+            StudyRules.EnsureWeightTotal(project.Stages.Where(s => StudyRules.InCurrentVersion(s, project.Version)).Select(s => s.Weight),
                 request.Dto.Weight, 0, StudyRules.StageWeightsName);
 
             // مراحل الجودة آخر المشروع دائماً: مرحلة العمل (بعد إعادة الجودة المشروعَ) تُدرج قبل أولاها
@@ -51,6 +51,7 @@ namespace Application.Features.CentralStudies.Stages.Commands.Create
                 Name = name,
                 LinkedDocument = StudyLinkedDocument.None,
                 IsQualityControl = quality,
+                ProjectVersion = project.Version,
                 SortOrder = sortOrder,
                 Weight = request.Dto.Weight,
                 PlannedStartDate = request.Dto.PlannedStartDate?.Date,

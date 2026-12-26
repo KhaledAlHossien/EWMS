@@ -42,10 +42,7 @@ namespace Application.Features.CentralStudies.Projects.Commands.ReferToQuality
             var track = StudyRules.TrackOf(project.Request);
             if (!(await _kit.PlanAccessAsync(viewer, project)).Work)
                 throw new UnauthorizedAccessException(StudyRules.PlanManagerOnly(track));
-            if (!project.Stages.Any(s => !s.IsQualityControl && s.LinkedDocument == StudyLinkedDocument.None))
-                throw new InvalidOperationException("لا مراحل عمل في المشروع — أضفها وأغلقها قبل الإحالة إلى ضبط الجودة");
-            if (project.Stages.Any(s => !s.IsQualityControl && s.Status != StudyStageStatus.Closed))
-                throw new InvalidOperationException("أغلق كل مراحل العمل قبل الإحالة إلى ضبط الجودة");
+            if (StudyRules.ReferProblem(project.Stages, project.Version) is { } problem) throw new InvalidOperationException(problem);
             var rows = await _approvals.GetForOwnerAsync(StudyEntityType.Project, project.Id);
             if (rows.Any(r => r.Decision == StudyDecision.Pending) && rows.All(r => r.Decision != StudyDecision.Rejected))
                 throw new InvalidOperationException("تسليم المشروع قيد التوقيع");

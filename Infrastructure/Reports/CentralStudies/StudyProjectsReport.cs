@@ -66,7 +66,7 @@ namespace Infrastructure.Reports.CentralStudies
             var ids = query.Select(p => p.Id);
             var stages = (await Db.ProjectStages.AsNoTracking()
                     .Where(s => ids.Contains(s.ProjectId) && s.LinkedDocument == StudyLinkedDocument.None)
-                    .Select(s => new { s.Id, s.ProjectId, s.Status, s.Weight }).ToListAsync(ct))
+                    .Select(s => new { s.Id, s.ProjectId, s.Status, s.Weight, Current = s.ProjectVersion == s.Project.Version }).ToListAsync(ct))
                 .ToLookup(s => s.ProjectId);
             var tasks = (await Db.StageTasks.AsNoTracking()
                     .Where(t => ids.Contains(t.Stage.ProjectId) && t.Stage.LinkedDocument == StudyLinkedDocument.None)
@@ -80,7 +80,7 @@ namespace Infrastructure.Reports.CentralStudies
             {
                 var projectStages = stages[p.Id].ToList();
                 var projectTasks = projectStages.SelectMany(s => tasks[s.Id]).ToList();
-                var progress = p.Status == StudyProjectStatus.Completed ? 100m : StudyRules.Weighted(projectStages.Select(s =>
+                var progress = p.Status == StudyProjectStatus.Completed ? 100m : StudyRules.Weighted(projectStages.Where(s => s.Current).Select(s =>
                     (s.Status == StudyStageStatus.Closed ? 100m : StudyRules.Weighted(tasks[s.Id].Select(t => (t.Progress, t.Weight))), s.Weight)));
                 // الانحراف: موجب = تأخر. المكتمل بتاريخ نهايته الفعلي، والجاري بتاريخ اليوم إن تجاوز النهاية المخططة
                 int? delay = p.ActualEndDate is DateTime end ? (end.Date - p.PlannedEndDate.Date).Days

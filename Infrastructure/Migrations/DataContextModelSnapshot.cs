@@ -749,6 +749,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("int");
 
+                    b.Property<int>("ProjectVersion")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ResponsibleDepartmentId")
                         .HasColumnType("int");
 

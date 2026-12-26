@@ -244,7 +244,7 @@ namespace Application.Helper.Profiles
                 .ForMember(d => d.CanConfirmHandover, o => o.Ignore())
                 .ForMember(d => d.ScheduleFiles, o => o.Ignore())
                 .ForMember(d => d.QualityReports, o => o.Ignore())
-                .ForMember(d => d.Progress, o => o.MapFrom(s => StudyRules.ProjectProgress(s.Stages)))
+                .ForMember(d => d.Progress, o => o.MapFrom(s => StudyRules.ProjectProgress(s.Stages, s.Version)))
                 .ForMember(d => d.CreatedByName, o => o.MapFrom(s => s.CreatedBy != null ? s.CreatedBy.FullName : string.Empty))
                 .ForMember(d => d.Departments, o => o.MapFrom(s => s.Departments.OrderBy(x => x.AddedAt)))
                 .ForMember(d => d.Stages, o => o.MapFrom(s => s.Stages.OrderBy(x => x.SortOrder).ThenBy(x => x.Id)))

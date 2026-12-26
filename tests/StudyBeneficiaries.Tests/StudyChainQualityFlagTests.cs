@@ -66,6 +66,7 @@ public sealed class StudyChainQualityFlagTests : IDisposable
 
         var chain = await new StudyRequestService(_db).GetChainAsync(request.Id);
 
+        Assert.Null(chain.ProjectVersion);
         Assert.Null(chain.ProjectQualityPhase);
         Assert.False(chain.ProjectQualityReturned);
     }

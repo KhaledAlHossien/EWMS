@@ -5,6 +5,7 @@ using Application.Features.CentralStudies.Projects;
 using Application.Features.CentralStudies.Projects.Commands.ChangeEndDate;
 using Application.Features.CentralStudies.Projects.Commands.Reopen;
 using Application.Features.CentralStudies.Stages.Commands.ChangeEndDate;
+using Application.Features.CentralStudies.Stages.Commands.Reopen;
 using Domain.Entities.Identity;
 using Domain.Enums.CentralStudiesBranch;
 using Domain.Enums.Notifications;
@@ -165,6 +166,103 @@ public sealed partial class StudyProjectPlanTests
         _db.SaveChanges();
         await reminders.RunAsync(DateTime.Now);
         Assert.Equal(count + 3, _db.Notifications.Count());   // الإشعار الأخير لرئيس الفرع والمتابع والمنسق
+    }
+
+    [Fact]
+    public async Task V2_counts_weights_and_progress_from_its_own_stages_only()
+    {
+        GrantReopen(ProjectManagement);
+        for (var i = 1; i <= 5; i++) await Close(ProjectManagement, (await Create(ProjectManagement, CentralProject, $"مرحلة {i}", Architecture)).Id);   // 100%
+        Assert.True((await Detail(ProjectManagement, CentralProject)).CanReferToQuality);
+        HandOver();
+
+        // إعادة الفتح: 0% ولا إحالة قبل عمل جديد
+        var reopened = await Reopen(ProjectManagement, "ملاحظات الجهة");
+        Assert.Equal(0, reopened.Progress);
+        Assert.False(reopened.CanReferToQuality);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Refer(ProjectManagement, CentralProject));
+        Assert.Contains("V2", refused.Message);
+
+        // مرحلة جديدة بوزن حقيقي رغم اكتمال أوزان V1
+        var added = await Create(ProjectManagement, CentralProject, "تعديل الواجهات", Architecture);
+        Assert.Equal(2, added.ProjectVersion);
+        Assert.Equal(20, added.Weight);
+        var open = await Detail(ProjectManagement, CentralProject);
+        Assert.Equal(0, open.Progress);
+        Assert.False(open.CanReferToQuality);
+        Assert.Contains("أغلق", (await Assert.ThrowsAsync<InvalidOperationException>(() => Refer(ProjectManagement, CentralProject))).Message);
+        await Update(ProjectManagement, added.Id, new StudyStageFormDto { ProjectId = CentralProject, Name = added.Name, Weight = 90, ResponsibleDepartmentId = Architecture });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Create(ProjectManagement, CentralProject, "زائدة", Architecture));   // 90 + 20
+
+        // القائمة والتذكيرات بالقاعدة نفسها
+        var (items, _) = await new StudyProjectService(_db).SearchAsync(new StudyDocumentFilterDto(), 5, 1, 50);
+        Assert.Equal(0, items.Single(p => p.Id == CentralProject).Progress);
+        Assert.Equal(0, (await new StudyProjectService(_db).GetReminderRowsAsync()).Single(p => p.Id == CentralProject).Progress);
+
+        // إعادة فتح مرحلة V1 تنقلها إلى V2: يُرفض ما يتجاوز سقفه، ويُقبل بعد التخفيض
+        var last = _db.ProjectStages.AsNoTracking().Single(s => s.ProjectId == CentralProject && s.Name == "مرحلة 5");
+        Assert.Contains("المتاح", (await Assert.ThrowsAsync<InvalidOperationException>(() => ReopenStage(ProjectManagement, last.Id))).Message);
+        _db.ChangeTracker.Clear();
+        await Update(ProjectManagement, added.Id, new StudyStageFormDto { ProjectId = CentralProject, Name = added.Name, Weight = 80, ResponsibleDepartmentId = Architecture });
+        Assert.Equal(2, (await ReopenStage(ProjectManagement, last.Id)).ProjectVersion);
+        await Close(ProjectManagement, last.Id);
+        Assert.Equal(20, (await Detail(ProjectManagement, CentralProject)).Progress);   // 20 من 100
+        await Close(ProjectManagement, added.Id);
+
+        var ready = await Detail(ProjectManagement, CentralProject);
+        Assert.Equal(100, ready.Progress);
+        Assert.True(ready.CanReferToQuality);
+        await Refer(ProjectManagement, CentralProject);
+        Assert.Equal(2, ReportStage(CentralProject).ProjectVersion);
+    }
+
+    [Fact]
+    public async Task A_v1_stage_reopened_in_v2_is_enough_to_refer()
+    {
+        GrantReopen(ProjectManagement);
+        var work = await Create(ProjectManagement, CentralProject, "المخططات", Architecture);
+        await Close(ProjectManagement, work.Id);
+        await Refer(ProjectManagement, CentralProject);   // مرحلة التقرير من V1
+        await UploadReport(QualityHead, ReportTask(CentralProject).Id);
+        await Close(QualityHead, ReportStage(CentralProject).Id);
+        HandOver();
+        await Reopen(ProjectManagement, "تصحيح");
+
+        await ReopenStage(ProjectManagement, work.Id);
+        Assert.False((await Detail(ProjectManagement, CentralProject)).CanReferToQuality);
+        await Close(ProjectManagement, work.Id);
+        Assert.True((await Detail(ProjectManagement, CentralProject)).CanReferToQuality);
+        await Refer(ProjectManagement, CentralProject);
+        var report = ReportStage(CentralProject);
+        Assert.Equal((2, 0m), (report.ProjectVersion, report.Weight));   // مرحلة التقرير نفسها انتقلت إلى V2
+    }
+
+    [Fact]
+    public async Task The_chain_carries_the_project_version()
+    {
+        GrantReopen(ProjectManagement);
+        HandOver();
+        var requestId = _db.StudyProjects.AsNoTracking().Single(p => p.Id == CentralProject).RequestId;
+        Assert.Equal(1, (await new StudyRequestService(_db).GetChainAsync(requestId)).ProjectVersion);
+        Assert.Equal(2, (await Reopen(ProjectManagement, "تصحيح")).Chain!.ProjectVersion);
+    }
+
+    /// <summary>سُلِّم الإصدار الحالي (بعد الجدول والطباعة والأرشفة والتسليم)</summary>
+    private void HandOver()
+    {
+        _db.ChangeTracker.Clear();
+        var project = _db.StudyProjects.Single(p => p.Id == CentralProject);
+        project.Status = StudyProjectStatus.Completed;
+        project.QualityPhase = StudyQualityPhase.Archived;
+        project.ActualEndDate = DateTime.Today;
+        _db.SaveChanges();
+        _db.ChangeTracker.Clear();
+    }
+
+    private async Task<ProjectStageDto> ReopenStage(int user, int stageId)
+    {
+        var kit = Kit(user);
+        return await new ReopenStudyStageCommandHandler(new StudyStageService(_db), kit, Support(kit)).Handle(new ReopenStudyStageCommand(stageId), default);
     }
 
     private void GrantReopen(int role)
