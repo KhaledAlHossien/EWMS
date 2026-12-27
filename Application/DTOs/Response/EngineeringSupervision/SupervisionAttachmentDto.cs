@@ -3,9 +3,12 @@ namespace Application.DTOs.Response.EngineeringSupervision
     public class SupervisionAttachmentDto
     {
         public int Id { get; set; }
-        /// <summary>1 مشروع، 2 عقد، 3 مقاول، 4 كفالة</summary>
+        /// <summary>1 مشروع، 2 عقد، 3 مقاول، 4 كفالة، 9 وثيقة (ومنها الزيارة ومحضر الحصر وتقرير المواد)</summary>
         public int OwnerType { get; set; }
         public int OwnerId { get; set; }
+        /// <summary>الملاحظة التي توثّقها صورة في زيارة، ومرجعها</summary>
+        public int? FindingId { get; set; }
+        public int? FindingRefNumber { get; set; }
         public int Kind { get; set; }
         public string KindName { get; set; } = string.Empty;
         public string? Caption { get; set; }

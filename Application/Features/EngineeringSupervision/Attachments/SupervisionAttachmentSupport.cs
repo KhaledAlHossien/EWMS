@@ -1,6 +1,8 @@
 using Application.Common;
+using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.Contractors;
 using Application.Features.EngineeringSupervision.Contracts;
+using Application.Features.EngineeringSupervision.Documents;
 using Application.Features.EngineeringSupervision.Guarantees;
 using Application.Features.EngineeringSupervision.Projects;
 using Application.Interfaces.EngineeringSupervision;
@@ -11,52 +13,69 @@ namespace Application.Features.EngineeringSupervision.Attachments
 {
     /// <summary>
     /// ما تتشاركه عمليات المرفقات. العرض بصلاحية عرض المالك، والرفع والتعديل والحذف بصلاحية تعديله ما دام المشروع مفتوحاً
-    /// (ولو كان العقد موقّعاً أو الكفالة مفرجاً عنها)، والحدّ مشاريع فرعه.
+    /// (ولو كان العقد موقّعاً أو الكفالة مفرجاً عنها أو الوثيقة مؤرشفة، إلا آخر صورة موقّعة لها)، والحدّ مشاريع فرعه. ومن خرج إلى
+    /// زيارة وله إدخال نتائجها يرفع صورها.
     /// </summary>
     public class SupervisionAttachmentSupport
     {
         private readonly ISupervisionAttachmentService _service;
+        private readonly ISupervisionFindingService _findings;
         private readonly SupervisionProjectSupport _projects;
         private readonly SupervisionContractSupport _contracts;
         private readonly SupervisionContractorSupport _contractors;
         private readonly SupervisionGuaranteeSupport _guarantees;
+        private readonly SupervisionDocumentSupport _documents;
         private readonly SupervisionKit _kit;
 
-        public SupervisionAttachmentSupport(ISupervisionAttachmentService service, SupervisionProjectSupport projects, SupervisionContractSupport contracts,
-            SupervisionContractorSupport contractors, SupervisionGuaranteeSupport guarantees, SupervisionKit kit)
+        public SupervisionAttachmentSupport(ISupervisionAttachmentService service, ISupervisionFindingService findings, SupervisionProjectSupport projects,
+            SupervisionContractSupport contracts, SupervisionContractorSupport contractors, SupervisionGuaranteeSupport guarantees,
+            SupervisionDocumentSupport documents, SupervisionKit kit)
         {
             _service = service;
+            _findings = findings;
             _projects = projects;
             _contracts = contracts;
             _contractors = contractors;
             _guarantees = guarantees;
+            _documents = documents;
             _kit = kit;
         }
+
+        // ════════════════════ المالك ════════════════════
 
         public async Task<SupervisionAttachmentOwner> OwnerAsync(SupervisionEntityType type, int id, Viewer viewer)
         {
             switch (type)
             {
                 case SupervisionEntityType.Project:
-                    return new(type, id, await _projects.LoadAsync(id, viewer), "المشروع", SupervisionPermissions.ViewProjects, SupervisionPermissions.EditProject);
+                    return new(type, id, await _projects.LoadAsync(id, viewer), "المشروع",
+                        viewer.Has(SupervisionPermissions.ViewProjects), viewer.Has(SupervisionPermissions.EditProject));
                 case SupervisionEntityType.Contract:
                     var contract = await _contracts.LoadAsync(id, viewer);
                     return new(type, id, contract.Project, $"العقد {SupervisionContractSupport.Label(contract)}",
-                        SupervisionPermissions.ViewContracts, SupervisionPermissions.EditContract);
+                        viewer.Has(SupervisionPermissions.ViewContracts), viewer.Has(SupervisionPermissions.EditContract));
                 case SupervisionEntityType.Guarantee:
                     var guarantee = await _guarantees.LoadAsync(id, viewer);
                     return new(type, id, guarantee.Contract!.Project, SupervisionGuaranteeSupport.Label(guarantee),
-                        SupervisionPermissions.ViewGuarantees, SupervisionPermissions.EditGuarantee);
+                        viewer.Has(SupervisionPermissions.ViewGuarantees), viewer.Has(SupervisionPermissions.EditGuarantee));
                 case SupervisionEntityType.Contractor:
                     var contractor = await _contractors.LoadAsync(id);
-                    return new(type, id, null, $"المقاول {contractor.Name}", SupervisionPermissions.ViewContractors, SupervisionPermissions.EditContractor);
+                    return new(type, id, null, $"المقاول {contractor.Name}",
+                        viewer.Has(SupervisionPermissions.ViewContractors), viewer.Has(SupervisionPermissions.EditContractor));
+                case SupervisionEntityType.Document:
+                    var document = await _documents.LoadAsync(id, viewer);   // يفحص صلاحية عرض نوعها
+                    return new(type, id, document.Project, SupervisionDocumentSupport.Label(document), true,
+                        viewer.Has(SupervisionDocumentRules.PermissionsOf(document.Kind).Edit)
+                            || SupervisionDocumentRules.IsOwnVisit(document.Kind, SupervisionDocumentSupport.IsMine(document, viewer), viewer),
+                        document);
                 default:
                     throw new InvalidOperationException("صاحب المرفق غير مدعوم");
             }
         }
 
         public Task<SupervisionAttachmentOwner> OwnerAsync(SupervisionAttachment attachment, Viewer viewer) =>
-            attachment.ContractId is int contractId ? OwnerAsync(SupervisionEntityType.Contract, contractId, viewer)
+            attachment.DocumentId is int documentId ? OwnerAsync(SupervisionEntityType.Document, documentId, viewer)
+            : attachment.ContractId is int contractId ? OwnerAsync(SupervisionEntityType.Contract, contractId, viewer)
             : attachment.GuaranteeId is int guaranteeId ? OwnerAsync(SupervisionEntityType.Guarantee, guaranteeId, viewer)
             : attachment.ContractorId is int contractorId ? OwnerAsync(SupervisionEntityType.Contractor, contractorId, viewer)
             : OwnerAsync(SupervisionEntityType.Project, attachment.ProjectId!.Value, viewer);
@@ -64,21 +83,66 @@ namespace Application.Features.EngineeringSupervision.Attachments
         public async Task<SupervisionAttachment> LoadAsync(int id) =>
             await _service.GetByIdAsync(id) ?? throw new KeyNotFoundException("المرفق غير موجود");
 
-        public static void EnsureCanView(SupervisionAttachmentOwner owner, Viewer viewer)
+        // ════════════════════ الصلاحيات ════════════════════
+
+        public static void EnsureCanView(SupervisionAttachmentOwner owner)
         {
-            if (!viewer.Has(owner.ViewPermission)) throw new UnauthorizedAccessException("لا تملك صلاحية عرض مرفقات هذا السجل");
+            if (!owner.CanView) throw new UnauthorizedAccessException("لا تملك صلاحية عرض مرفقات هذا السجل");
         }
 
-        public static bool CanWrite(SupervisionAttachmentOwner owner, Viewer viewer) =>
-            viewer.Has(owner.EditPermission) && (owner.Project == null || SupervisionRules.IsOpen(owner.Project.Status));
+        private static bool CanWrite(SupervisionAttachmentOwner owner) =>
+            owner.CanEdit && (owner.Project == null || SupervisionRules.IsOpen(owner.Project.Status))
+            && owner.Document?.Status != SupervisionDocumentStatus.Cancelled;
 
-        public static void EnsureCanWrite(SupervisionAttachmentOwner owner, Viewer viewer)
+        public static void EnsureCanWrite(SupervisionAttachmentOwner owner)
         {
-            if (!viewer.Has(owner.EditPermission)) throw new UnauthorizedAccessException("لا تملك صلاحية تعديل مرفقات هذا السجل");
+            if (!owner.CanEdit) throw new UnauthorizedAccessException("لا تملك صلاحية تعديل مرفقات هذا السجل");
             if (owner.Project != null) SupervisionRules.EnsureOpen(owner.Project);
+            if (owner.Document?.Status == SupervisionDocumentStatus.Cancelled) throw new InvalidOperationException("الوثيقة ملغاة — لا تُعدَّل مرفقاتها");
         }
 
-        /// <summary>مرفق مشروع أو عقد أو كفالة في سجل المشروع، ومرفق المقاول تعديل في سجل المقاول</summary>
+        /// <summary>آخر صورة موقّعة لوثيقة مؤرشفة لا تُحذف ولا يُغيَّر نوعها: عليها قامت الأرشفة</summary>
+        public async Task EnsureKeepsScanAsync(SupervisionAttachmentOwner owner, SupervisionAttachment attachment)
+        {
+            if (IsScanOfArchived(owner, (int)attachment.Kind) && await _service.CountScansAsync(owner.Id) <= 1)
+                throw new InvalidOperationException(SupervisionAttachmentRules.LastScan);
+        }
+
+        private static bool IsScanOfArchived(SupervisionAttachmentOwner owner, int kind) =>
+            owner.Document?.Status == SupervisionDocumentStatus.Archived && kind == (int)SupervisionAttachmentKind.SignedDocument;
+
+        /// <summary>أعلام كل مرفقات المالك</summary>
+        public static List<SupervisionAttachmentDto> WithFlags(List<SupervisionAttachmentDto> files, SupervisionAttachmentOwner owner)
+        {
+            var canWrite = CanWrite(owner);
+            var scans = files.Count(f => f.Kind == (int)SupervisionAttachmentKind.SignedDocument);
+            foreach (var file in files)
+            {
+                file.CanEdit = canWrite;
+                file.CanDelete = canWrite && !(scans == 1 && IsScanOfArchived(owner, file.Kind));
+            }
+            return files;
+        }
+
+        /// <summary>المرفق بعد رفعه أو تعديله، بأعلامه كما في القائمة</summary>
+        public async Task<SupervisionAttachmentDto> DtoAsync(int id, SupervisionAttachmentOwner owner) =>
+            WithFlags(await _service.GetForOwnerAsync(owner.Type, owner.Id), owner).First(f => f.Id == id);
+
+        // ════════════════════ الملاحظة ════════════════════
+
+        /// <summary>صورة زيارة توثّق ملاحظة من ملاحظات عقدها (المخالفة أو معالجتها)</summary>
+        public async Task<int?> FindingAsync(int? findingId, SupervisionAttachmentOwner owner)
+        {
+            if (findingId is not > 0) return null;
+            if (owner.Document?.Kind != SupervisionDocumentKind.FieldVisit) throw new InvalidOperationException("ربط المرفق بملاحظة لمرفقات الزيارات فقط");
+            var finding = await _findings.GetOwnerAsync(findingId.Value);
+            if (finding == null || finding.ContractId != owner.Document.ContractId) throw new KeyNotFoundException("الملاحظة غير موجودة على عقد هذه الزيارة");
+            return findingId;
+        }
+
+        // ════════════════════ السجل ════════════════════
+
+        /// <summary>مرفق مشروع أو عقد أو كفالة أو وثيقة في سجل المشروع، ومرفق المقاول تعديل في سجل المقاول</summary>
         public Task LogAsync(SupervisionAttachmentOwner owner, int attachmentId, SupervisionLogAction action, string title, Viewer viewer, string? details = null) =>
             owner.Project == null
                 ? _kit.LogAsync(viewer.User.BranchId, null, owner.Type, owner.Id, SupervisionLogAction.Edited, title, details)

@@ -2,6 +2,7 @@ using Application.Common;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.CentralStudies;
+using Application.Features.EngineeringSupervision.FollowUp;
 using Application.Interfaces.CentralStudies;
 using Application.Interfaces.DeviceInventory;
 using Application.Interfaces.EngineeringSupervision;
@@ -25,11 +26,14 @@ namespace Application.Features.EngineeringSupervision.Projects
         private readonly IStudyLookupService _studyLookups;
         private readonly ISiteService _sites;
         private readonly IUserService _users;
+        private readonly SupervisionFollowUpSupport _followUp;
         private readonly SupervisionKit _kit;
 
         public SupervisionProjectSupport(ISupervisionProjectService service, ISupervisionExecutingBranchService executingBranches,
-            ISupervisionActivityLogService log, IStudyLookupService studyLookups, ISiteService sites, IUserService users, SupervisionKit kit)
+            ISupervisionActivityLogService log, IStudyLookupService studyLookups, ISiteService sites, IUserService users,
+            SupervisionFollowUpSupport followUp, SupervisionKit kit)
         {
+            _followUp = followUp;
             _service = service;
             _executingBranches = executingBranches;
             _log = log;
@@ -150,7 +154,7 @@ namespace Application.Features.EngineeringSupervision.Projects
         {
             if (project.FollowerUserId is not int follower || follower == viewer.Id) return;
             await _kit.NotifyAsync([follower], NotificationType.SupervisionProjectAssigned, "كُلّفت بمتابعة مشروع إشراف",
-                $"{project.Code} — {project.Name}: تصلك تنبيهاته (انقطاع التحديث وقرب انتهاء الكفالات)", project.Id, DateTime.Now);
+                $"{project.Code} — {project.Name}: تصلك تنبيهاته (مدد العقود والكفالات والزيارات والملاحظات وانقطاع التحديث)", project.Id, DateTime.Now);
         }
 
         // ════════════════════ الـ DTO ════════════════════
@@ -169,7 +173,8 @@ namespace Application.Features.EngineeringSupervision.Projects
             var open = SupervisionRules.IsOpen(status);
             bool Can(string permission) => SupervisionRules.Can(viewer, permission, dto.BranchId);
             dto.CanEdit = open && Can(SupervisionPermissions.EditProject);
-            dto.CanDelete = dto.ContractsCount == 0 && dto.CurrentBoqId == null && dto.AttachmentsCount == 0 && Can(SupervisionPermissions.DeleteProject);
+            dto.CanDelete = dto.ContractsCount == 0 && dto.CurrentBoqId == null && dto.AttachmentsCount == 0 && dto.DocumentsCount == 0
+                && Can(SupervisionPermissions.DeleteProject);
             dto.CanViewStudyFiles = dto.StudyProjectId != null && Can(SupervisionPermissions.ViewStudyFiles);
             dto.CanImportBoq = open && Can(SupervisionPermissions.ImportBoq);
             dto.CanAddContract = open && Can(SupervisionPermissions.CreateContract);
@@ -182,11 +187,13 @@ namespace Application.Features.EngineeringSupervision.Projects
             return dto;
         }
 
-        /// <summary>التفاصيل: ومعها سبب آخر تغيير للحالة من سجل النشاط</summary>
+        /// <summary>التفاصيل: ومعها متابعة التنفيذ وسبب آخر تغيير للحالة من سجل النشاط</summary>
         public async Task<SupervisionProjectDto> DetailAsync(int id, Viewer viewer)
         {
             var dto = await _service.GetDtoAsync(id) ?? throw new KeyNotFoundException("مشروع الإشراف غير موجود");
-            await CompleteAsync(dto, viewer, DateTime.Now);
+            var now = DateTime.Now;
+            await CompleteAsync(dto, viewer, now);
+            await _followUp.AddAsync([dto], viewer, now);
             if (await _log.GetLastAsync(SupervisionEntityType.Project, id, SupervisionLogAction.StatusChanged) is { } last)
             {
                 dto.StatusReason = last.Details;

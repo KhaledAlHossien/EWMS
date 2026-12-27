@@ -58,6 +58,10 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int? CurrentBoqVersion { get; set; }
         /// <summary>مرفقات المشروع نفسه (لا مرفقات عقوده وكفالاته)</summary>
         public int AttachmentsCount { get; set; }
+        /// <summary>وثائق المشروع وعقوده بكل أنواعها، ومنها ما لم يُؤرشف بعد</summary>
+        public int DocumentsCount { get; set; }
+        public int DraftDocumentsCount { get; set; }
+        public SupervisionProjectFollowUpDto FollowUp { get; set; } = new();
 
         public string? Notes { get; set; }
         public string CreatedByName { get; set; } = string.Empty;

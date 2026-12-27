@@ -5,7 +5,7 @@ namespace Domain.Entities.EngineeringSupervision
 {
     /// <summary>
     /// عقد مع مقاول — محور الإشراف: للمشروع عقد أو أكثر (كهرباء وحدها، مصاعد وحدها…)، ولكل عقد شروطه المالية وبنوده وكفالاته.
-    /// القيمة الأصلية لا تتغير بعد التوقيع؛ أوامر التغيير والأيام المبررة سجلات مستقلة (المرحلة 2).
+    /// القيمة الأصلية لا تتغير بعد التوقيع؛ أوامر التغيير والأيام المبررة سجلات مستقلة (حين تصل نماذجها).
     /// </summary>
     public class SupervisionContract : ISupervisionTerms
     {
@@ -37,9 +37,9 @@ namespace Domain.Entities.EngineeringSupervision
         public DateTime? CertifiedDate { get; set; }
         /// <summary>المدة العقدية بالأيام</summary>
         public int DurationDays { get; set; }
-        /// <summary>المباشرة: تكتبه وثيقة أمر المباشرة (المرحلة 2)</summary>
+        /// <summary>المباشرة: تكتبه أرشفة أمر المباشرة</summary>
         public DateTime? CommencementDate { get; set; }
-        /// <summary>الانتهاء الفعلي: يكتبه كتاب انتهاء الأعمال (المرحلة 2)</summary>
+        /// <summary>الانتهاء الفعلي: تكتبه أرشفة كتاب انتهاء الأعمال</summary>
         public DateTime? ActualEndDate { get; set; }
         /// <summary>الضمان: يبدأ بمحضر الاستلام المؤقت (المرحلة 3)</summary>
         public DateTime? WarrantyStart { get; set; }
@@ -55,9 +55,9 @@ namespace Domain.Entities.EngineeringSupervision
         public int WarrantyMonths { get; set; }
         public string? PaymentTerms { get; set; }
 
-        /// <summary>آخر تنبيه بانقضاء المدة (25، 50، 75، 100) — المرحلة 2</summary>
+        /// <summary>آخر تنبيه مدة أُرسل: 25، 50، 75، 99 اقتربت نهايتها، 100 انتهت (SupervisionRules.TimeAlert)</summary>
         public int? TimeAlertPercent { get; set; }
-        /// <summary>تنبيه بلوغ 80% من الكميات — المرحلة 2</summary>
+        /// <summary>متى بلغ المنفَّذ 80% من الكميات (ونُبّه عنه)</summary>
         public DateTime? QuantityAlertAt { get; set; }
         /// <summary>تنبيه قرب نهاية الضمان — المرحلة 3</summary>
         public DateTime? WarrantyAlertAt { get; set; }

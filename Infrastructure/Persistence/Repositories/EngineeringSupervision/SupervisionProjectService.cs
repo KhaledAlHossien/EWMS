@@ -56,6 +56,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 CurrentBoqId = p.Boqs.Where(b => b.IsCurrent).Select(b => (int?)b.Id).FirstOrDefault(),
                 CurrentBoqVersion = p.Boqs.Where(b => b.IsCurrent).Select(b => (int?)b.VersionNumber).FirstOrDefault(),
                 AttachmentsCount = _context.SupervisionAttachments.Count(a => a.ProjectId == p.Id),
+                DocumentsCount = _context.SupervisionDocuments.Count(d => d.ProjectId == p.Id),
+                DraftDocumentsCount = _context.SupervisionDocuments.Count(d => d.ProjectId == p.Id && d.Status == SupervisionDocumentStatus.Draft),
                 Notes = p.Notes,
                 CreatedByName = p.CreatedBy.FullName,
                 CreatedAt = p.CreatedAt,
@@ -104,6 +106,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public async Task<bool> HasContentAsync(int projectId) =>
             await _context.SupervisionBoqs.AnyAsync(b => b.ProjectId == projectId)
             || await _context.SupervisionContracts.AnyAsync(c => c.ProjectId == projectId)
+            || await _context.SupervisionDocuments.AnyAsync(d => d.ProjectId == projectId)
             || await _context.SupervisionAttachments.AnyAsync(a => a.ProjectId == projectId);
 
         public async Task AddAsync(SupervisionProject project)
@@ -140,12 +143,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             .Select(r => new SupervisionStaleRow(r.Id, r.BranchId, r.Code, r.Name, r.FollowerUserId, r.LastActivityAt, r.StaleNotifiedAt))
             .ToList();
 
-        public async Task MarkStaleNotifiedAsync(int projectId, DateTime at)
-        {
-            var project = await _context.SupervisionProjects.FirstOrDefaultAsync(p => p.Id == projectId);
-            if (project == null) return;
-            project.StaleNotifiedAt = at;
-            await SaveChangesAsync();
-        }
+        public Task MarkStaleNotifiedAsync(int projectId, DateTime at) =>
+            MarkAsync(_context.SupervisionProjects.Where(p => p.Id == projectId), p => p.StaleNotifiedAt = at);
     }
 }

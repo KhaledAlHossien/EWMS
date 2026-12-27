@@ -1,3 +1,4 @@
+using API.Uploads;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.Common;
 using Application.DTOs.Response.EngineeringSupervision;
@@ -19,15 +20,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers.EngineeringSupervision
 {
     /// <summary>
-    /// فرع الإشراف — العقود (للمشروع عدة عقود). قيد الإعداد ← موقّع بانتظار التصديق ← مصدَّق بانتظار المباشرة، ثم المباشرة وما بعدها
-    /// في المرحلة 2. البيانات والبنود تُعدَّل قيد الإعداد فقط.
+    /// فرع الإشراف — العقود (للمشروع عدة عقود). قيد الإعداد ← موقّع بانتظار التصديق ← مصدَّق بانتظار المباشرة ← قيد التنفيذ ← انتهت
+    /// أعماله؛ والأخيرتان من أرشفة أمر المباشرة وكتاب الانتهاء. البيانات والبنود تُعدَّل قيد الإعداد فقط.
     /// </summary>
     [ApiController]
     [Route("api/SupervisionContracts")]
     [Authorize]
     public class SupervisionContractsController : ControllerBase
     {
-        private const long MaxFileBytes = 5 * 1024 * 1024;
         private readonly IMediator _mediator;
 
         public SupervisionContractsController(IMediator mediator) => _mediator = mediator;
@@ -61,16 +61,9 @@ namespace API.Controllers.EngineeringSupervision
         /// </summary>
         [HttpPost("ImportItems/{id:int}")]
         [Authorize(Policy = "EditSupervisionContract")]
-        [RequestSizeLimit(MaxFileBytes + 1024 * 1024)]
+        [RequestSizeLimit(ExcelUpload.MaxRequestBytes)]
         public async Task<ActionResult<SupervisionItemsImportReportDto>> ImportItems(int id, IFormFile? file, [FromQuery] bool dryRun = true)
-        {
-            if (file == null || file.Length == 0) return BadRequest(new { message = "اختر ملف Excel" });
-            if (file.Length > MaxFileBytes) return BadRequest(new { message = "حجم الملف يتجاوز 5MB" });
-            await using var stream = new MemoryStream();
-            await file.CopyToAsync(stream);
-            stream.Position = 0;
-            return Ok(await _mediator.Send(new ImportSupervisionContractItemsCommand(id, stream, dryRun)));
-        }
+            => Ok(await _mediator.Send(new ImportSupervisionContractItemsCommand(id, await ExcelUpload.ReadAsync(file), dryRun)));
 
         /// <summary>تسجيل التوقيع: رقم العقد (إن لم يكن مسجّلاً) وتاريخه</summary>
         [HttpPut("Sign/{id:int}")]
@@ -101,7 +94,7 @@ namespace API.Controllers.EngineeringSupervision
         public async Task<ActionResult<SupervisionContractDto>> Terminate(int id, [FromBody] SupervisionReasonDto dto)
             => Ok(await _mediator.Send(new TerminateSupervisionContractCommand(id, dto)));
 
-        /// <summary>قيد الإعداد بلا كفالات ولا مرفقات فقط</summary>
+        /// <summary>قيد الإعداد بلا كفالات ولا وثائق ولا مرفقات فقط</summary>
         [HttpDelete("Delete/{id:int}")]
         [Authorize(Policy = "DeleteSupervisionContract")]
         public async Task<IActionResult> Delete(int id)

@@ -23,7 +23,7 @@ namespace Domain.Entities.EngineeringSupervision
 
         /// <summary>ينبّه المتابع بعد كم يوماً بلا أي تحديث على مشروع جارٍ</summary>
         public int StaleProjectDays { get; set; }
-        /// <summary>مهلة إدخال نتائج الزيارة الميدانية بعد العودة (المرحلة 2)</summary>
+        /// <summary>مهلة إدخال نتائج الزيارة الميدانية بعد العودة، ثم يُذكَّر بها</summary>
         public int VisitEntryDays { get; set; }
         /// <summary>التنبيهان قبل انتهاء الكفالة: الأول أبعد من الثاني</summary>
         public int GuaranteeFirstAlertDays { get; set; }

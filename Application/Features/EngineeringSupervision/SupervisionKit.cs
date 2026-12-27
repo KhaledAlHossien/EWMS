@@ -18,6 +18,10 @@ namespace Application.Features.EngineeringSupervision
         public const string ProjectNotice = "SupervisionProject";
         /// <summary>قائمة «جاهز للتنفيذ» (المعرّف رقم مشروع الدراسات)</summary>
         public const string ReadyNotice = "SupervisionReadyStudies";
+        /// <summary>صفحة العقد (مدته وكمياته وملاحظاته)</summary>
+        public const string ContractNotice = "SupervisionContract";
+        /// <summary>صفحة الزيارة (المعرّف رقم وثيقتها)</summary>
+        public const string VisitNotice = "SupervisionVisit";
 
         private readonly IUserService _users;
         private readonly IUserPermissionService _permissions;
@@ -84,7 +88,22 @@ namespace Application.Features.EngineeringSupervision
             return (await _permissions.GetUsersWithPermissionAsync(fallbackPermission, branchId: branchId)).Select(u => u.Id).Distinct().ToList();
         }
 
-        public async Task<int> NotifyAsync(IEnumerable<int> recipients, NotificationType type, string title, string message, int projectId, DateTime now)
+        /// <summary>من هؤلاء من يملك إحدى الصلاحيات في الفرع وحسابه نشط</summary>
+        public async Task<List<int>> HoldersAmongAsync(IReadOnlyCollection<int> userIds, int branchId, params string[] permissions)
+        {
+            HashSet<int> holders = [];
+            if (userIds.Count == 0) return [];
+            foreach (var permission in permissions)
+                holders.UnionWith((await _permissions.GetUsersWithPermissionAsync(permission, branchId: branchId)).Select(u => u.Id));
+            return userIds.Where(holders.Contains).ToList();
+        }
+
+        /// <summary>إشعار يفتح صفحة مشروع الإشراف</summary>
+        public Task<int> NotifyAsync(IEnumerable<int> recipients, NotificationType type, string title, string message, int projectId, DateTime now) =>
+            NotifyAsync(recipients, type, title, message, ProjectNotice, projectId, now);
+
+        public async Task<int> NotifyAsync(IEnumerable<int> recipients, NotificationType type, string title, string message,
+            string entityType, int entityId, DateTime now)
         {
             var notes = recipients.Distinct().Select(id => new Notification
             {
@@ -92,8 +111,8 @@ namespace Application.Features.EngineeringSupervision
                 Title = title,
                 Message = message,
                 Type = type,
-                RelatedEntityType = ProjectNotice,
-                RelatedEntityId = projectId,
+                RelatedEntityType = entityType,
+                RelatedEntityId = entityId,
                 CreatedAt = now
             }).ToList();
             if (notes.Count > 0) await _notifications.AddRangeAsync(notes);

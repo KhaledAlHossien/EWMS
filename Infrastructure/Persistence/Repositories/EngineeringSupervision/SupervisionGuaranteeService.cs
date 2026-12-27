@@ -131,13 +131,11 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 SupervisionRules.GuaranteeLabel(g.Kind, g.Form, g.Number, g.Contractor), g.ExpiryDate, g.FirstAlertAt, g.SecondAlertAt))
             .ToList();
 
-        public async Task MarkAlertsAsync(int id, DateTime? first, DateTime? second)
-        {
-            var guarantee = await _context.SupervisionGuarantees.FirstOrDefaultAsync(g => g.Id == id);
-            if (guarantee == null) return;
-            guarantee.FirstAlertAt = first ?? guarantee.FirstAlertAt;
-            guarantee.SecondAlertAt = second ?? guarantee.SecondAlertAt;
-            await SaveChangesAsync();
-        }
+        public Task MarkAlertsAsync(int id, DateTime? first, DateTime? second) =>
+            MarkAsync(_context.SupervisionGuarantees.Where(g => g.Id == id), g =>
+            {
+                g.FirstAlertAt = first ?? g.FirstAlertAt;
+                g.SecondAlertAt = second ?? g.SecondAlertAt;
+            });
     }
 }

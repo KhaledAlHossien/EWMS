@@ -11,7 +11,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public SupervisionTermsDto Terms { get; set; } = new();
         /// <summary>ينبّه بعد كم يوماً بلا تحديث على مشروع جارٍ</summary>
         public int StaleProjectDays { get; set; }
-        /// <summary>مهلة إدخال نتائج الزيارة بعد العودة (تُستعمل في المرحلة 2)</summary>
+        /// <summary>مهلة إدخال نتائج الزيارة بعد العودة، ثم يُذكَّر بها</summary>
         public int VisitEntryDays { get; set; }
         public int GuaranteeFirstAlertDays { get; set; }
         public int GuaranteeSecondAlertDays { get; set; }

@@ -1,3 +1,4 @@
+using API.Uploads;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.Boqs.Commands.Create;
@@ -22,7 +23,6 @@ namespace API.Controllers.EngineeringSupervision
     [Authorize]
     public class SupervisionBoqsController : ControllerBase
     {
-        private const long MaxFileBytes = 5 * 1024 * 1024;
         private readonly IMediator _mediator;
 
         public SupervisionBoqsController(IMediator mediator) => _mediator = mediator;
@@ -55,16 +55,9 @@ namespace API.Controllers.EngineeringSupervision
         /// </summary>
         [HttpPost("Import/{projectId:int}")]
         [Authorize(Policy = "ImportSupervisionBoq")]
-        [RequestSizeLimit(MaxFileBytes + 1024 * 1024)]
+        [RequestSizeLimit(ExcelUpload.MaxRequestBytes)]
         public async Task<ActionResult<SupervisionItemsImportReportDto>> Import(int projectId, IFormFile? file, [FromQuery] int currency, [FromQuery] bool dryRun = true)
-        {
-            if (file == null || file.Length == 0) return BadRequest(new { message = "اختر ملف Excel" });
-            if (file.Length > MaxFileBytes) return BadRequest(new { message = "حجم الملف يتجاوز 5MB" });
-            await using var stream = new MemoryStream();
-            await file.CopyToAsync(stream);
-            stream.Position = 0;
-            return Ok(await _mediator.Send(new ImportSupervisionBoqCommand(projectId, currency, stream, file.FileName, dryRun)));
-        }
+            => Ok(await _mediator.Send(new ImportSupervisionBoqCommand(projectId, currency, await ExcelUpload.ReadAsync(file), file!.FileName, dryRun)));
 
         /// <summary>Excel يُسجَّل في سجل التقارير. forPricing=true: عمود السعر فارغ ليملأه المقاول ثم يُستورد إلى العقد</summary>
         [HttpGet("Export/{id:int}")]
