@@ -155,6 +155,7 @@ internal sealed partial class SupervisionWorld : IDisposable
 
     private void Seed() => Change(db =>
     {
+        db.Database.EnsureCreated();   // بنود بطاقة التقييم (HasData)
         db.Branches.AddRange(new Branch { Id = Branch, Name = "الإشراف الهندسي" }, new Branch { Id = OtherBranch, Name = "فرع آخر" },
             new Branch { Id = StudiesBranch, Name = "الدراسات" });
         var names = AppPermissions.All.Select(p => p.Name).Distinct().ToArray();

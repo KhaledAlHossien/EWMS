@@ -54,6 +54,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     ContractQuantity = l.ContractItem.Quantity,
                     ExecutionQuantity = l.ExecutionQuantity,
                     SupervisionQuantity = l.SupervisionQuantity,
+                    SurveyQuantity = l.SurveyQuantity,
                     ContractorQuantity = l.ContractorQuantity,
                     Note = l.Note
                 })
@@ -62,20 +63,17 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public async Task<List<SupervisionMeasuredRow>> GetMeasuredAsync(int contractId) =>
             (await _context.SupervisionQuantityLines.AsNoTracking()
                 .Where(l => l.Report.Document.ContractId == contractId && l.Report.Document.Status == SupervisionDocumentStatus.Archived)
-                .Select(l => new { l.ReportId, l.Report.PeriodTo, l.Report.IsCumulative, l.ContractItemId, l.ExecutionQuantity, l.SupervisionQuantity })
+                .Select(l => new { l.ReportId, l.Report.PeriodTo, l.Report.IsCumulative, l.ContractItemId, l.ExecutionQuantity, l.SupervisionQuantity, l.SurveyQuantity })
                 .ToListAsync())
-            .Select(l => new SupervisionMeasuredRow(l.ReportId, l.PeriodTo, l.IsCumulative, l.ContractItemId, l.ExecutionQuantity, l.SupervisionQuantity))
+            .Select(l => new SupervisionMeasuredRow(l.ReportId, l.PeriodTo, l.IsCumulative, l.ContractItemId, l.ExecutionQuantity, l.SupervisionQuantity, l.SurveyQuantity))
             .ToList();
 
         public async Task<List<SupervisionReportPeriodRow>> GetPeriodsAsync(int contractId) =>
             (await Archived(contractId).AsNoTracking()
-                .Select(r => new { r.DocumentId, r.Document.Number, r.PeriodFrom, r.PeriodTo, r.IsCumulative, r.IsFinal })
+                .Select(r => new { r.DocumentId, r.Document.Kind, r.Document.Number, r.PeriodFrom, r.PeriodTo, r.IsCumulative, r.IsFinal })
                 .ToListAsync())
             .OrderBy(r => r.PeriodTo).ThenBy(r => r.DocumentId)
-            .Select(r => new SupervisionReportPeriodRow(r.DocumentId, r.Number, r.PeriodFrom, r.PeriodTo, r.IsCumulative, r.IsFinal))
+            .Select(r => new SupervisionReportPeriodRow(r.DocumentId, r.Kind, r.Number, r.PeriodFrom, r.PeriodTo, r.IsCumulative, r.IsFinal))
             .ToList();
-
-        public Task<List<string>> GetMaterialReportsAsync(int documentId) =>
-            _context.SupervisionMaterialReports.Where(m => m.QuantityReportId == documentId).Select(m => m.Document.Number).ToListAsync();
     }
 }

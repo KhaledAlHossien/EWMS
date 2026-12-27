@@ -1,7 +1,7 @@
 namespace Application.DTOs.Response.EngineeringSupervision
 {
-    /// <summary>تقرير مطابقة مواد المستودع: رأس الوثيقة وتفاصيله</summary>
-    public class SupervisionMaterialReportDto
+    /// <summary>تقرير مطابقة مواد المستودع الدوري أو مطابقة الاستلام (بحسب document.kind): رأس الوثيقة وتفاصيله</summary>
+    public class SupervisionMaterialReportDto : ISupervisionDocumentDetailDto
     {
         public SupervisionDocumentDto Document { get; set; } = new();
         public string? WarehouseName { get; set; }

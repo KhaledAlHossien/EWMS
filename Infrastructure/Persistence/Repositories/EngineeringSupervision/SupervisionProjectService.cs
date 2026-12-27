@@ -18,9 +18,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public Task<SupervisionProject?> GetByStudyAsync(int studyProjectId) =>
             _context.SupervisionProjects.FirstOrDefaultAsync(p => p.StudyProjectId == studyProjectId);
 
-        // إسقاط مباشر بلا تحميل كيانات المستخدمين (أسماؤهم nvarchar(max))؛ الأعداد تخدمها فهارس العقود والسجل
-        private IQueryable<SupervisionProjectDto> Rows(IQueryable<SupervisionProject> query) =>
-            query.AsNoTracking().Select(p => new SupervisionProjectDto
+        /// <summary>الأسطر وحدها، ثم كل عدد باستعلام صغير (للسبب المكتوب في SupervisionDocumentService.GetDtosAsync)</summary>
+        private async Task<List<SupervisionProjectDto>> RowsAsync(IReadOnlyCollection<int> ids)
+        {
+            var rows = await _context.SupervisionProjects.AsNoTracking().Where(p => ids.Contains(p.Id)).Select(p => new SupervisionProjectDto
             {
                 Id = p.Id,
                 BranchId = p.BranchId,
@@ -48,25 +49,51 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 OwnerContractNumber = p.OwnerContractNumber,
                 OwnerContractDate = p.OwnerContractDate,
                 Status = (int)p.Status,
-                LastActivityAt = _context.SupervisionActivityLogs.Where(l => l.ProjectId == p.Id).Max(l => (DateTime?)l.CreatedAt) ?? p.CreatedAt,
-                ContractsCount = p.Contracts.Count,
-                OpenContractsCount = p.Contracts.Count(c => c.Status != SupervisionContractStatus.FinallyAccepted
-                    && c.Status != SupervisionContractStatus.Terminated && c.Status != SupervisionContractStatus.Cancelled),
-                HeldGuaranteesCount = _context.SupervisionGuarantees.Count(g => g.Contract!.ProjectId == p.Id && g.Status == SupervisionGuaranteeStatus.Held),
-                CurrentBoqId = p.Boqs.Where(b => b.IsCurrent).Select(b => (int?)b.Id).FirstOrDefault(),
-                CurrentBoqVersion = p.Boqs.Where(b => b.IsCurrent).Select(b => (int?)b.VersionNumber).FirstOrDefault(),
-                AttachmentsCount = _context.SupervisionAttachments.Count(a => a.ProjectId == p.Id),
-                DocumentsCount = _context.SupervisionDocuments.Count(d => d.ProjectId == p.Id),
-                DraftDocumentsCount = _context.SupervisionDocuments.Count(d => d.ProjectId == p.Id && d.Status == SupervisionDocumentStatus.Draft),
+                LastActivityAt = p.CreatedAt,
                 Notes = p.Notes,
                 CreatedByName = p.CreatedBy.FullName,
                 CreatedAt = p.CreatedAt,
                 UpdatedAt = p.UpdatedAt,
                 RowVersion = p.RowVersion
-            });
+            }).ToListAsync();
+            if (rows.Count == 0) return rows;
 
-        public Task<SupervisionProjectDto?> GetDtoAsync(int id) =>
-            Rows(_context.SupervisionProjects.Where(p => p.Id == id)).FirstOrDefaultAsync();
+            var activity = await _context.SupervisionActivityLogs.Where(l => l.ProjectId != null && ids.Contains(l.ProjectId.Value)).GroupBy(l => l.ProjectId!.Value)
+                .Select(g => new { g.Key, Last = g.Max(l => l.CreatedAt) }).ToDictionaryAsync(g => g.Key, g => g.Last);
+            var contracts = await _context.SupervisionContracts.Where(c => ids.Contains(c.ProjectId)).GroupBy(c => c.ProjectId)
+                .Select(g => new
+                {
+                    g.Key,
+                    Count = g.Count(),
+                    Open = g.Count(c => c.Status != SupervisionContractStatus.FinallyAccepted
+                        && c.Status != SupervisionContractStatus.Terminated && c.Status != SupervisionContractStatus.Cancelled)
+                }).ToDictionaryAsync(g => g.Key);
+            var guarantees = await _context.SupervisionGuarantees.Where(g => g.Status == SupervisionGuaranteeStatus.Held && ids.Contains(g.Contract!.ProjectId))
+                .GroupBy(g => g.Contract!.ProjectId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
+            var boqs = (await _context.SupervisionBoqs.AsNoTracking().Where(b => b.IsCurrent && ids.Contains(b.ProjectId))
+                .Select(b => new { b.ProjectId, b.Id, b.VersionNumber }).ToListAsync()).ToLookup(b => b.ProjectId);
+            var documents = await _context.SupervisionDocuments.Where(d => ids.Contains(d.ProjectId)).GroupBy(d => d.ProjectId)
+                .Select(g => new
+                {
+                    g.Key,
+                    Count = g.Count(),
+                    Drafts = g.Count(d => d.Status != SupervisionDocumentStatus.Archived && d.Status != SupervisionDocumentStatus.Cancelled)
+                }).ToDictionaryAsync(g => g.Key);
+            var files = await _context.SupervisionAttachments.Where(a => a.ProjectId != null && ids.Contains(a.ProjectId.Value)).GroupBy(a => a.ProjectId!.Value)
+                .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
+
+            foreach (var row in rows)
+            {
+                if (activity.TryGetValue(row.Id, out var last)) row.LastActivityAt = last;
+                if (contracts.TryGetValue(row.Id, out var signed)) (row.ContractsCount, row.OpenContractsCount) = (signed.Count, signed.Open);
+                if (documents.TryGetValue(row.Id, out var papers)) (row.DocumentsCount, row.DraftDocumentsCount) = (papers.Count, papers.Drafts);
+                if (boqs[row.Id].FirstOrDefault() is { } boq) (row.CurrentBoqId, row.CurrentBoqVersion) = (boq.Id, boq.VersionNumber);
+                (row.HeldGuaranteesCount, row.AttachmentsCount) = (guarantees.GetValueOrDefault(row.Id), files.GetValueOrDefault(row.Id));
+            }
+            return rows;
+        }
+
+        public async Task<SupervisionProjectDto?> GetDtoAsync(int id) => (await RowsAsync([id])).SingleOrDefault();
 
         public async Task<(List<SupervisionProjectDto> Items, int Total)> SearchAsync(SupervisionProjectFilterDto filter, int? branchLimit, int viewerId, int page, int pageSize)
         {
@@ -96,8 +123,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             var ids = await query.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
                 .Skip((page - 1) * pageSize).Take(pageSize).Select(p => p.Id).ToListAsync();
             if (ids.Count == 0) return ([], total);
-            var rows = await Rows(_context.SupervisionProjects.Where(p => ids.Contains(p.Id))).ToListAsync();
-            return (rows.OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
+            return ((await RowsAsync(ids)).OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
         }
 
         public Task<bool> CodeExistsAsync(int branchId, string code, int? excludeId = null) =>

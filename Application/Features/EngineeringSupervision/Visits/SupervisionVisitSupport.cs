@@ -9,21 +9,26 @@ using Domain.Enums.EngineeringSupervision;
 
 namespace Application.Features.EngineeringSupervision.Visits
 {
-    /// <summary>ما تتشاركه عمليات الزيارات: تطبيق الخطة، من يُدخل النتائج، والـ DTO بتفاصيله وتنبيهاته</summary>
+    /// <summary>
+    /// ما تتشاركه عمليات الزيارات: تطبيق الخطة، من يُدخل النتائج، قوائم الفحوص والملاحظات والمتابعات (ولتقرير لجنة الجودة مثلها)،
+    /// والـ DTO بتفاصيله وتنبيهاته
+    /// </summary>
     public class SupervisionVisitSupport
     {
         private readonly ISupervisionVisitService _visits;
         private readonly ISupervisionFindingService _findings;
         private readonly ISupervisionDocumentService _service;
+        private readonly ISupervisionContractService _contracts;
         private readonly SupervisionDocumentSupport _documents;
         private readonly SupervisionKit _kit;
 
         public SupervisionVisitSupport(ISupervisionVisitService visits, ISupervisionFindingService findings, ISupervisionDocumentService service,
-            SupervisionDocumentSupport documents, SupervisionKit kit)
+            ISupervisionContractService contracts, SupervisionDocumentSupport documents, SupervisionKit kit)
         {
             _visits = visits;
             _findings = findings;
             _service = service;
+            _contracts = contracts;
             _documents = documents;
             _kit = kit;
         }
@@ -51,8 +56,45 @@ namespace Application.Features.EngineeringSupervision.Visits
         public static bool MayEnterResults(bool isMine, Viewer viewer) =>
             viewer.Has(SupervisionPermissions.EditVisit) || SupervisionDocumentRules.IsOwnVisit(SupervisionDocumentKind.FieldVisit, isMine, viewer);
 
+        // ════════════════════ الفحوص والملاحظات والمتابعات ════════════════════
+
+        /// <summary>يطبّق القوائم على سجلات العقد (قائمة null = بلا تغيير)، ويحفظها المعالج مع وثيقته</summary>
+        public async Task<SupervisionVisitResultsWriter> WriteListsAsync(SupervisionDocument document, IReadOnlyList<SupervisionVisitFindingFormDto>? findings,
+            IReadOnlyList<SupervisionVisitFollowUpFormDto>? followUps, IReadOnlyList<SupervisionVisitCheckFormDto>? checks, DateTime now)
+        {
+            var contractId = document.ContractId!.Value;
+            if (document.Id != 0) await _visits.LoadChecksAsync(document.Visit!);
+            var usesItems = findings?.Any(f => f.ContractItemId is > 0) == true || checks?.Any(c => c.ContractItemId is > 0) == true;
+            HashSet<int> itemIds = usesItems ? (await _contracts.GetItemsAsync(contractId)).Select(i => i.Id).ToHashSet() : [];
+            var writer = new SupervisionVisitResultsWriter(document, await _findings.GetForContractAsync(contractId), itemIds, now);
+            var saved = findings == null ? null : writer.SaveFindings(findings);
+            if (followUps != null) writer.SaveFollowUps(followUps);
+            if (checks != null) writer.SaveChecks(checks, saved);
+            writer.EnsureOrder();
+            writer.Refresh();
+            await EnsureNotCheckedElsewhereAsync(writer.Removed, document.Id);
+            return writer;
+        }
+
+        /// <summary>
+        /// يحذف وثيقة سُجّلت خطأً وما فتحته من ملاحظات ما لم تتابعها وثيقة أخرى؛ وما تابعته من ملاحظات سابقة يُرفع ويعود حالها كما كان
+        /// </summary>
+        /// <returns>«وملاحظاتها: 4، 5» للسجل، أو null</returns>
+        public async Task<string?> DeleteAsync(SupervisionDocument document, DateTime now)
+        {
+            var findings = await _findings.GetForContractAsync(document.ContractId!.Value);
+            var opened = findings.Where(f => f.OpenedInDocumentId == document.Id).ToList();
+            opened.ForEach(SupervisionVisitResultsWriter.EnsureNotFollowed);
+            await EnsureNotCheckedElsewhereAsync(opened, document.Id);
+            foreach (var finding in findings.Except(opened))
+                if (finding.FollowUps.RemoveAll(f => f.DocumentId == document.Id) > 0) SupervisionFindingRules.Refresh(finding, now);
+            await _visits.LoadChecksAsync(document.Visit!);
+            await _visits.DeleteAsync(document, opened);
+            return opened.Count > 0 ? $"وملاحظاتها: {string.Join("، ", opened.Select(f => f.RefNumber).Order())}" : null;
+        }
+
         /// <summary>ملاحظة تُحذف ويربطها فحص في زيارة أخرى: الفحص يشير إليها فلا تُحذف</summary>
-        public async Task EnsureNotCheckedElsewhereAsync(IReadOnlyCollection<SupervisionFinding> removed, int documentId)
+        private async Task EnsureNotCheckedElsewhereAsync(IReadOnlyCollection<SupervisionFinding> removed, int documentId)
         {
             if (removed.Count == 0) return;
             var used = await _findings.GetCheckedElsewhereAsync(removed.Select(f => f.Id).ToList(), documentId);
@@ -105,32 +147,40 @@ namespace Application.Features.EngineeringSupervision.Visits
             var contractId = header.Contract!.Id;
             var at = dto.VisitedAt ?? dto.PlannedAt;
             dto.PreviousVisitAt = await _visits.GetPreviousAsync(contractId, id, at);
-            dto.Checks = await _visits.GetChecksAsync(id);
-            foreach (var check in dto.Checks) check.ResultName = SupervisionRules.Name((SupervisionCheckResult)check.Result);
-            dto.Findings = await _findings.GetOpenedInAsync(id);
-            dto.FollowUps = await _findings.GetFollowUpsOfVisitAsync(id);
-            foreach (var followUp in dto.FollowUps) followUp.ResultName = SupervisionRules.Name((SupervisionFollowUpResult)followUp.Result);
-            if (header.Status == (int)SupervisionDocumentStatus.Draft)
-            {
-                // ملاحظة فُتحت بعد وقت هذه الزيارة لا تُتابَع فيها (زيارة قديمة تُدخل متأخرة)
-                var until = dto.VisitedAt ?? now;
-                var followed = dto.FollowUps.Select(f => f.FindingId).ToHashSet();
-                dto.PendingFindings = (await _findings.GetOpenAsync(contractId))
-                    .Where(f => f.OpenedInDocumentId != id && f.OpenedAt <= until && !followed.Contains(f.Id)).ToList();
-            }
-            foreach (var finding in dto.Findings.Concat(dto.PendingFindings)) SupervisionFindingRules.Complete(finding, now);
-            AddWarnings(dto);
+            (dto.Checks, dto.Findings, dto.FollowUps, dto.PendingFindings) = await ListsAsync(header, dto.VisitedAt ?? now, now);
+            if (dto.EnteredAt != null) AddListWarnings(header.Warnings, dto.Checks, dto.PendingFindings, "هذه الزيارة");
             return dto;
         }
 
-        private static void AddWarnings(SupervisionVisitDto dto)
+        /// <summary>قوائم زيارة أو تقرير جودة بأسمائها، وما لم تتابعه من ملاحظات العقد المفتوحة (لوثيقة تُعدَّل)</summary>
+        /// <param name="until">ملاحظة فُتحت بعد هذا الوقت لا تُتابَع فيها (زيارة قديمة تُدخل متأخرة)</param>
+        public async Task<(List<SupervisionVisitCheckDto> Checks, List<SupervisionFindingDto> Findings, List<SupervisionFindingFollowUpDto> FollowUps,
+            List<SupervisionFindingDto> Pending)> ListsAsync(SupervisionDocumentDto header, DateTime until, DateTime now)
         {
-            if (dto.EnteredAt == null) return;
-            var warnings = dto.Document.Warnings;
-            if (dto.Checks.Count(c => c.Result == (int)SupervisionCheckResult.NonConforming && c.FindingId == null) is > 0 and var unlinked)
+            var checks = await _visits.GetChecksAsync(header.Id);
+            var quality = header.Kind == (int)SupervisionDocumentKind.QualityReport;
+            foreach (var check in checks) check.ResultName = SupervisionRules.Name((SupervisionCheckResult)check.Result, quality);
+            var findings = await _findings.GetOpenedInAsync(header.Id);
+            var followUps = await _findings.GetFollowUpsOfVisitAsync(header.Id);
+            foreach (var followUp in followUps) followUp.ResultName = SupervisionRules.Name((SupervisionFollowUpResult)followUp.Result);
+            List<SupervisionFindingDto> pending = [];
+            if (SupervisionDocumentRules.IsEditable((SupervisionDocumentStatus)header.Status))
+            {
+                var followed = followUps.Select(f => f.FindingId).ToHashSet();
+                pending = (await _findings.GetOpenAsync(header.Contract!.Id))
+                    .Where(f => f.OpenedInDocumentId != header.Id && f.OpenedAt <= until && !followed.Contains(f.Id)).ToList();
+            }
+            foreach (var finding in findings.Concat(pending)) SupervisionFindingRules.Complete(finding, now);
+            return (checks, findings, followUps, pending);
+        }
+
+        /// <param name="place">«هذه الزيارة» أو «هذا التقرير»</param>
+        public static void AddListWarnings(List<string> warnings, List<SupervisionVisitCheckDto> checks, List<SupervisionFindingDto> pending, string place)
+        {
+            if (checks.Count(c => SupervisionVisitRules.IsNonConforming((SupervisionCheckResult)c.Result) && c.FindingId == null) is > 0 and var unlinked)
                 warnings.Add($"فحوص غير مطابقة بلا ملاحظة تعالجها: {unlinked}");
-            if (dto.PendingFindings.Count > 0)
-                warnings.Add($"ملاحظات سابقة مفتوحة لم تُتابَع في هذه الزيارة: {string.Join("، ", dto.PendingFindings.Select(f => f.RefNumber))}");
+            if (pending.Count > 0)
+                warnings.Add($"ملاحظات سابقة مفتوحة لم تُتابَع في {place}: {string.Join("، ", pending.Select(f => f.RefNumber))}");
         }
     }
 }

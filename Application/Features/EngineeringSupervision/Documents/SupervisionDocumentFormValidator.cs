@@ -8,7 +8,7 @@ namespace Application.Features.EngineeringSupervision.Documents
     {
         public SupervisionDocumentFormValidator()
         {
-            Include(new SupervisionDocumentHeaderValidator());
+            Include(new SupervisionPaperHeaderValidator());
             RuleFor(x => x.Members).MustBeValidItems(new SupervisionCommitteeMemberValidator(), "العضو", "أعضاء اللجنة", SupervisionDocumentRules.MaxMembers);
         }
     }

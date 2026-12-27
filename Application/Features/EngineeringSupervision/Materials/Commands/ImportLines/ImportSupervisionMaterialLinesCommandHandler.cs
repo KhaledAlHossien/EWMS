@@ -29,7 +29,7 @@ namespace Application.Features.EngineeringSupervision.Materials.Commands.ImportL
         public async Task<SupervisionItemsImportReportDto> Handle(ImportSupervisionMaterialLinesCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _documents.LoadDraftAsync(request.Id, viewer, SupervisionDocumentKind.MaterialReport);
+            var document = await _documents.LoadEditableAsync(request.Id, viewer, SupervisionDocumentRules.MaterialKinds);
             var rows = _spreadsheet.Read(request.File, SupervisionItemRules.MaxItems);
 
             var result = new SupervisionItemsImportReportDto { DryRun = request.DryRun, Total = rows.Count };

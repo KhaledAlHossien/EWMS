@@ -9,7 +9,7 @@ namespace Application.Features.EngineeringSupervision.Visits
     {
         public SupervisionVisitFormValidator()
         {
-            RuleFor(x => x.VisitType).Must(v => Enum.IsDefined((SupervisionVisitType)v)).WithMessage("حدّد نوع الزيارة: دورية أو نهائية أو طارئة");
+            RuleFor(x => x.VisitType).Must(SupervisionVisitRules.IsVisitType).WithMessage("حدّد نوع الزيارة: دورية أو نهائية أو طارئة");
             RuleFor(x => x.Source).Must(v => Enum.IsDefined((SupervisionDocumentSource)v)).WithMessage(SupervisionDocumentRules.SourceMissing);
             RuleFor(x => x.PlannedAt).Must(v => v != default).WithMessage("موعد الزيارة مطلوب بالتاريخ والوقت")
                 .Must(v => v <= DateTime.Today.AddYears(1)).WithMessage("موعد الزيارة بعد أكثر من سنة — راجعه");

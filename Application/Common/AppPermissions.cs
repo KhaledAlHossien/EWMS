@@ -331,7 +331,7 @@
 
             new("ViewSupervisionContracts",  "عرض عقود الإشراف وبنودها وأسعارها (مشاريع فرعه)"),
             new("CreateSupervisionContract", "إضافة عقد مع مقاول إلى مشروع إشراف (مشاريع فرعه)"),
-            new("EditSupervisionContract",   "تعديل عقد قيد الإعداد وبنوده، ومرفقات العقود، واستلام تنبيهات مدة العقد ومباشرته وانتهائه حين لا متابع للمشروع (مشاريع فرعه)"),
+            new("EditSupervisionContract",   "تعديل عقد قيد الإعداد وبنوده، ومرفقات العقود، واستلام تنبيهات مدة العقد ومباشرته وانتهاء أعماله ونتيجة استلامه حين لا متابع للمشروع (مشاريع فرعه)"),
             new("DeleteSupervisionContract", "حذف عقد قيد الإعداد بلا كفالات ولا وثائق ولا مرفقات (مشاريع فرعه)"),
             new("SignSupervisionContract",   "تسجيل توقيع العقد ثم تصديقه، وإعادته إلى الإعداد بسبب قبل المباشرة (مشاريع فرعه)"),
             new("CloseSupervisionContract",  "إلغاء عقد لم يُباشَر أو فسخ عقد موقّع، بسبب (مشاريع فرعه)"),
@@ -340,14 +340,14 @@
             new("CreateSupervisionGuarantee", "إضافة تأمين أو كفالة إلى عقد (مشاريع فرعه)"),
             new("EditSupervisionGuarantee",   "تعديل كفالة محجوزة أو تمديدها، ومرفقات الكفالات، واستلام تنبيه انتهائها حين لا متابع للمشروع (مشاريع فرعه)"),
             new("DeleteSupervisionGuarantee", "حذف كفالة محجوزة أُدخلت خطأً (مشاريع فرعه)"),
-            new("DecideSupervisionGuarantee", "الإفراج عن كفالة أو مصادرتها أو التراجع عن القرار، بتاريخه وسببه (مشاريع فرعه)"),
+            new("DecideSupervisionGuarantee", "الإفراج عن كفالة أو مصادرتها أو التراجع عن القرار، بتاريخه وسببه، واستلام إشعار استلام العقد نهائياً (مشاريع فرعه)"),
 
             // وثائق الموقع: ورق موقّع يُؤرشف. للزيارات والكميات والمواد صلاحياتها، وما عداها «وثائق»
-            new("ViewSupervisionDocuments",   "عرض وثائق الإشراف: لجان التنفيذ واستلام المواقع وأوامر المباشرة وكتب انتهاء الأعمال وكتب الأرشيف (مشاريع فرعه)"),
-            new("CreateSupervisionDocument",  "إضافة مسودة وثيقة إشراف (مشاريع فرعه)"),
-            new("EditSupervisionDocument",    "تعديل مسودة وثيقة إشراف، ومرفقات الوثائق (مشاريع فرعه)"),
+            new("ViewSupervisionDocuments",   "عرض وثائق الإشراف: لجان التنفيذ والاستلام واستلام المواقع وأوامر المباشرة وكتب انتهاء الأعمال وكتب الأرشيف (مشاريع فرعه)"),
+            new("CreateSupervisionDocument",  "إضافة مسودة وثيقة إشراف، ومنها قرارات لجان الاستلام (مشاريع فرعه)"),
+            new("EditSupervisionDocument",    "تعديل مسودة وثيقة إشراف، ومرفقات الوثائق، وإرسال قرارات لجان الاستلام للتوقيع (مشاريع فرعه)"),
             new("DeleteSupervisionDocument",  "حذف مسودة وثيقة إشراف بلا مرفقات (مشاريع فرعه)"),
-            new("ArchiveSupervisionDocument", "أرشفة وثيقة موقّعة من أي نوع يراه وتثبيت أثرها على العقد (المباشرة وانتهاء الأعمال والكميات)، وإعادتها إلى مسودة بسبب (مشاريع فرعه)"),
+            new("ArchiveSupervisionDocument", "أرشفة وثيقة موقّعة من أي نوع يراه وتثبيت أثرها على العقد (المباشرة وانتهاء الأعمال والكميات والاستلام)، وإعادتها إلى مسودة بسبب ولو كانت بانتظار التواقيع (مشاريع فرعه)"),
 
             new("ViewSupervisionVisits",  "عرض الزيارات الميدانية وسجل ملاحظاتها (مشاريع فرعه)"),
             new("CreateSupervisionVisit", "تسجيل زيارة ميدانية ومن يخرج إليها قبل الخروج (مشاريع فرعه)"),
@@ -355,15 +355,52 @@
             new("DeleteSupervisionVisit", "حذف مسودة زيارة بلا مرفقات وملاحظاتها التي لم تتابعها زيارة أخرى (مشاريع فرعه)"),
             new("EnterSupervisionVisitResults", "عرض الزيارات المسجّلة باسمه وإدخال نتائجها ومرفقاتها بعد العودة (زياراته وحدها)"),
 
-            new("ViewSupervisionQuantities",       "عرض محاضر حصر الكميات وملخص المنفَّذ من بنود العقود وقيمته، واستلام تنبيه بلوغ الكميات 80% حين لا متابع للمشروع (مشاريع فرعه)"),
-            new("CreateSupervisionQuantityReport", "إضافة محضر حصر كميات (مشاريع فرعه)"),
-            new("EditSupervisionQuantityReport",   "تعديل مسودة محضر حصر واستيراد بنوده من Excel، ومرفقاته (مشاريع فرعه)"),
+            new("ViewSupervisionQuantities",       "عرض محاضر حصر الكميات والحصر الفعلي للاستلام وملخص المنفَّذ من بنود العقود وقيمته، واستلام تنبيه بلوغ الكميات 80% حين لا متابع للمشروع (مشاريع فرعه)"),
+            new("CreateSupervisionQuantityReport", "إضافة محضر حصر كميات أو حصر فعلي للاستلام، واستلام إشعار تشكيل لجنة الاستلام (مشاريع فرعه)"),
+            new("EditSupervisionQuantityReport",   "تعديل مسودة محضر حصر واستيراد بنوده من Excel، ومرفقاته، وإرسال الحصر الفعلي للتوقيع (مشاريع فرعه)"),
             new("DeleteSupervisionQuantityReport", "حذف مسودة محضر حصر بلا مرفقات (مشاريع فرعه)"),
 
-            new("ViewSupervisionMaterials",        "عرض تقارير مطابقة مواد المستودع وأسعار فروقها (مشاريع فرعه)"),
-            new("CreateSupervisionMaterialReport", "إضافة تقرير مطابقة مواد (مشاريع فرعه)"),
-            new("EditSupervisionMaterialReport",   "تعديل مسودة تقرير مطابقة مواد واستيراد موادها من Excel، ومرفقاته (مشاريع فرعه)"),
+            new("ViewSupervisionMaterials",        "عرض تقارير مطابقة مواد المستودع، ومنها مطابقة الاستلام، وأسعار فروقها (مشاريع فرعه)"),
+            new("CreateSupervisionMaterialReport", "إضافة تقرير مطابقة مواد أو مطابقة مواد للاستلام، واستلام إشعار تشكيل لجنة الاستلام (مشاريع فرعه)"),
+            new("EditSupervisionMaterialReport",   "تعديل مسودة تقرير مطابقة مواد واستيراد موادها من Excel، ومرفقاته، وإرسال مطابقة الاستلام للتوقيع (مشاريع فرعه)"),
             new("DeleteSupervisionMaterialReport", "حذف مسودة تقرير مطابقة مواد بلا مرفقات (مشاريع فرعه)"),
+
+            // الاستلام: وثائق تُعدّ في النظام وتُوقَّع إلكترونياً. قرارات لجانه من «الوثائق»، والحصر الفعلي من «الكميات»، ومطابقة موادّه من «المواد»
+            new("ViewSupervisionQualityReports",  "عرض تقارير لجنة الجودة عن أعمال العقود (مشاريع فرعه)"),
+            new("CreateSupervisionQualityReport", "إضافة تقرير لجنة جودة، واستلام إشعار تشكيل لجنة الاستلام (مشاريع فرعه)"),
+            new("EditSupervisionQualityReport",   "تعديل تقرير لجنة جودة لم يُعتمد وملاحظاته ومرفقاته، وإرساله للتوقيع (مشاريع فرعه)"),
+            new("DeleteSupervisionQualityReport", "حذف مسودة تقرير لجنة جودة بلا مرفقات وملاحظاتها التي لم تتابعها زيارة أخرى (مشاريع فرعه)"),
+
+            new("ViewSupervisionPriceMatches",  "عرض مطابقة الكميات المعتمدة مع الكشوف المالية وفروقها (مشاريع فرعه)"),
+            new("CreateSupervisionPriceMatch",  "إضافة مطابقة كشوف، واستلام إشعار تشكيل لجنة الاستلام (مشاريع فرعه)"),
+            new("EditSupervisionPriceMatch",    "تعديل مطابقة كشوف لم تُعتمد واستيراد كمياتها من Excel، ومرفقاتها، وإرسالها للتوقيع (مشاريع فرعه)"),
+            new("DeleteSupervisionPriceMatch",  "حذف مسودة مطابقة كشوف بلا مرفقات (مشاريع فرعه)"),
+
+            new("ViewSupervisionAcceptances",  "عرض محاضر الاستلام المؤقت والنهائي ومخالصات الأقسام، ومحاضر تسليم الأعمال للاستثمار (مشاريع فرعه)"),
+            new("CreateSupervisionAcceptance", "إضافة محضر استلام أو تسليم للاستثمار، واستلام إشعار حلول خطوته (مشاريع فرعه)"),
+            new("EditSupervisionAcceptance",   "تعديل محضر استلام أو تسليم لم يُعتمد ومرفقاته، وإرساله للتوقيع (مشاريع فرعه)"),
+            new("DeleteSupervisionAcceptance", "حذف مسودة محضر استلام أو تسليم بلا مرفقات (مشاريع فرعه)"),
+
+            new("ViewSupervisionPenalties",  "عرض كتب غرامات التأخير وحسابها (مشاريع فرعه)"),
+            new("CreateSupervisionPenalty",  "حساب غرامة تأخير عقد وإعداد كتابها، واستلام إشعار انتهاء أعمال متأخر (مشاريع فرعه)"),
+            new("EditSupervisionPenalty",    "تعديل كتاب غرامة لم يُعتمد ومرفقاته، وإرساله للتوقيع (مشاريع فرعه)"),
+            new("DeleteSupervisionPenalty",  "حذف مسودة كتاب غرامة بلا مرفقات (مشاريع فرعه)"),
+
+            new("ViewSupervisionEvaluations",  "عرض بطاقات تقييم المقاولين ونتائجها (مشاريع فرعه، والنتيجة المجمَّعة للمقاول لمن يرى سجل المقاولين)"),
+            new("CreateSupervisionEvaluation", "إضافة بطاقة تقييم مقاول في عقد (مشاريع فرعه)"),
+            new("EditSupervisionEvaluation",   "تعديل بطاقة تقييم لم تُعتمد ومرفقاتها، وإرسالها للتوقيع (مشاريع فرعه)"),
+            new("DeleteSupervisionEvaluation", "حذف مسودة بطاقة تقييم بلا مرفقات (مشاريع فرعه)"),
+
+            // التوقيع الإلكتروني: من يوقّع وثيقة أو وقّعها يراها، ولو لم يملك صلاحية عرض نوعها
+            new("SignSupervisionAsBranchHead",        "توقيع وثائق الاستلام والغرامات والتقييمات بصفة رئيس الفرع، بعد من قبله (مشاريع فرعه)"),
+            new("SignSupervisionAsQualityControl",    "توقيع مخالصة ضبط الجودة في محضر الاستلام المؤقت (مشاريع فرعه)"),
+            new("SignSupervisionAsSurvey",            "توقيع الحصر الفعلي ومخالصة الاستلام المؤقت بصفة المساحة والكميات (مشاريع فرعه)"),
+            new("SignSupervisionAsPricing",           "توقيع مطابقة الكشوف ومطابقة مواد الاستلام ومخالصة الاستلام المؤقت بصفة التسعير والمقاييس (مشاريع فرعه)"),
+            new("SignSupervisionAsWarehouses",        "توقيع مخالصة المستودعات في محضر الاستلام المؤقت (مشاريع فرعه)"),
+            new("SignSupervisionAsFinance",           "توقيع مخالصة المالية في محضر الاستلام المؤقت (مشاريع فرعه)"),
+            new("SignSupervisionAsContracts",         "توقيع كتب الغرامة ومخالصة الاستلام المؤقت بصفة العقود (مشاريع فرعه)"),
+            new("SignSupervisionAsProjectManagement", "توقيع مخالصة إدارة المشاريع في محضر الاستلام المؤقت (مشاريع فرعه)"),
+            new("SignSupervisionAsMember",            "عرض قرارات اللجان التي هو عضو فيها ومحاضرها، وتوقيعها على سطره وحده؛ ومن لا يملكها من الأعضاء يوقّع على الورق وتُرفع صورته (مشاريع فرعه)"),
 
             new("ViewSupervisionActivityLog", "عرض سجل نشاط الإشراف: من فعل ماذا ومتى (مشاريع فرعه، وسجل المقاولين لمن يراه)"),
         ];
@@ -374,6 +411,15 @@
         /// </summary>
         public static bool IsBranchManagement(string permissionName) =>
             permissionName is "CreateBranch" or "EditBranch" or "DeleteBranch";
+
+        /// <summary>عرض وثائق استلام الإشراف (كل نوع بصلاحيته)</summary>
+        private static readonly string[] SupervisionAcceptanceViews = ["ViewSupervisionQualityReports", "ViewSupervisionPriceMatches", "ViewSupervisionAcceptances",
+            "ViewSupervisionPenalties", "ViewSupervisionEvaluations"];
+
+        /// <summary>موقّعو وثائق الإشراف: المناصب وأعضاء اللجان</summary>
+        private static readonly string[] SupervisionSigners = ["SignSupervisionAsBranchHead", "SignSupervisionAsProjectManagement", "SignSupervisionAsQualityControl",
+            "SignSupervisionAsSurvey", "SignSupervisionAsPricing", "SignSupervisionAsWarehouses", "SignSupervisionAsFinance", "SignSupervisionAsContracts",
+            "SignSupervisionAsMember"];
 
         /// <summary>
         /// سياسات "أيّ من" لواجهات تقبل أكثر من صلاحية (لا صفوف لها في قاعدة البيانات): من يملك واحدة منها يدخل،
@@ -441,11 +487,29 @@
                 "ViewSupervisionProjects", "CreateSupervisionProject", "EditSupervisionProject"],
             // فرع الإشراف: القراءة المشتركة (المرفقات والقيم) لمن يرى أي سجل، ورفع مرفق أو حذفه بصلاحية تعديل صاحبه (يفحصها الـ handler)
             ["AnySupervisionView"] = ["ViewSupervisionProjects", "ViewSupervisionContracts", "ViewSupervisionContractors", "ViewSupervisionGuarantees",
-                "ViewSupervisionDocuments", "ViewSupervisionVisits", "EnterSupervisionVisitResults", "ViewSupervisionQuantities", "ViewSupervisionMaterials"],
+                "ViewSupervisionDocuments", "ViewSupervisionVisits", "EnterSupervisionVisitResults", "ViewSupervisionQuantities", "ViewSupervisionMaterials",
+                .. SupervisionAcceptanceViews, .. SupervisionSigners],
             ["AnySupervisionAttachmentWrite"] = ["EditSupervisionProject", "EditSupervisionContract", "EditSupervisionContractor", "EditSupervisionGuarantee",
-                "EditSupervisionDocument", "EditSupervisionVisit", "EnterSupervisionVisitResults", "EditSupervisionQuantityReport", "EditSupervisionMaterialReport"],
+                "EditSupervisionDocument", "EditSupervisionVisit", "EnterSupervisionVisitResults", "EditSupervisionQuantityReport", "EditSupervisionMaterialReport",
+                "EditSupervisionQualityReport", "EditSupervisionPriceMatch", "EditSupervisionAcceptance", "EditSupervisionPenalty", "EditSupervisionEvaluation"],
             // قائمة الوثائق بكل أنواعها: كلٌّ يرى أنواع صلاحياته (يفحصها الـ handler)
-            ["AnySupervisionDocumentView"] = ["ViewSupervisionDocuments", "ViewSupervisionVisits", "ViewSupervisionQuantities", "ViewSupervisionMaterials"],
+            ["AnySupervisionDocumentView"] = ["ViewSupervisionDocuments", "ViewSupervisionVisits", "ViewSupervisionQuantities", "ViewSupervisionMaterials",
+                .. SupervisionAcceptanceViews],
+            // وثيقة بعينها: ومعهم من ينتظر توقيعه عليها أو وقّعها (يفحصه الـ handler)
+            ["AnySupervisionDocumentRead"] = ["ViewSupervisionDocuments", "ViewSupervisionVisits", "ViewSupervisionQuantities", "ViewSupervisionMaterials",
+                .. SupervisionAcceptanceViews, .. SupervisionSigners],
+            // إرسال وثيقة للتوقيع: بصلاحية تعديل نوعها (يفحصها الـ handler)
+            ["AnySupervisionDocumentSubmit"] = ["EditSupervisionDocument", "EditSupervisionQuantityReport", "EditSupervisionMaterialReport",
+                "EditSupervisionQualityReport", "EditSupervisionPriceMatch", "EditSupervisionAcceptance", "EditSupervisionPenalty", "EditSupervisionEvaluation"],
+            // إعادة وثيقة مسودة: المؤرشفة بصلاحية الأرشفة، وما ينتظر التواقيع يسحبه أيضاً من يعدّل نوعه (يفحصها الـ handler)
+            ["AnySupervisionDocumentReturn"] = ["ArchiveSupervisionDocument", "EditSupervisionDocument", "EditSupervisionQuantityReport", "EditSupervisionMaterialReport",
+                "EditSupervisionQualityReport", "EditSupervisionPriceMatch", "EditSupervisionAcceptance", "EditSupervisionPenalty", "EditSupervisionEvaluation"],
+            ["AnySupervisionPenaltyWrite"] = ["CreateSupervisionPenalty", "EditSupervisionPenalty"],
+            ["AnySupervisionEvaluationCriteria"] = ["ViewSupervisionEvaluations", "CreateSupervisionEvaluation", "EditSupervisionEvaluation"],
+            ["AnySupervisionSign"] = SupervisionSigners,
+            // خطوات الاستلام في عقد: لمن يرى العقد أو أي وثيقة منها
+            ["AnySupervisionAcceptanceProgress"] = ["ViewSupervisionContracts", "ViewSupervisionDocuments", "ViewSupervisionQuantities", "ViewSupervisionMaterials",
+                .. SupervisionAcceptanceViews],
             // الزيارات: من يراها كلها، ومن يُدخل نتائج زياراته هو (يرى زياراته وحدها)
             ["AnySupervisionVisitView"] = ["ViewSupervisionVisits", "EnterSupervisionVisitResults"],
             ["AnySupervisionVisitResults"] = ["EditSupervisionVisit", "EnterSupervisionVisitResults"],
@@ -453,7 +517,7 @@
             // قوائم نماذج الإشراف: موظفو الفرع (المتابع ومن على الوثائق والزيارات)، والأفرع التنفيذية، والمقاولون، والإعدادات الافتراضية لنموذج العقد
             ["AnySupervisionEmployeePick"] = ["CreateSupervisionProject", "EditSupervisionProject", "CreateSupervisionDocument", "EditSupervisionDocument",
                 "CreateSupervisionVisit", "EditSupervisionVisit", "EnterSupervisionVisitResults", "CreateSupervisionQuantityReport", "EditSupervisionQuantityReport",
-                "CreateSupervisionMaterialReport", "EditSupervisionMaterialReport"],
+                "CreateSupervisionMaterialReport", "EditSupervisionMaterialReport", "CreateSupervisionQualityReport", "EditSupervisionQualityReport"],
             ["AnySupervisionExecutingBranchPick"] = ["ViewSupervisionExecutingBranches", "CreateSupervisionExecutingBranch", "EditSupervisionExecutingBranch",
                 "DeleteSupervisionExecutingBranch", "ViewSupervisionProjects", "CreateSupervisionProject", "EditSupervisionProject"],
             ["AnySupervisionContractorPick"] = ["ViewSupervisionContractors", "CreateSupervisionContractor", "EditSupervisionContractor",

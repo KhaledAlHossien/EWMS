@@ -25,7 +25,7 @@ namespace Application.Features.EngineeringSupervision.Materials.Queries.GetTempl
         public async Task<SupervisionFileDto> Handle(GetSupervisionMaterialTemplateQuery request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _documents.LoadAsync(request.Id, viewer, SupervisionDocumentKind.MaterialReport);
+            var document = await _documents.LoadAsync(request.Id, viewer, SupervisionDocumentRules.MaterialKinds);
             var dto = await _support.DetailAsync(document.Id, viewer);
             var title = $"{dto.Document.KindName} {dto.Document.Number} — {dto.Document.ProjectCode} {dto.Document.ProjectName}";
             return SupervisionFileDto.Excel($"{dto.Document.Number}.xlsx", _spreadsheet.Template(title, dto.Lines));

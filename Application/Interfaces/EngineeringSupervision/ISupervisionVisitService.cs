@@ -4,7 +4,7 @@ using Domain.Entities.EngineeringSupervision;
 
 namespace Application.Interfaces.EngineeringSupervision
 {
-    /// <summary>تفاصيل الزيارات (رؤوسها في ISupervisionDocumentService، وملاحظاتها في ISupervisionFindingService)</summary>
+    /// <summary>تفاصيل الزيارات وكشوف لجان الجودة (رؤوسها في ISupervisionDocumentService، وملاحظاتها في ISupervisionFindingService)</summary>
     public interface ISupervisionVisitService
     {
         /// <summary>يحمّل فحوص الزيارة متتبَّعة (لاستبدالها أو حذفها)</summary>
@@ -13,10 +13,14 @@ namespace Application.Interfaces.EngineeringSupervision
         Task<(List<int> Ids, int Total)> SearchAsync(SupervisionVisitFilterDto filter, int? branchLimit, int? staffId, DateTime now, int page, int pageSize);
         /// <summary>تفاصيل زيارات بأرقام وثائقها، بلا رؤوس</summary>
         Task<Dictionary<int, SupervisionVisitDto>> GetDtosAsync(IReadOnlyCollection<int> ids);
+        /// <summary>تفاصيل تقارير لجان الجودة بأرقام وثائقها، بلا رؤوس ولا قوائم</summary>
+        Task<Dictionary<int, SupervisionQualityReportDto>> GetQualityDtosAsync(IReadOnlyCollection<int> ids);
         Task<List<SupervisionVisitCheckDto>> GetChecksAsync(int documentId);
         /// <summary>آخر زيارة منفّذة للعقد قبل هذا الوقت</summary>
         Task<DateTime?> GetPreviousAsync(int contractId, int exceptId, DateTime before);
 
+        /// <summary>يضيف وثيقة بكشفها وما فتحته من ملاحظات، وما تابعته منها، في حفظ واحد</summary>
+        Task AddAsync(SupervisionDocument document, IReadOnlyCollection<SupervisionFinding> added);
         /// <summary>يحفظ الزيارة المتتبَّعة وكل ما تغيّر معها (الملاحظات ومتابعاتها) في حفظ واحد</summary>
         Task SaveAsync(SupervisionDocument document, IReadOnlyCollection<SupervisionFinding> added, IReadOnlyCollection<SupervisionFinding> removed, byte[]? expectedRowVersion);
         /// <summary>يحذف الزيارة وفحوصها والملاحظات التي فُتحت فيها (متابعاتها لغيرها تُرفع من ملاحظاتها قبله)</summary>

@@ -26,15 +26,17 @@ public sealed class SupervisionQuantityRulesTests
     };
 
     private static IEnumerable<SupervisionMeasuredRow> Rows(params SupervisionQuantityReport[] reports) =>
-        reports.SelectMany(r => r.Lines.Select(l => new SupervisionMeasuredRow(r.DocumentId, r.PeriodTo, r.IsCumulative, l.ContractItemId, l.ExecutionQuantity, l.SupervisionQuantity)));
+        reports.SelectMany(r => r.Lines.Select(l => new SupervisionMeasuredRow(r.DocumentId, r.PeriodTo, r.IsCumulative, l.ContractItemId, l.ExecutionQuantity,
+            l.SupervisionQuantity, l.SurveyQuantity)));
 
     [Fact]
-    public void The_supervision_team_measurement_counts_then_the_execution_team()
+    public void The_survey_team_measurement_counts_then_the_supervision_then_the_execution_team()
     {
-        Assert.Equal(5, SupervisionQuantityRules.Measured(8, 5));
-        Assert.Equal(8, SupervisionQuantityRules.Measured(8, null));
-        Assert.Equal(0, SupervisionQuantityRules.Measured(8, 0));   // قيس ولم يُنفَّذ منه شيء
-        Assert.Null(SupervisionQuantityRules.Measured(null, null));
+        Assert.Equal(3, SupervisionQuantityRules.Measured(8, 5, 3));
+        Assert.Equal(5, SupervisionQuantityRules.Measured(8, 5, null));
+        Assert.Equal(8, SupervisionQuantityRules.Measured(8, null, null));
+        Assert.Equal(0, SupervisionQuantityRules.Measured(8, 0, null));   // قيس ولم يُنفَّذ منه شيء
+        Assert.Null(SupervisionQuantityRules.Measured(null, null, null));
     }
 
     [Fact]
@@ -54,6 +56,9 @@ public sealed class SupervisionQuantityRulesTests
         Assert.Equal(40, SupervisionQuantityRules.Totals(Rows(reports), (Start.AddDays(60), 9))[1]);
         Assert.Equal(25, SupervisionQuantityRules.Totals(Rows(reports), (Start.AddDays(31), 5))[1]);
         Assert.Equal(40, SupervisionQuantityRules.Totals(Rows(reports), (Start.AddDays(31), 6))[1]);
+        // وحتى محضر، وهو منه
+        Assert.Equal(40, SupervisionQuantityRules.TotalsThrough(Rows(reports), Start.AddDays(31), 5)[1]);
+        Assert.Equal(45, SupervisionQuantityRules.TotalsThrough(Rows(reports), Start.AddDays(60), 9)[1]);
         Assert.Empty(SupervisionQuantityRules.Totals(Rows(reports), (Start.AddDays(30), 3)));
     }
 

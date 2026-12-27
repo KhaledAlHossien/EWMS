@@ -9,6 +9,7 @@ using Application.Features.EngineeringSupervision.Quantities.Queries.GetAll;
 using Application.Features.EngineeringSupervision.Quantities.Queries.GetById;
 using Application.Features.EngineeringSupervision.Quantities.Queries.GetSummary;
 using Application.Features.EngineeringSupervision.Quantities.Queries.GetTemplate;
+using Application.Interfaces.EngineeringSupervision;
 using ClosedXML.Excel;
 using Domain.Enums.EngineeringSupervision;
 using Domain.Enums.Notifications;
@@ -181,7 +182,7 @@ public sealed class SupervisionQuantityTests : IDisposable
         var updated = await _w.As(Head, new UpdateSupervisionQuantityReportCommand(report.Document.Id, form));
         Assert.Equal((3, 2, report.Lines[0].Id), (updated.StageNumber, updated.LinesCount, updated.Lines[0].Id));   // السطر نفسه عُدّل
         Assert.Contains("البنود: أُضيف 1، عُدّل 1", _w.LogOf(SupervisionEntityType.Document, report.Document.Id).Last().Details, StringComparison.Ordinal);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new UpdateSupervisionQuantityReportCommand(report.Document.Id, form)));   // نسخة قديمة
+        await Assert.ThrowsAsync<SupervisionConflictException>(() => _w.As(Head, new UpdateSupervisionQuantityReportCommand(report.Document.Id, form)));   // نسخة قديمة
         form.Lines = null;   // بلا تغيير
         form.RowVersion = null;
         Assert.Equal(2, (await _w.As(Head, new UpdateSupervisionQuantityReportCommand(report.Document.Id, form))).LinesCount);

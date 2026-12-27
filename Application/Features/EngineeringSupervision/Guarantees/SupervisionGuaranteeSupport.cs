@@ -79,6 +79,7 @@ namespace Application.Features.EngineeringSupervision.Guarantees
             dto.AllowedStatuses = SupervisionRules.CanDecideGuarantees(project) && Can(SupervisionPermissions.DecideGuarantee)
                 ? SupervisionRules.NextStatuses(status).Select(s => (int)s).ToList()
                 : [];
+            dto.ReleaseNeedsReason = held && SupervisionRules.ReleaseNeedsReason((SupervisionGuaranteeKind)dto.Kind, (SupervisionContractStatus)dto.ContractStatus);
             return dto;
         }
     }

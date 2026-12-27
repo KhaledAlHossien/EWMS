@@ -1,6 +1,7 @@
 using Application.Common;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Evaluations;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -11,8 +12,13 @@ namespace Application.Features.EngineeringSupervision.Contractors
     public class SupervisionContractorSupport
     {
         private readonly ISupervisionContractorService _service;
+        private readonly ISupervisionEvaluationService _evaluations;
 
-        public SupervisionContractorSupport(ISupervisionContractorService service) => _service = service;
+        public SupervisionContractorSupport(ISupervisionContractorService service, ISupervisionEvaluationService evaluations)
+        {
+            _service = service;
+            _evaluations = evaluations;
+        }
 
         public async Task<SupervisionContractor> LoadAsync(int id) =>
             await _service.GetByIdAsync(id) ?? throw new KeyNotFoundException("المقاول غير موجود");
@@ -42,8 +48,18 @@ namespace Application.Features.EngineeringSupervision.Contractors
             entity.Notes = SupervisionRules.Clean(dto.Notes);
         }
 
-        /// <summary>الأسماء العربية والأهلية والتنبيهات والأعلام</summary>
-        public static SupervisionContractorDto Complete(SupervisionContractorDto dto, Viewer viewer, DateTime today)
+        /// <summary>الأسماء العربية والأهلية والتنبيهات والأعلام، وتقييم المقاول لمن يرى التقييمات</summary>
+        public async Task<List<SupervisionContractorDto>> CompleteAsync(List<SupervisionContractorDto> items, Viewer viewer)
+        {
+            var today = DateTime.Today;
+            foreach (var item in items) Complete(item, viewer, today);
+            if (items.Count == 0 || !viewer.Has(SupervisionPermissions.ViewEvaluations)) return items;
+            var ratings = (await _evaluations.GetRatingsAsync(items.Select(i => i.Id).ToList())).ToLookup(r => r.ContractorId);
+            foreach (var item in items) item.Rating = SupervisionEvaluationRules.Rating(ratings[item.Id].ToList());
+            return items;
+        }
+
+        private static void Complete(SupervisionContractorDto dto, Viewer viewer, DateTime today)
         {
             var status = (SupervisionContractorStatus)dto.Status;
             dto.KindName = SupervisionRules.Name((SupervisionContractorKind)dto.Kind);
@@ -53,10 +69,9 @@ namespace Application.Features.EngineeringSupervision.Contractors
             dto.CanEdit = viewer.Has(SupervisionPermissions.EditContractor);
             dto.CanDelete = dto.ContractsCount == 0 && viewer.Has(SupervisionPermissions.DeleteContractor);
             dto.CanChangeStatus = viewer.Has(SupervisionPermissions.ChangeContractorStatus);
-            return dto;
         }
 
         public async Task<SupervisionContractorDto> DetailAsync(int id, Viewer viewer) =>
-            Complete(await _service.GetDtoAsync(id) ?? throw new KeyNotFoundException("المقاول غير موجود"), viewer, DateTime.Today);
+            (await CompleteAsync([await _service.GetDtoAsync(id) ?? throw new KeyNotFoundException("المقاول غير موجود")], viewer))[0];
     }
 }

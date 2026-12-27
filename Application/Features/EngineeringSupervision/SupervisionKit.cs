@@ -3,6 +3,7 @@ using Application.Interfaces.EngineeringSupervision;
 using Application.Interfaces.Identity;
 using Application.Interfaces.Notifications;
 using Domain.Entities.EngineeringSupervision;
+using Domain.Entities.Identity;
 using Domain.Entities.Notifications;
 using Domain.Enums.EngineeringSupervision;
 using Domain.Enums.Notifications;
@@ -22,6 +23,8 @@ namespace Application.Features.EngineeringSupervision
         public const string ContractNotice = "SupervisionContract";
         /// <summary>صفحة الزيارة (المعرّف رقم وثيقتها)</summary>
         public const string VisitNotice = "SupervisionVisit";
+        /// <summary>صفحة الوثيقة بحسب نوعها (توقيع، قرار، عضوية لجنة)</summary>
+        public const string DocumentNotice = "SupervisionDocument";
 
         private readonly IUserService _users;
         private readonly IUserPermissionService _permissions;
@@ -85,16 +88,23 @@ namespace Application.Features.EngineeringSupervision
         public async Task<List<int>> FollowerOrHoldersAsync(int? followerUserId, int branchId, string fallbackPermission)
         {
             if (followerUserId is int id && await _users.GetByIdAsync(id) is { IsActive: true }) return [id];
-            return (await _permissions.GetUsersWithPermissionAsync(fallbackPermission, branchId: branchId)).Select(u => u.Id).Distinct().ToList();
+            return (await HoldersAsync(branchId, fallbackPermission)).Select(u => u.Id).ToList();
+        }
+
+        /// <summary>من يملك إحدى الصلاحيات في الفرع وحسابه نشط (مدير النظام بلا فرع فليس منهم)</summary>
+        public async Task<List<User>> HoldersAsync(int branchId, params string[] permissions)
+        {
+            Dictionary<int, User> holders = [];
+            foreach (var permission in permissions)
+                foreach (var user in await _permissions.GetUsersWithPermissionAsync(permission, branchId: branchId)) holders.TryAdd(user.Id, user);
+            return [.. holders.Values];
         }
 
         /// <summary>من هؤلاء من يملك إحدى الصلاحيات في الفرع وحسابه نشط</summary>
         public async Task<List<int>> HoldersAmongAsync(IReadOnlyCollection<int> userIds, int branchId, params string[] permissions)
         {
-            HashSet<int> holders = [];
             if (userIds.Count == 0) return [];
-            foreach (var permission in permissions)
-                holders.UnionWith((await _permissions.GetUsersWithPermissionAsync(permission, branchId: branchId)).Select(u => u.Id));
+            var holders = (await HoldersAsync(branchId, permissions)).Select(u => u.Id).ToHashSet();
             return userIds.Where(holders.Contains).ToList();
         }
 

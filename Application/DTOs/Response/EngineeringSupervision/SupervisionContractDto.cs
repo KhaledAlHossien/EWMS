@@ -48,7 +48,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int GuaranteesCount { get; set; }
         /// <summary>مرفقات العقد نفسه (لا مرفقات كفالاته)</summary>
         public int AttachmentsCount { get; set; }
-        /// <summary>وثائق العقد بكل أنواعها، ومنها ما لم يُؤرشف بعد</summary>
+        /// <summary>وثائق العقد بكل أنواعها، ومنها ما لم يُؤرشف بعد (مسودة أو تنتظر التواقيع أو مرفوضة)</summary>
         public int DocumentsCount { get; set; }
         public int DraftDocumentsCount { get; set; }
         /// <summary>التأمين النهائي المطلوب من قيمة العقد (0 مع الإعفاء)، والمحجوز منه بعملة العقد</summary>

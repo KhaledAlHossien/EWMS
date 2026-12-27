@@ -39,8 +39,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
             var ids = query.Select(c => (int?)c.Id);
             var reports = (await _context.SupervisionQuantityReports.AsNoTracking()
-                    .Where(r => r.Document.Kind == SupervisionDocumentKind.QuantityReport && r.Document.Status == SupervisionDocumentStatus.Archived
-                        && ids.Contains(r.Document.ContractId))
+                    .Where(r => r.Document.Status == SupervisionDocumentStatus.Archived && ids.Contains(r.Document.ContractId))
                     .Select(r => new { r.Document.ContractId, r.DocumentId, r.PeriodTo, r.ProgressPercent, r.MeasuredPercent, r.ExecutedValue })
                     .ToListAsync())
                 .OrderByDescending(r => r.PeriodTo).ThenByDescending(r => r.DocumentId).ToLookup(r => r.ContractId);

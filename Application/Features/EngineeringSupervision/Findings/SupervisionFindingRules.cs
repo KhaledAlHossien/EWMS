@@ -15,7 +15,8 @@ namespace Application.Features.EngineeringSupervision.Findings
         /// <summary>يعيد حساب الحالة والموعد المعمول به ووثيقة الإغلاق؛ وموعد جديد أو إعادة فتح يعيدان التنبيه</summary>
         public static void Refresh(SupervisionFinding finding, DateTime now)
         {
-            var followUps = finding.FollowUps.OrderBy(f => VisitedAt(f.Document)).ThenBy(f => f.DocumentId).ToList();
+            // وثيقة لم تُحفظ بعد (رقمها 0) هي الأحدث
+            var followUps = finding.FollowUps.OrderBy(f => VisitedAt(f.Document)).ThenBy(f => f.DocumentId == 0).ThenBy(f => f.DocumentId).ToList();
             var closing = followUps.LastOrDefault(f => f.Result == SupervisionFollowUpResult.Closed);
             var due = followUps.LastOrDefault(f => f.DueDate != null)?.DueDate ?? finding.FirstDueDate;
             var status = closing == null ? SupervisionFindingStatus.Open : SupervisionFindingStatus.Closed;
@@ -24,7 +25,8 @@ namespace Application.Features.EngineeringSupervision.Findings
             finding.OverdueNotifiedAt = null;
             finding.Status = status;
             finding.DueDate = due;
-            finding.ClosedInDocumentId = closing?.DocumentId;
+            // التي لم تُحفظ بعد لا رقم لها: الربط بها نفسها
+            (finding.ClosedInDocumentId, finding.ClosedIn) = (closing?.DocumentId, closing?.Document);
             finding.UpdatedAt = now;
         }
 

@@ -7,6 +7,7 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Materials.Commands.Create
 {
+    /// <summary>مسودة تقرير دوري لعقد موقّع، أو مطابقة الاستلام لعقد انتهت أعماله</summary>
     public class CreateSupervisionMaterialReportCommandHandler : IRequestHandler<CreateSupervisionMaterialReportCommand, SupervisionMaterialReportDto>
     {
         private readonly ISupervisionDocumentService _service;
@@ -26,8 +27,9 @@ namespace Application.Features.EngineeringSupervision.Materials.Commands.Create
         public async Task<SupervisionMaterialReportDto> Handle(CreateSupervisionMaterialReportCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var contract = await _documents.SignedContractAsync(request.Dto.ContractId, viewer);
-            var document = SupervisionDocumentSupport.New(SupervisionDocumentKind.MaterialReport, contract.Project, contract, viewer);
+            var kind = (SupervisionDocumentKind)(request.Dto.Kind ?? (int)SupervisionDocumentKind.MaterialReport);
+            var contract = await _documents.ContractForAsync(kind, request.Dto.ContractId, viewer);
+            var document = SupervisionDocumentSupport.New(kind, contract.Project, contract, viewer);
             document.MaterialReport = new SupervisionMaterialReport();
             await _support.ApplyAsync(request.Dto, document, viewer);
             await _documents.NumberAsync(document);

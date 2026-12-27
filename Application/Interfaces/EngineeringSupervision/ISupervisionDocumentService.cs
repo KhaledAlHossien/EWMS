@@ -17,17 +17,29 @@ namespace Application.Interfaces.EngineeringSupervision
         /// <param name="kinds">الأنواع التي يراها المستخدم</param>
         Task<(List<SupervisionDocumentDto> Items, int Total)> SearchAsync(SupervisionDocumentFilterDto filter, int? branchLimit,
             IReadOnlyCollection<SupervisionDocumentKind> kinds, int viewerId, int page, int pageSize);
-        /// <summary>من على كل وثيقة بترتيبهم</summary>
+        /// <summary>الأسماء على كل ورقة بترتيبهم (دون التواقيع الإلكترونية)</summary>
         Task<Dictionary<int, List<SupervisionPersonDto>>> GetPeopleAsync(IReadOnlyCollection<int> ids);
         Task<List<SupervisionCommitteeMemberDto>> GetMembersAsync(int id);
+        /// <summary>ما في الوثيقة الإلكترونية، لفحص اكتمالها قبل إرسالها</summary>
+        Task<SupervisionDocumentContent> GetContentAsync(int id);
 
         Task<bool> HasAttachmentsAsync(int id);
-        /// <summary>للعقد وثيقة مؤرشفة من هذا النوع</summary>
-        Task<bool> HasArchivedAsync(int contractId, SupervisionDocumentKind kind);
+        /// <summary>للعقد وثيقة مؤرشفة من هذه الأنواع</summary>
+        Task<bool> HasArchivedAsync(int contractId, IReadOnlyCollection<SupervisionDocumentKind> kinds);
+        /// <summary>آخر وثيقة مؤرشفة من هذا النوع على العقد كما يُشار إليها؛ null = لا شيء</summary>
+        Task<SupervisionPaperRow?> GetArchivedAsync(int contractId, SupervisionDocumentKind kind);
         Task<int> CountOpenFindingsAsync(int contractId);
+        /// <summary>آخر وثيقة غير ملغاة من هذا النوع على العقد غير <paramref name="exceptId"/>، بحالتها؛ null = لا شيء</summary>
+        Task<SupervisionOtherDocumentRow?> GetOtherAsync(int contractId, SupervisionDocumentKind kind, int exceptId);
+        /// <summary>وثيقة سارية (بانتظار التواقيع أو مؤرشفة) بُنيت على هذه المؤرشفة أو على مرحلة العقد التي أوصلته إليها؛ null = لا شيء</summary>
+        Task<SupervisionDependantRow?> GetLiveDependantAsync(SupervisionDocument document);
+        /// <summary>كل وثيقة تشير إليها ولو مسودة (محضر على قرار لجنته، ومطابقة على تقرير كمياتها): لا تُحذف قبلها</summary>
+        Task<List<SupervisionDependantRow>> GetUsingAsync(int id);
 
         Task AddAsync(SupervisionDocument document);
         Task UpdateAsync(SupervisionDocument document, byte[]? expectedRowVersion = null);
         Task DeleteAsync(SupervisionDocument document);
+        /// <summary>ينسى كل ما حُمّل ولم يُحفظ، لإعادة العمل على ما في القاعدة الآن (بعد SupervisionConflictException)</summary>
+        void Forget();
     }
 }

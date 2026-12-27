@@ -111,6 +111,17 @@ namespace Application.Features.EngineeringSupervision
             SupervisionDocumentKind.DailyReport => "تقرير يومي",
             SupervisionDocumentKind.MeetingMinutes => "محضر اجتماع",
             SupervisionDocumentKind.OtherPaper => "كتاب أو وثيقة أخرى",
+            SupervisionDocumentKind.PenaltyLetter => "كتاب غرامة التأخير",
+            SupervisionDocumentKind.ContractorEvaluation => "بطاقة تقييم المقاول",
+            SupervisionDocumentKind.ProvisionalCommittee => "قرار تشكيل لجنة الاستلام المؤقت",
+            SupervisionDocumentKind.QualityReport => "تقرير لجنة الجودة",
+            SupervisionDocumentKind.QuantitySurvey => "محضر الحصر الفعلي للكميات",
+            SupervisionDocumentKind.PriceMatch => "مطابقة الكميات مع الكشوف",
+            SupervisionDocumentKind.MaterialMatch => "مطابقة مواد المستودع للاستلام",
+            SupervisionDocumentKind.ProvisionalAcceptance => "محضر الاستلام المؤقت",
+            SupervisionDocumentKind.InvestmentHandover => "محضر تسليم أعمال للاستثمار",
+            SupervisionDocumentKind.FinalCommittee => "قرار تشكيل لجنة الاستلام النهائي",
+            SupervisionDocumentKind.FinalAcceptance => "محضر الاستلام النهائي",
             _ => v.ToString()
         };
 
@@ -124,8 +135,71 @@ namespace Application.Features.EngineeringSupervision
         public static string Name(SupervisionDocumentStatus v) => v switch
         {
             SupervisionDocumentStatus.Draft => "مسودة",
+            SupervisionDocumentStatus.PendingSignatures => "بانتظار التواقيع",
             SupervisionDocumentStatus.Archived => "مؤرشفة",
+            SupervisionDocumentStatus.Rejected => "مرفوضة",
             SupervisionDocumentStatus.Cancelled => "ملغاة",
+            _ => v.ToString()
+        };
+
+        // ════════════════════ التواقيع والاستلام ════════════════════
+
+        public static string Name(SupervisionSignerRole v) => v switch
+        {
+            SupervisionSignerRole.BranchHead => "رئيس الفرع",
+            SupervisionSignerRole.ProjectManagement => "إدارة المشاريع",
+            SupervisionSignerRole.QualityControl => "ضبط الجودة",
+            SupervisionSignerRole.SurveyAndQuantities => "المساحة والكميات",
+            SupervisionSignerRole.PricingAndStandards => "التسعير والمقاييس",
+            SupervisionSignerRole.Warehouses => "المستودعات",
+            SupervisionSignerRole.Finance => "المالية",
+            SupervisionSignerRole.Contracts => "العقود",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionApprovalDecision v) => v switch
+        {
+            SupervisionApprovalDecision.Pending => "بانتظار التوقيع",
+            SupervisionApprovalDecision.Approved => "موافق",
+            SupervisionApprovalDecision.ApprovedWithNotes => "موافق بملاحظات",
+            SupervisionApprovalDecision.Rejected => "مرفوض",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionAcceptanceResult v) => v switch
+        {
+            SupervisionAcceptanceResult.Accepted => "مقبول",
+            SupervisionAcceptanceResult.AcceptedWithNotes => "مقبول بملاحظات",
+            SupervisionAcceptanceResult.Rejected => "مرفوض",
+            _ => v.ToString()
+        };
+
+        /// <summary>كما في بطاقة التقييم</summary>
+        public static string Name(SupervisionEvaluationRecommendation v) => v switch
+        {
+            SupervisionEvaluationRecommendation.Continue => "الاستمرار بالتعاقد دون تحفظ",
+            SupervisionEvaluationRecommendation.ContinueWithWarning => "الاستمرار مع توجيه إنذار وتحسين أداء",
+            SupervisionEvaluationRecommendation.ReduceWorks => "تقليص حجم الأعمال",
+            SupervisionEvaluationRecommendation.StopContracting => "إيقاف التعاقد مستقبلاً",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionEvaluationGrade v) => v switch
+        {
+            SupervisionEvaluationGrade.Excellent => "ممتاز",
+            SupervisionEvaluationGrade.VeryGood => "جيد جداً",
+            SupervisionEvaluationGrade.Good => "جيد",
+            SupervisionEvaluationGrade.Acceptable => "مقبول",
+            SupervisionEvaluationGrade.Weak => "ضعيف",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionCheckedReferences v) => v switch
+        {
+            SupervisionCheckedReferences.ContractAndAnnexes => "العقد وملحقاته",
+            SupervisionCheckedReferences.DrawingsAndSpecs => "المخططات والمواصفات المعتمدة",
+            SupervisionCheckedReferences.Boq => "جدول الكميات",
+            SupervisionCheckedReferences.MaterialApprovals => "اعتمادات المواد وعينات التنفيذ",
             _ => v.ToString()
         };
 
@@ -141,6 +215,7 @@ namespace Application.Features.EngineeringSupervision
             SupervisionVisitType.Periodic => "دورية",
             SupervisionVisitType.Final => "نهائية",
             SupervisionVisitType.Emergency => "طارئة",
+            SupervisionVisitType.Quality => "كشف لجنة الجودة",
             _ => v.ToString()
         };
 
@@ -154,10 +229,13 @@ namespace Application.Features.EngineeringSupervision
             _ => v.ToString()
         };
 
-        public static string Name(SupervisionCheckResult v) => v switch
+        /// <param name="quality">في تقرير لجنة الجودة، حيث «غير مطابق» جزئي لأن فوقه «عدم مطابقة جسيمة»</param>
+        public static string Name(SupervisionCheckResult v, bool quality = false) => v switch
         {
             SupervisionCheckResult.Conforming => "مطابق",
-            SupervisionCheckResult.NonConforming => "غير مطابق",
+            SupervisionCheckResult.ConformingWithNotes => "مطابق مع ملاحظات",
+            SupervisionCheckResult.NonConforming => quality ? "غير مطابق جزئياً" : "غير مطابق",
+            SupervisionCheckResult.SevereNonConformity => "عدم مطابقة جسيمة أو حرجة",
             SupervisionCheckResult.NeedsTest => "يلزم فحص",
             _ => v.ToString()
         };

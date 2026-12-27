@@ -5,18 +5,15 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Materials.Commands.Delete
 {
-    /// <summary>مسودة بلا مرفقات</summary>
+    /// <summary>مسودة (أو مرفوضة) بلا مرفقات</summary>
     public class DeleteSupervisionMaterialReportCommandHandler : IRequestHandler<DeleteSupervisionMaterialReportCommand, Unit>
     {
-        private readonly ISupervisionDocumentService _service;
         private readonly ISupervisionMaterialService _materials;
         private readonly SupervisionDocumentSupport _documents;
         private readonly SupervisionKit _kit;
 
-        public DeleteSupervisionMaterialReportCommandHandler(ISupervisionDocumentService service, ISupervisionMaterialService materials,
-            SupervisionDocumentSupport documents, SupervisionKit kit)
+        public DeleteSupervisionMaterialReportCommandHandler(ISupervisionMaterialService materials, SupervisionDocumentSupport documents, SupervisionKit kit)
         {
-            _service = service;
             _materials = materials;
             _documents = documents;
             _kit = kit;
@@ -24,11 +21,9 @@ namespace Application.Features.EngineeringSupervision.Materials.Commands.Delete
 
         public async Task<Unit> Handle(DeleteSupervisionMaterialReportCommand request, CancellationToken ct)
         {
-            var document = await _documents.LoadDraftAsync(request.Id, await _kit.ViewerAsync(), SupervisionDocumentKind.MaterialReport);
-            await _documents.EnsureNoAttachmentsAsync(document);
+            var document = await _documents.LoadEditableAsync(request.Id, await _kit.ViewerAsync(), SupervisionDocumentRules.MaterialKinds);
             await _materials.GetWithLinesAsync(document.Id);   // مواده تُحذف معه
-            await _service.DeleteAsync(document);
-            await _documents.LogAsync(document, SupervisionLogAction.Deleted, "حذف");
+            await _documents.DeleteAsync(document);
             return Unit.Value;
         }
     }

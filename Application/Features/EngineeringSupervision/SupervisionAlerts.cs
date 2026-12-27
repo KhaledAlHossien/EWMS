@@ -9,8 +9,8 @@ namespace Application.Features.EngineeringSupervision
     /// - قرب انتهاء كفالة محجوزة: مرتان بمدتي الإعدادات (30 ثم 15 يوماً افتراضاً)، مرة لكل تاريخ انتهاء. ما فات موعده الأول
     ///   أو انتهى أصلاً يُرسل له الثاني وحده.
     /// - مشروع جارٍ انقطع تحديثه مدة الإعدادات (30 يوماً): مرة لكل انقطاع، فالعمل ميداني ويُدخل بعد العودة.
-    /// - تنفيذ العقود (SupervisionAlerts.Contracts.cs): مدة العقد عند 25% و50% و75% وقرب نهايتها وانتهائها، ونتائج زيارة لم تُدخل بعد
-    ///   مهلتها، وموعد الزيارة التالية، وملاحظات فات موعد معالجتها. مرة لكل منها.
+    /// - العقود (SupervisionAlerts.Contracts.cs): مدة العقد عند 25% و50% و75% وقرب نهايتها وانتهائها، ونتائج زيارة لم تُدخل بعد
+    ///   مهلتها، وموعد الزيارة التالية، وملاحظات فات موعد معالجتها، وقرب نهاية الضمان. مرة لكل منها.
     /// من لا مستقبِل له لا يُعلَّم مُرسلاً، فيصل حين يوجد متابع أو صاحب صلاحية.
     /// </summary>
     public sealed partial class SupervisionAlerts
@@ -35,7 +35,8 @@ namespace Application.Features.EngineeringSupervision
 
         public async Task<int> RunAsync(DateTime now) =>
             await GuaranteesAsync(now) + await StaleProjectsAsync(now)
-            + await ContractTimeAsync(now) + await VisitResultsAsync(now) + await NextVisitsAsync(now) + await OverdueFindingsAsync(now);
+            + await ContractTimeAsync(now) + await VisitResultsAsync(now) + await NextVisitsAsync(now) + await OverdueFindingsAsync(now)
+            + await WarrantiesAsync(now);
 
         private async Task<int> GuaranteesAsync(DateTime now)
         {

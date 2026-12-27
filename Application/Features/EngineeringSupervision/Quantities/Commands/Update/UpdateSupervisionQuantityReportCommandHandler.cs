@@ -6,7 +6,7 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Quantities.Commands.Update
 {
-    /// <summary>مسودة فقط؛ وعقدها لا يتغير</summary>
+    /// <summary>مسودة (أو مرفوضة تعود مسودة)؛ نوعها وعقدها لا يتغيران</summary>
     public class UpdateSupervisionQuantityReportCommandHandler : IRequestHandler<UpdateSupervisionQuantityReportCommand, SupervisionQuantityReportDto>
     {
         private readonly ISupervisionDocumentService _service;
@@ -28,7 +28,7 @@ namespace Application.Features.EngineeringSupervision.Quantities.Commands.Update
         public async Task<SupervisionQuantityReportDto> Handle(UpdateSupervisionQuantityReportCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _documents.LoadDraftAsync(request.Id, viewer, SupervisionDocumentKind.QuantityReport);
+            var document = await _documents.LoadEditableAsync(request.Id, viewer, SupervisionDocumentRules.QuantityKinds);
             var before = await _support.DetailAsync(document.Id, viewer);
             await _quantities.GetWithLinesAsync(document.Id);
             await _support.ApplyAsync(request.Dto, document);

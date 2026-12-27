@@ -138,14 +138,14 @@ namespace Application.Features.EngineeringSupervision.Contracts
             contract.Items.AddRange(added);
         }
 
-        /// <summary>عقد أُعيد إلى الإعداد وله زيارات أو محاضر حصر: بنوده المذكورة فيها لا تُحذف ولا يُغيَّر ربطها بجدول الكميات</summary>
+        /// <summary>عقد أُعيد إلى الإعداد وله وثائق تذكر بنوده: المذكور منها لا يُحذف ولا يُغيَّر ربطه بجدول الكميات</summary>
         private async Task EnsureItemsUnusedAsync(SupervisionContract contract, IReadOnlyCollection<SupervisionContractItem> removed)
         {
             if (contract.Id == 0 || removed.Count == 0) return;
             var usedIds = await _service.GetUsedItemIdsAsync(contract.Id);
             var used = removed.Where(i => usedIds.Contains(i.Id)).Select(i => i.Code).ToList();
             if (used.Count > 0)
-                throw new InvalidOperationException($"بنود مذكورة في زيارات أو محاضر حصر: {string.Join("، ", used.Take(5))}{(used.Count > 5 ? $" و{used.Count - 5} غيرها" : string.Empty)} — لا تُحذف من العقد ولا يُغيَّر ربطها بجدول الكميات");
+                throw new InvalidOperationException($"بنود مذكورة في وثائق العقد (زيارات أو محاضر حصر أو مطابقات): {string.Join("، ", used.Take(5))}{(used.Count > 5 ? $" و{used.Count - 5} غيرها" : string.Empty)} — لا تُحذف من العقد ولا يُغيَّر ربطها بجدول الكميات");
         }
 
         /// <summary>مجموع بنود العقد، ولا يتجاوز ما يتسع له حقل القيمة</summary>
@@ -270,6 +270,8 @@ namespace Application.Features.EngineeringSupervision.Contracts
                 if (overrun > 0) warnings.Add($"بنود تجاوز المنفَّذ منها كمية العقد: {overrun}");
             }
             if (followUp.OverdueFindings > 0) warnings.Add($"ملاحظات ميدانية فات موعد معالجتها: {followUp.OverdueFindings}");
+            if (status == SupervisionContractStatus.ProvisionallyAccepted && dto.WarrantyEnd is DateTime end && end.Date < DateTime.Today)
+                warnings.Add($"انتهت مدة الضمان منذ {SupervisionRules.DaysText((DateTime.Today - end.Date).Days)} ({end:yyyy/MM/dd}) ولم يُسجَّل الاستلام النهائي");
         }
     }
 }

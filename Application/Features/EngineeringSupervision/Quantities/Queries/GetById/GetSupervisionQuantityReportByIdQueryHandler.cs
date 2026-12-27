@@ -21,7 +21,7 @@ namespace Application.Features.EngineeringSupervision.Quantities.Queries.GetById
         public async Task<SupervisionQuantityReportDto> Handle(GetSupervisionQuantityReportByIdQuery request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _documents.LoadAsync(request.Id, viewer, SupervisionDocumentKind.QuantityReport);
+            var document = await _documents.LoadAsync(request.Id, viewer, SupervisionDocumentRules.QuantityKinds);
             return await _support.DetailAsync(document.Id, viewer, request.AllItems);
         }
     }
