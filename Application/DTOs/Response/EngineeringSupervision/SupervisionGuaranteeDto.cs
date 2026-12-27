@@ -6,6 +6,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int ContractId { get; set; }
         public string? ContractNumber { get; set; }
         public string ContractTitle { get; set; } = string.Empty;
+        public int ContractStatus { get; set; }
         public string ContractorName { get; set; } = string.Empty;
         public int ProjectId { get; set; }
         public string ProjectCode { get; set; } = string.Empty;
@@ -47,5 +48,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public bool CanDelete { get; set; }
         /// <summary>الحالات التي يستطيع تقريرها الآن (2 إفراج، 3 مصادرة، 1 تراجع عن القرار)</summary>
         public List<int> AllowedStatuses { get; set; } = [];
+        /// <summary>تأمين نهائي لعقد لم يُستلم نهائياً: الإفراج عنه يحتاج سبباً</summary>
+        public bool ReleaseNeedsReason { get; set; }
     }
 }

@@ -46,15 +46,13 @@ namespace Application.Features.EngineeringSupervision.Documents.Commands.Create
             return await _support.HeaderAsync(document.Id, viewer);
         }
 
-        /// <summary>عقد من المشروع نفسه: موقّع لأمر المباشرة وكتاب الانتهاء، وغير ملغى لغيرهما</summary>
+        /// <summary>عقد من المشروع نفسه، ومرحلته تسمح بهذا النوع</summary>
         private async Task<SupervisionContract?> ContractAsync(SupervisionDocumentFormDto dto, SupervisionDocumentKind kind, SupervisionProject project, Viewer viewer)
         {
             if (dto.ContractId is not > 0) return null;
-            var contract = SupervisionDocumentRules.NeedsContract(kind)
-                ? await _support.SignedContractAsync(dto.ContractId.Value, viewer)
-                : await _contracts.LoadAsync(dto.ContractId.Value, viewer);
+            var contract = await _contracts.LoadAsync(dto.ContractId.Value, viewer);
             if (contract.ProjectId != project.Id) throw new InvalidOperationException("العقد المختار ليس من عقود هذا المشروع");
-            if (contract.Status == SupervisionContractStatus.Cancelled) throw new InvalidOperationException("العقد المختار ملغى");
+            SupervisionDocumentSupport.EnsureFits(kind, contract);
             return contract;
         }
     }

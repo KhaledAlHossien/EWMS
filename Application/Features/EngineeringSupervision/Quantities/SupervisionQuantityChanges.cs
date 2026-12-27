@@ -16,8 +16,8 @@ namespace Application.Features.EngineeringSupervision.Quantities
                 .Add("نسبة الإنجاز المكتوبة", before.ProgressPercent, after.ProgressPercent)
                 .AddRows("البنود", before.Lines.ToDictionary(l => l.ContractItemId, Values), after.Lines.ToDictionary(l => l.ContractItemId, Values));
 
-        private static (decimal?, decimal?, decimal?, string?) Values(SupervisionQuantityLineDto line) =>
-            (line.ExecutionQuantity, line.SupervisionQuantity, line.ContractorQuantity, line.Note);
+        private static (decimal?, decimal?, decimal?, decimal?, string?) Values(SupervisionQuantityLineDto line) =>
+            (line.ExecutionQuantity, line.SupervisionQuantity, line.SurveyQuantity, line.ContractorQuantity, line.Note);
 
         private static string TypeName(bool isFinal) => isFinal ? "نهائي" : "مرحلي";
 

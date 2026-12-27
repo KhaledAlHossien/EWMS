@@ -21,7 +21,7 @@ namespace Application.Features.EngineeringSupervision.Materials.Queries.GetById
         public async Task<SupervisionMaterialReportDto> Handle(GetSupervisionMaterialReportByIdQuery request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _documents.LoadAsync(request.Id, viewer, SupervisionDocumentKind.MaterialReport);
+            var document = await _documents.LoadAsync(request.Id, viewer, SupervisionDocumentRules.MaterialKinds);
             return await _support.DetailAsync(document.Id, viewer);
         }
     }

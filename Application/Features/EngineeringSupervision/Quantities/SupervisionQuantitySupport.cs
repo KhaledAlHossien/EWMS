@@ -32,33 +32,40 @@ namespace Application.Features.EngineeringSupervision.Quantities
         {
             SupervisionDocumentSupport.ApplyHeader(document, dto.Source, dto.PaperNumber, dto.DocumentDate, dto.Summary);
             await _documents.SetPeopleAsync(document, dto.People);
+            var survey = document.Kind == SupervisionDocumentKind.QuantitySurvey;
+            if (survey) await _documents.SetMembersAsync(document, dto.Members);
             var report = document.QuantityReport!;
-            report.StageNumber = dto.StageNumber;
-            report.IsFinal = dto.IsFinal;
-            report.IsCumulative = dto.IsCumulative;
+            report.StageNumber = survey ? null : dto.StageNumber;
+            // الحصر الفعلي قياس ما على الأرض كله عند الاستلام
+            report.IsFinal = survey || dto.IsFinal;
+            report.IsCumulative = survey || dto.IsCumulative;
             report.PeriodFrom = dto.PeriodFrom.Date;
             report.PeriodTo = dto.PeriodTo.Date;
             report.ProgressPercent = dto.ProgressPercent;
             if (dto.Lines != null)
-                ApplyLines(report, dto.Lines, (await _contracts.GetItemsAsync(document.ContractId!.Value)).Select(i => i.Id).ToHashSet());
+                ApplyLines(report, dto.Lines, (await _contracts.GetItemsAsync(document.ContractId!.Value)).Select(i => i.Id).ToHashSet(), survey);
         }
 
-        /// <summary>القائمة كاملة: ما غاب عنها يُحذف، والبند مرة واحدة</summary>
-        public static void ApplyLines(SupervisionQuantityReport report, IEnumerable<SupervisionQuantityLineFormDto> lines, IReadOnlySet<int> contractItemIds)
+        /// <summary>القائمة كاملة: ما غاب عنها يُحذف، والبند مرة واحدة. ولكل نوع أعمدته: فريق المساحة للحصر الفعلي، والتنفيذ والإشراف لغيره</summary>
+        public static void ApplyLines(SupervisionQuantityReport report, IEnumerable<SupervisionQuantityLineFormDto> lines, IReadOnlySet<int> contractItemIds, bool survey)
         {
             var forms = new Dictionary<int, SupervisionQuantityLineFormDto>();
             foreach (var form in lines)
             {
                 if (!contractItemIds.Contains(form.ContractItemId)) throw new KeyNotFoundException("بند غير موجود في هذا العقد — أعد تحميل الصفحة");
                 if (!forms.TryAdd(form.ContractItemId, form)) throw new InvalidOperationException("بند مكرر في المحضر — يُدرج مرة واحدة");
+                if (form.ContractorQuantity == null && (survey ? form.SurveyQuantity : form.SupervisionQuantity ?? form.ExecutionQuantity) == null)
+                    throw new InvalidOperationException(survey ? "بند بلا كمية: اكتب ما قاسه فريق المساحة (0 إن لم يُنفَّذ منه شيء)"
+                        : "بند بلا كمية: كمية فريق المساحة للحصر الفعلي وحده");
             }
             report.Lines.RemoveAll(l => !forms.ContainsKey(l.ContractItemId));
             var saved = report.Lines.ToDictionary(l => l.ContractItemId);
             foreach (var (itemId, form) in forms)
             {
                 if (!saved.TryGetValue(itemId, out var line)) report.Lines.Add(line = new SupervisionQuantityLine { ContractItemId = itemId });
-                line.ExecutionQuantity = form.ExecutionQuantity;
-                line.SupervisionQuantity = form.SupervisionQuantity;
+                line.ExecutionQuantity = survey ? null : form.ExecutionQuantity;
+                line.SupervisionQuantity = survey ? null : form.SupervisionQuantity;
+                line.SurveyQuantity = survey ? form.SurveyQuantity : null;
                 line.ContractorQuantity = form.ContractorQuantity;
                 line.Note = SupervisionRules.Clean(form.Note);
             }
@@ -66,18 +73,8 @@ namespace Application.Features.EngineeringSupervision.Quantities
 
         // ════════════════════ الـ DTO ════════════════════
 
-        public async Task<List<SupervisionQuantityReportDto>> ListAsync(IReadOnlyList<SupervisionDocumentDto> headers, Viewer viewer)
-        {
-            var reports = await _service.GetDtosAsync(headers.Select(h => h.Id).ToList());
-            List<SupervisionQuantityReportDto> items = [];
-            foreach (var header in headers)
-            {
-                if (!reports.TryGetValue(header.Id, out var report)) continue;   // حُذف بين القراءتين
-                report.Document = SupervisionDocumentSupport.Complete(header, viewer);
-                items.Add(report);
-            }
-            return items;
-        }
+        public async Task<List<SupervisionQuantityReportDto>> ListAsync(IReadOnlyList<SupervisionDocumentDto> headers, Viewer viewer) =>
+            SupervisionDocumentSupport.Join(headers, await _service.GetDtosAsync(headers.Select(h => h.Id).ToList()), viewer);
 
         /// <param name="allItems">يضيف بنود العقد التي لم تُكتب في المحضر (id = 0) بما نُفّذ منها قبله: لشاشة الإدخال وقالب Excel</param>
         public async Task<SupervisionQuantityReportDto> DetailAsync(int id, Viewer viewer, bool allItems = false)
@@ -90,8 +87,9 @@ namespace Application.Features.EngineeringSupervision.Quantities
             var before = SupervisionQuantityRules.Totals(await _service.GetMeasuredAsync(contractId), (dto.PeriodTo, id));
 
             dto.Lines = await _service.GetLinesAsync(id);
-            foreach (var line in dto.Lines) line.MeasuredQuantity = SupervisionQuantityRules.Measured(line.ExecutionQuantity, line.SupervisionQuantity);
-            if (header.Status == (int)SupervisionDocumentStatus.Draft && dto.Lines.Any(l => l.MeasuredQuantity != null))
+            foreach (var line in dto.Lines)
+                line.MeasuredQuantity = SupervisionQuantityRules.Measured(line.ExecutionQuantity, line.SupervisionQuantity, line.SurveyQuantity);
+            if (header.Status != (int)SupervisionDocumentStatus.Archived && dto.Lines.Any(l => l.MeasuredQuantity != null))
             {
                 // ما ستكون عليه النسبة والقيمة إن أُرشف الآن
                 var totals = new Dictionary<int, decimal>(before);
@@ -106,7 +104,7 @@ namespace Application.Features.EngineeringSupervision.Quantities
                     : dto.IsCumulative ? measured : line.PreviousQuantity + measured;
                 line.OverrunQuantity = Math.Max(0, line.TotalQuantity - line.ContractQuantity);
             }
-            AddWarnings(dto, await _service.GetPeriodsAsync(contractId));
+            AddWarnings(dto, await _service.GetPeriodsAsync(contractId), items.Count);
             return dto;
         }
 
@@ -127,11 +125,14 @@ namespace Application.Features.EngineeringSupervision.Quantities
         // ════════════════════ التنبيهات ════════════════════
 
         /// <summary>لا يمنع شيء منها الأرشفة: الورقة تُحفظ كما وُقّعت، وما لا يتسق منها يُذكر</summary>
-        private static void AddWarnings(SupervisionQuantityReportDto dto, List<SupervisionReportPeriodRow> archived)
+        private static void AddWarnings(SupervisionQuantityReportDto dto, List<SupervisionReportPeriodRow> archived, int contractItems)
         {
             var warnings = dto.Document.Warnings;
+            var survey = dto.Document.Kind == (int)SupervisionDocumentKind.QuantitySurvey;
             if (dto.Document.Contract!.CommencementDate is DateTime commencement && dto.PeriodFrom < commencement)
                 warnings.Add($"الفترة تبدأ قبل مباشرة العقد ({commencement:yyyy/MM/dd})");
+            if (survey && dto.Document.Contract.ActualEndDate is DateTime ended && dto.PeriodTo < ended)
+                warnings.Add($"انتهى الحصر قبل انتهاء أعمال العقد ({ended:yyyy/MM/dd})");
             var others = archived.Where(p => p.DocumentId != dto.Document.Id).ToList();
             // يوم مشترك بين فترتين متتاليتين (31 الشهر) ليس تداخلاً
             if (!dto.IsCumulative && others.FirstOrDefault(p => !p.IsCumulative && p.PeriodFrom < dto.PeriodTo && p.PeriodTo > dto.PeriodFrom) is { } overlap)
@@ -139,12 +140,17 @@ namespace Application.Features.EngineeringSupervision.Quantities
             if (others.FirstOrDefault(p => p.IsFinal) is { } final) warnings.Add($"للعقد محضر نهائي مؤرشف: {final.Number}");
 
             var lines = dto.Lines.Where(l => l.Id > 0).ToList();
-            if (lines.Count == 0 && dto.ProgressPercent == null) warnings.Add("لا بنود في المحضر ولا نسبة إنجاز — لا أثر له في متابعة العقد");
+            if (lines.Count == 0 && dto.ProgressPercent == null && !survey) warnings.Add("لا بنود في المحضر ولا نسبة إنجاز — لا أثر له في متابعة العقد");
+            // بند لم يُقَس يبقى على كمية آخر محضر: يُذكر كي لا يُظن أنه حُصر
+            if (survey && lines.Count > 0 && contractItems - lines.Count(l => l.MeasuredQuantity != null) is > 0 and var missing)
+                warnings.Add($"بنود من العقد لم تُقَس في الحصر الفعلي: {missing}");
             Count(warnings, "بنود تجاوز المنفَّذ منها كمية العقد", lines.Where(l => l.OverrunQuantity > 0));
             Count(warnings, "بنود كتب كميتها المقاول وحده ولا تُحسب", lines.Where(l => l.MeasuredQuantity == null));
             Count(warnings, "بنود اختلف فيها قياس فريق التنفيذ عن قياس فريق الإشراف (المعتمد)",
                 lines.Where(l => l.ExecutionQuantity != null && l.SupervisionQuantity != null && l.ExecutionQuantity != l.SupervisionQuantity));
-            if (dto.IsCumulative)
+            if (survey)
+                Count(warnings, "بنود قاسها فريق المساحة أقل مما في محاضر الحصر السابقة", lines.Where(l => l.MeasuredQuantity < l.PreviousQuantity));
+            else if (dto.IsCumulative)
                 Count(warnings, "بنود كميتها التراكمية أقل مما قبلها (هل هي كميات الفترة وحدها؟)", lines.Where(l => l.MeasuredQuantity < l.PreviousQuantity));
             if (dto.ProgressPercent is decimal typed && dto.MeasuredPercent is decimal measured && Math.Abs(typed - measured) >= 1)
                 warnings.Add($"نسبة الإنجاز المكتوبة ({SupervisionChanges.Number(typed)}%) غير المحسوبة من البنود ({SupervisionChanges.Number(measured)}%)");

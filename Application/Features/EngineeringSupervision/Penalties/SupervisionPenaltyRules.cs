@@ -1,0 +1,64 @@
+using Domain.Entities.EngineeringSupervision;
+
+namespace Application.Features.EngineeringSupervision.Penalties
+{
+    /// <summary>
+    /// حساب غرامة التأخير كما في كتاب قسم العقود: الأيام التقويمية عدا أيام الجمعة والأيام المبررة، بالنسبة اليومية حتى السقف، من
+    /// الأكبر بين قيمة العقد ومجموع الكشوف النهائية.
+    /// </summary>
+    public static class SupervisionPenaltyRules
+    {
+        /// <summary>يملأ أرقام الكتاب من العقد وما كُتب فيه (الأيام المبررة ومجموع الكشوف)</summary>
+        /// <param name="typedEnd">آخر يوم في التأخير لعقد مفسوخ لم يُسجَّل انتهاء أعماله؛ يُهمل لغيره</param>
+        public static void Calculate(SupervisionPenalty penalty, SupervisionContract contract, DateTime? typedEnd)
+        {
+            var from = SupervisionRules.PlannedEnd(contract.CommencementDate, contract.DurationDays)
+                ?? throw new InvalidOperationException("لم تُسجَّل مباشرة هذا العقد — لا مدة يُحسب منها التأخير");
+            var to = contract.ActualEndDate ?? typedEnd?.Date
+                ?? throw new InvalidOperationException("العقد مفسوخ ولم يُسجَّل انتهاء أعماله — اكتب آخر يوم في التأخير");
+            if (to <= from) throw new InvalidOperationException($"لا تأخير في هذا العقد: انتهت أعماله في {to:yyyy/MM/dd} والإنجاز التعاقدي {from:yyyy/MM/dd}");
+
+            var calendar = (to - from).Days;
+            var fridays = Fridays(from, to);
+            var days = calendar - fridays - penalty.JustifiedDays;
+            if (days < 0) throw new InvalidOperationException($"الأيام المبررة أكثر من أيام التأخير عدا أيام الجمعة ({calendar - fridays})");
+            if (days == 0) throw new InvalidOperationException("كل أيام التأخير مبررة أو أيام جمعة — لا غرامة");
+
+            (penalty.DelayFrom, penalty.DelayTo) = (from, to);
+            (penalty.CalendarDays, penalty.FridayDays) = (calendar, fridays);
+            (penalty.DailyPercent, penalty.DoublesEveryDays, penalty.CapPercent) = (contract.DailyPenaltyPercent, contract.PenaltyDoublesEveryDays, contract.PenaltyCapPercent);
+            penalty.AppliedPercent = Percent(days, penalty.DailyPercent, penalty.DoublesEveryDays, penalty.CapPercent);
+            if (penalty.AppliedPercent == 0) throw new InvalidOperationException("شروط العقد بلا غرامة تأخير (نسبتها اليومية أو سقفها صفر)");
+            penalty.ContractValue = contract.Value;
+            penalty.BaseAmount = Math.Max(contract.Value, penalty.StatementsTotal ?? 0);
+            penalty.Amount = Math.Round(penalty.BaseAmount * penalty.AppliedPercent / 100m, 2, MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>أيام الجمعة بعد يوم الإنجاز التعاقدي حتى آخر يوم في التأخير</summary>
+        public static int Fridays(DateTime after, DateTime to)
+        {
+            // أول جمعة بعد اليوم نفسه: من 1 إلى 7 أيام
+            var first = ((int)DayOfWeek.Friday - (int)after.DayOfWeek + 6) % 7 + 1;
+            var days = (to.Date - after.Date).Days;
+            return days < first ? 0 : (days - first) / 7 + 1;
+        }
+
+        /// <summary>
+        /// مجموع النسبة عن أيام التأخير حتى السقف. حين تتضاعف كل عدد من الأيام: نسبتها في الفترة الأولى، ثم ضعفها في الثانية، ثم
+        /// أربعة أضعافها…
+        /// </summary>
+        public static decimal Percent(int days, decimal daily, int? doublesEvery, decimal cap)
+        {
+            var total = 0m;
+            for (var rate = daily; days > 0 && rate > 0 && total < cap; rate *= 2)
+            {
+                var period = doublesEvery is > 0 and var every ? Math.Min(days, every) : days;
+                total += period * rate;
+                days -= period;
+            }
+            return Math.Min(total, cap);
+        }
+
+        public static int EffectiveDays(int calendar, int fridays, int justified) => calendar - fridays - justified;
+    }
+}

@@ -67,6 +67,44 @@ namespace Application.Features.EngineeringSupervision
         public const string EditMaterialReport = "EditSupervisionMaterialReport";
         public const string DeleteMaterialReport = "DeleteSupervisionMaterialReport";
 
+        // وثائق الاستلام وما بعده
+        public const string ViewQualityReports = "ViewSupervisionQualityReports";
+        public const string CreateQualityReport = "CreateSupervisionQualityReport";
+        public const string EditQualityReport = "EditSupervisionQualityReport";
+        public const string DeleteQualityReport = "DeleteSupervisionQualityReport";
+
+        public const string ViewPriceMatches = "ViewSupervisionPriceMatches";
+        public const string CreatePriceMatch = "CreateSupervisionPriceMatch";
+        public const string EditPriceMatch = "EditSupervisionPriceMatch";
+        public const string DeletePriceMatch = "DeleteSupervisionPriceMatch";
+
+        public const string ViewAcceptances = "ViewSupervisionAcceptances";
+        public const string CreateAcceptance = "CreateSupervisionAcceptance";
+        public const string EditAcceptance = "EditSupervisionAcceptance";
+        public const string DeleteAcceptance = "DeleteSupervisionAcceptance";
+
+        public const string ViewPenalties = "ViewSupervisionPenalties";
+        /// <summary>إعداد كتاب الغرامة — وحاملوها يُشعَرون بانتهاء أعمال متأخر</summary>
+        public const string CreatePenalty = "CreateSupervisionPenalty";
+        public const string EditPenalty = "EditSupervisionPenalty";
+        public const string DeletePenalty = "DeleteSupervisionPenalty";
+
+        public const string ViewEvaluations = "ViewSupervisionEvaluations";
+        public const string CreateEvaluation = "CreateSupervisionEvaluation";
+        public const string EditEvaluation = "EditSupervisionEvaluation";
+        public const string DeleteEvaluation = "DeleteSupervisionEvaluation";
+
+        // التوقيع الإلكتروني: صلاحية لكل منصب، وواحدة لأعضاء اللجان (كلٌّ على سطره وحده)
+        public const string SignAsBranchHead = "SignSupervisionAsBranchHead";
+        public const string SignAsProjectManagement = "SignSupervisionAsProjectManagement";
+        public const string SignAsQualityControl = "SignSupervisionAsQualityControl";
+        public const string SignAsSurvey = "SignSupervisionAsSurvey";
+        public const string SignAsPricing = "SignSupervisionAsPricing";
+        public const string SignAsWarehouses = "SignSupervisionAsWarehouses";
+        public const string SignAsFinance = "SignSupervisionAsFinance";
+        public const string SignAsContracts = "SignSupervisionAsContracts";
+        public const string SignAsMember = "SignSupervisionAsMember";
+
         public const string ViewActivityLog = "ViewSupervisionActivityLog";
     }
 }

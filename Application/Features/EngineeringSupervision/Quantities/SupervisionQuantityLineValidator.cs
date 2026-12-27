@@ -9,10 +9,11 @@ namespace Application.Features.EngineeringSupervision.Quantities
         public SupervisionQuantityLineValidator()
         {
             RuleFor(x => x.ContractItemId).GreaterThan(0).WithMessage("حدّد بند العقد");
-            RuleFor(x => x).Must(x => x.ExecutionQuantity != null || x.SupervisionQuantity != null || x.ContractorQuantity != null)
+            RuleFor(x => x).Must(x => x.ExecutionQuantity != null || x.SupervisionQuantity != null || x.SurveyQuantity != null || x.ContractorQuantity != null)
                 .WithMessage("اكتب كمية واحدة على الأقل (0 إن لم يُنفَّذ منه شيء)");
             Quantity(x => x.ExecutionQuantity, "كمية فريق التنفيذ");
             Quantity(x => x.SupervisionQuantity, "كمية فريق الإشراف");
+            Quantity(x => x.SurveyQuantity, "كمية فريق المساحة");
             Quantity(x => x.ContractorQuantity, "كمية المقاول");
             RuleFor(x => x.Note).MaximumLength(500).WithMessage("الملاحظة بحد أقصى 500 حرف");
         }

@@ -9,7 +9,7 @@ namespace Infrastructure.Persistence.Data
     /// وحراسة الحذف برسالة عربية في الـ handlers؛ وCascade للأجزاء البحتة فقط (بنود جدول الكميات وبنود العقد، وتفاصيل
     /// الوثيقة وأسماؤها وسطورها، والمرفقات وسجل النشاط مع صاحبها).
     /// </summary>
-    internal static class EngineeringSupervisionModel
+    internal static partial class EngineeringSupervisionModel
     {
         private static string ExactlyOne(params string[] columns) =>
             string.Join(" + ", columns.Select(c => $"(CASE WHEN [{c}] IS NULL THEN 0 ELSE 1 END)")) + " = 1";
@@ -215,6 +215,7 @@ namespace Infrastructure.Persistence.Data
             Documents(builder);
             Visits(builder);
             Quantities(builder);
+            Acceptances(builder);
 
             // ==================== المرفقات وسجل النشاط ====================
             builder.Entity<SupervisionAttachment>(e =>
@@ -282,25 +283,54 @@ namespace Infrastructure.Persistence.Data
                 e.HasIndex(x => x.Number).IsUnique();
                 e.HasIndex(x => new { x.ProjectId, x.Kind, x.DocumentDate });
                 e.HasIndex(x => new { x.ContractId, x.Kind, x.DocumentDate });
-                // أمر مباشرة واحد وكتاب انتهاء واحد معمول بهما لكل عقد (3 = مؤرشفة)
+                // وثيقة واحدة معمول بها لكل عقد: أمر المباشرة وكتاب الانتهاء ومحضرا الاستلام (3 = مؤرشفة). محضر استلام
+                // «مرفوض» يُؤرشف بلا تاريخ مؤثر، فلا يمنع محضراً بعده
                 e.HasIndex(x => new { x.ContractId, x.Kind }, "IX_SupervisionDocuments_Milestone").IsUnique()
-                    .HasFilter("[Status] = 3 AND [Kind] IN (3, 8)");
+                    .HasFilter("[Status] = 3 AND [Kind] IN (3, 8, 45, 48) AND [EffectiveDate] IS NOT NULL");
+                // الغرامة عن تأخير العقد كله، فكتاب واحد لكل عقد
+                e.HasIndex(x => x.ContractId, "IX_SupervisionDocuments_Penalty").IsUnique().HasFilter("[Kind] = 23");
                 e.ToTable(t =>
                 {
                     // لجنة التنفيذ واستلام الموقع والأرشيف قد تخص المشروع كله؛ والباقي يخص عقداً
                     t.HasCheckConstraint("CK_SupervisionDocuments_Contract", "[Kind] IN (1, 2, 9, 10, 11, 12) OR [ContractId] IS NOT NULL");
                     t.HasCheckConstraint("CK_SupervisionDocuments_Effective", "[Status] <> 3 OR [Kind] NOT IN (3, 8) OR [EffectiveDate] IS NOT NULL");
-                    t.HasCheckConstraint("CK_SupervisionDocuments_Cancelled", "[Status] <> 5 OR [StatusReason] IS NOT NULL");
+                    // المرفوضة (4) والملغاة (5) بسبب دائماً
+                    t.HasCheckConstraint("CK_SupervisionDocuments_Reason", "[Status] NOT IN (4, 5) OR [StatusReason] IS NOT NULL");
                 });
             });
 
             builder.Entity<SupervisionApproval>(e =>
             {
+                e.Property(x => x.Kind).HasConversion<int>();
                 e.Property(x => x.PersonName).HasMaxLength(150);
                 e.Property(x => x.Title).HasMaxLength(150);
+                e.Property(x => x.Role).HasConversion<int>();
+                e.Property(x => x.Decision).HasConversion<int>();
+                e.Property(x => x.Note).HasMaxLength(2000);
+                e.Property(x => x.DeductionAmount).HasPrecision(18, 2);
                 e.HasOne(x => x.Document).WithMany(d => d.Approvals).HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
-                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionApprovals_OnePerson", ExactlyOne("UserId", "PersonName")));
+                e.HasOne(x => x.Signature).WithMany().HasForeignKey(x => x.SignatureId).OnDelete(DeleteBehavior.Restrict);
+                // صريح لأن EF يعدّ الفهارس المصفّاة أدناه بديلاً عنه، ولا تصلح لقراءة كل أسماء الوثيقة
+                e.HasIndex(x => x.DocumentId);
+                // المنصب يوقّع الوثيقة مرة واحدة، والعضو كذلك
+                e.HasIndex(x => new { x.DocumentId, x.Role }).IsUnique().HasFilter("[Role] IS NOT NULL");
+                e.HasIndex(x => new { x.DocumentId, x.UserId }).IsUnique().HasFilter("[Kind] = 2");
+                // «بانتظار توقيعي» (1 = بانتظار)
+                e.HasIndex(x => x.DocumentId, "IX_SupervisionApprovals_Pending").HasFilter("[Decision] = 1");
+                e.ToTable(t =>
+                {
+                    // 1 بالمنصب: يوقّعه من يملك صلاحيته فاسمه فارغ حتى يوقّع. 2 بالعضوية: العضو معروف. 3 اسم على الورق: موظف أو
+                    // اسم كما كُتب، ولا يُربط بتوقيع إلكتروني
+                    t.HasCheckConstraint("CK_SupervisionApprovals_Kind",
+                        "([Kind] = 1 AND [Role] IS NOT NULL AND [PersonName] IS NULL AND [Decision] IS NOT NULL) " +
+                        "OR ([Kind] = 2 AND [Role] IS NULL AND [UserId] IS NOT NULL AND [PersonName] IS NULL AND [Decision] IS NOT NULL) " +
+                        "OR ([Kind] = 3 AND [Role] IS NULL AND [Decision] IS NULL AND [SignatureId] IS NULL AND " + ExactlyOne("UserId", "PersonName") + ")");
+                    // لا قرار (2–4) بلا صاحبه ووقته، ولا رفض (4) بلا سببه
+                    t.HasCheckConstraint("CK_SupervisionApprovals_Decision",
+                        "([Decision] IS NULL OR [Decision] = 1 OR ([UserId] IS NOT NULL AND [DecidedAt] IS NOT NULL)) " +
+                        "AND ([Decision] IS NULL OR [Decision] <> 4 OR [Note] IS NOT NULL) AND ([DeductionAmount] IS NULL OR [DeductionAmount] >= 0)");
+                });
             });
 
             builder.Entity<SupervisionCommitteeMember>(e =>
@@ -329,6 +359,7 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.Recommendations).HasMaxLength(4000);
                 e.Property(x => x.ReferredTo).HasMaxLength(200);
                 e.Property(x => x.NextVisitDate).HasColumnType("date");
+                e.Property(x => x.CheckedReferences).HasConversion<int>();
                 e.HasOne(x => x.Document).WithOne(d => d.Visit).HasForeignKey<SupervisionVisit>(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.EnteredBy).WithMany().HasForeignKey(x => x.EnteredByUserId).OnDelete(DeleteBehavior.Restrict);
                 // التنبيه الدوري: زيارات لم تُدخل نتائجها، ومواعيد الزيارات التالية
@@ -407,6 +438,7 @@ namespace Infrastructure.Persistence.Data
             {
                 e.Property(x => x.ExecutionQuantity).HasPrecision(18, 3);
                 e.Property(x => x.SupervisionQuantity).HasPrecision(18, 3);
+                e.Property(x => x.SurveyQuantity).HasPrecision(18, 3);
                 e.Property(x => x.ContractorQuantity).HasPrecision(18, 3);
                 e.Property(x => x.Note).HasMaxLength(500);
                 e.HasOne(x => x.Report).WithMany(r => r.Lines).HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Cascade);
@@ -414,9 +446,9 @@ namespace Infrastructure.Persistence.Data
                 // البند مرة واحدة في المحضر
                 e.HasIndex(x => new { x.ReportId, x.ContractItemId }).IsUnique();
                 e.ToTable(t => t.HasCheckConstraint("CK_SupervisionQuantityLines_Values",
-                    "([ExecutionQuantity] IS NOT NULL OR [SupervisionQuantity] IS NOT NULL OR [ContractorQuantity] IS NOT NULL) " +
+                    "([ExecutionQuantity] IS NOT NULL OR [SupervisionQuantity] IS NOT NULL OR [ContractorQuantity] IS NOT NULL OR [SurveyQuantity] IS NOT NULL) " +
                     "AND ([ExecutionQuantity] IS NULL OR [ExecutionQuantity] >= 0) AND ([SupervisionQuantity] IS NULL OR [SupervisionQuantity] >= 0) " +
-                    "AND ([ContractorQuantity] IS NULL OR [ContractorQuantity] >= 0)"));
+                    "AND ([ContractorQuantity] IS NULL OR [ContractorQuantity] >= 0) AND ([SurveyQuantity] IS NULL OR [SurveyQuantity] >= 0)"));
             });
 
             builder.Entity<SupervisionMaterialReport>(e =>

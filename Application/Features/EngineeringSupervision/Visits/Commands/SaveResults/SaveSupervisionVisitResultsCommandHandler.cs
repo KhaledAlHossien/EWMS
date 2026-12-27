@@ -16,18 +16,14 @@ namespace Application.Features.EngineeringSupervision.Visits.Commands.SaveResult
     public class SaveSupervisionVisitResultsCommandHandler : IRequestHandler<SaveSupervisionVisitResultsCommand, SupervisionVisitDto>
     {
         private readonly ISupervisionVisitService _visits;
-        private readonly ISupervisionFindingService _findings;
-        private readonly ISupervisionContractService _contracts;
         private readonly SupervisionDocumentSupport _documents;
         private readonly SupervisionVisitSupport _support;
         private readonly SupervisionKit _kit;
 
-        public SaveSupervisionVisitResultsCommandHandler(ISupervisionVisitService visits, ISupervisionFindingService findings, ISupervisionContractService contracts,
-            SupervisionDocumentSupport documents, SupervisionVisitSupport support, SupervisionKit kit)
+        public SaveSupervisionVisitResultsCommandHandler(ISupervisionVisitService visits, SupervisionDocumentSupport documents, SupervisionVisitSupport support,
+            SupervisionKit kit)
         {
             _visits = visits;
-            _findings = findings;
-            _contracts = contracts;
             _documents = documents;
             _support = support;
             _kit = kit;
@@ -37,14 +33,14 @@ namespace Application.Features.EngineeringSupervision.Visits.Commands.SaveResult
         {
             var viewer = await _kit.ViewerAsync();
             var dto = request.Dto;
-            var document = await _documents.LoadDraftAsync(request.Id, viewer, SupervisionDocumentKind.FieldVisit);
+            var document = await _documents.LoadEditableAsync(request.Id, viewer, SupervisionDocumentKind.FieldVisit);
             if (!SupervisionVisitSupport.MayEnterResults(SupervisionDocumentSupport.IsMine(document, viewer), viewer))
                 throw new UnauthorizedAccessException("نتائج الزيارة يُدخلها من خرج إليها أو من يملك تعديل الزيارات");
             var before = await _support.DetailAsync(document.Id, viewer);
             var now = DateTime.Now;
 
             await ApplyFieldsAsync(dto, document, viewer, now);
-            var writer = await WriteListsAsync(dto, document, now);
+            var writer = await _support.WriteListsAsync(document, dto.Findings, dto.FollowUps, dto.Checks, now);
             await _visits.SaveAsync(document, writer.Added, writer.Removed, dto.RowVersion);
 
             var after = await _support.DetailAsync(document.Id, viewer);
@@ -73,22 +69,6 @@ namespace Application.Features.EngineeringSupervision.Visits.Commands.SaveResult
             if (visit.EnteredAt == null) (visit.EnteredAt, visit.EnteredByUserId) = (now, viewer.Id);
             document.DocumentDate = visit.VisitedAt.Value.Date;
             document.UpdatedAt = now;
-        }
-
-        private async Task<SupervisionVisitResultsWriter> WriteListsAsync(SupervisionVisitResultsDto dto, SupervisionDocument document, DateTime now)
-        {
-            var contractId = document.ContractId!.Value;
-            await _visits.LoadChecksAsync(document.Visit!);
-            var usesItems = dto.Findings?.Any(f => f.ContractItemId is > 0) == true || dto.Checks?.Any(c => c.ContractItemId is > 0) == true;
-            HashSet<int> itemIds = usesItems ? (await _contracts.GetItemsAsync(contractId)).Select(i => i.Id).ToHashSet() : [];
-            var writer = new SupervisionVisitResultsWriter(document, await _findings.GetForContractAsync(contractId), itemIds, now);
-            var saved = dto.Findings == null ? null : writer.SaveFindings(dto.Findings);
-            if (dto.FollowUps != null) writer.SaveFollowUps(dto.FollowUps);
-            if (dto.Checks != null) writer.SaveChecks(dto.Checks, saved);
-            writer.EnsureOrder();
-            writer.Refresh();
-            await _support.EnsureNotCheckedElsewhereAsync(writer.Removed, document.Id);
-            return writer;
         }
     }
 }

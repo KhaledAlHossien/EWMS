@@ -15,8 +15,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public Task<SupervisionContractor?> GetByIdAsync(int id) =>
             _context.SupervisionContractors.FirstOrDefaultAsync(c => c.Id == id);
 
-        private IQueryable<SupervisionContractorDto> Rows(IQueryable<SupervisionContractor> query) =>
-            query.AsNoTracking().Select(c => new SupervisionContractorDto
+        /// <summary>الأسطر وحدها، ثم عدد عقودها باستعلام صغير (للسبب المكتوب في SupervisionDocumentService.GetDtosAsync)</summary>
+        private async Task<List<SupervisionContractorDto>> RowsAsync(IReadOnlyCollection<int> ids)
+        {
+            var rows = await _context.SupervisionContractors.AsNoTracking().Where(c => ids.Contains(c.Id)).Select(c => new SupervisionContractorDto
             {
                 Id = c.Id,
                 Kind = (int)c.Kind,
@@ -37,19 +39,26 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 StatusDecisionDate = c.StatusDecisionDate,
                 StatusUntil = c.StatusUntil,
                 Notes = c.Notes,
-                ContractsCount = _context.SupervisionContracts.Count(x => x.ContractorId == c.Id),
-                OpenContractsCount = _context.SupervisionContracts.Count(x => x.ContractorId == c.Id
-                    && x.Status != SupervisionContractStatus.FinallyAccepted
-                    && x.Status != SupervisionContractStatus.Terminated
-                    && x.Status != SupervisionContractStatus.Cancelled),
                 CreatedByName = c.CreatedBy.FullName,
                 CreatedAt = c.CreatedAt,
                 UpdatedAt = c.UpdatedAt,
                 RowVersion = c.RowVersion
-            });
+            }).ToListAsync();
 
-        public Task<SupervisionContractorDto?> GetDtoAsync(int id) =>
-            Rows(_context.SupervisionContractors.Where(c => c.Id == id)).FirstOrDefaultAsync();
+            var contracts = await _context.SupervisionContracts.Where(c => ids.Contains(c.ContractorId)).GroupBy(c => c.ContractorId)
+                .Select(g => new
+                {
+                    g.Key,
+                    Count = g.Count(),
+                    Open = g.Count(c => c.Status != SupervisionContractStatus.FinallyAccepted
+                        && c.Status != SupervisionContractStatus.Terminated && c.Status != SupervisionContractStatus.Cancelled)
+                }).ToDictionaryAsync(g => g.Key);
+            foreach (var row in rows)
+                if (contracts.TryGetValue(row.Id, out var signed)) (row.ContractsCount, row.OpenContractsCount) = (signed.Count, signed.Open);
+            return rows;
+        }
+
+        public async Task<SupervisionContractorDto?> GetDtoAsync(int id) => (await RowsAsync([id])).SingleOrDefault();
 
         private static IQueryable<SupervisionContractor> Matching(IQueryable<SupervisionContractor> query, string? search)
         {
@@ -72,8 +81,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             var ids = await query.OrderBy(c => c.Name).ThenBy(c => c.Id)
                 .Skip((page - 1) * pageSize).Take(pageSize).Select(c => c.Id).ToListAsync();
             if (ids.Count == 0) return ([], total);
-            var rows = await Rows(_context.SupervisionContractors.Where(c => ids.Contains(c.Id))).ToListAsync();
-            return (rows.OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
+            return ((await RowsAsync(ids)).OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
         }
 
         public async Task<List<SupervisionContractorBriefDto>> GetBriefAsync(string? search, int limit) =>

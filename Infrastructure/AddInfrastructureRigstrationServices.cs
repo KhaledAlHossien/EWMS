@@ -97,6 +97,7 @@ namespace Infrastructure
             services.AddSingleton<ISupervisionItemsSpreadsheet, Infrastructure.Files.SupervisionItemsSpreadsheet>();
             services.AddSingleton<ISupervisionQuantitiesSpreadsheet, Infrastructure.Files.SupervisionQuantitiesSpreadsheet>();
             services.AddSingleton<ISupervisionMaterialsSpreadsheet, Infrastructure.Files.SupervisionMaterialsSpreadsheet>();
+            services.AddSingleton<ISupervisionPricesSpreadsheet, Infrastructure.Files.SupervisionPricesSpreadsheet>();
             services.AddScoped<IReportLogService, ReportLogService>();
             services.AddScoped<IReport, Infrastructure.Reports.Vacations.VacationsReport>();
             services.AddScoped<IReport, Infrastructure.Reports.Vacations.VacationUsageReport>();
@@ -171,6 +172,12 @@ namespace Infrastructure
             services.AddScoped<ISupervisionFindingService, SupervisionFindingService>();
             services.AddScoped<ISupervisionQuantityService, SupervisionQuantityService>();
             services.AddScoped<ISupervisionMaterialService, SupervisionMaterialService>();
+            services.AddScoped<ISupervisionApprovalService, SupervisionApprovalService>();
+            services.AddScoped<ISupervisionPriceMatchService, SupervisionPriceMatchService>();
+            services.AddScoped<ISupervisionPenaltyService, SupervisionPenaltyService>();
+            services.AddScoped<ISupervisionAcceptanceService, SupervisionAcceptanceService>();
+            services.AddScoped<ISupervisionInvestmentHandoverService, SupervisionInvestmentHandoverService>();
+            services.AddScoped<ISupervisionEvaluationService, SupervisionEvaluationService>();
             services.AddScoped<ISupervisionFollowUpService, SupervisionFollowUpService>();
             services.AddScoped<ISupervisionAttachmentService, SupervisionAttachmentService>();
             services.AddScoped<ISupervisionActivityLogService, SupervisionActivityLogService>();

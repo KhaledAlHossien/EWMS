@@ -14,6 +14,7 @@ using Application.Features.EngineeringSupervision.Contracts.Queries.GetAll;
 using Application.Features.EngineeringSupervision.Contracts.Queries.GetById;
 using Application.Features.EngineeringSupervision.Settings.Commands.Update;
 using Application.Features.EngineeringSupervision.Settings.Queries.Get;
+using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
 using FluentValidation;
@@ -127,7 +128,7 @@ public sealed class SupervisionContractTests : IDisposable
         // نسخة قديمة من الصفحة: بند حُذف منذ فُتحت، ثم بنود ما زالت كما هي
         Assert.Contains("أعد تحميل الصفحة", (await Assert.ThrowsAsync<KeyNotFoundException>(() => _w.As(Head, new UpdateSupervisionContractCommand(contract.Id, form)))).Message);
         form.Items = [Own("خ-1", 6, 100, ownId)];
-        Assert.Contains("عدّل مستخدم آخر هذا السجل", (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new UpdateSupervisionContractCommand(contract.Id, form)))).Message);
+        Assert.Contains("عدّل مستخدم آخر هذا السجل", (await Assert.ThrowsAsync<SupervisionConflictException>(() => _w.As(Head, new UpdateSupervisionContractCommand(contract.Id, form)))).Message);
         Assert.Equal(700, (await Get(contract.Id)).Value);
     }
 

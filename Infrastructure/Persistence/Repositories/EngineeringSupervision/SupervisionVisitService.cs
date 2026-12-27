@@ -1,5 +1,6 @@
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.QualityReports;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -78,6 +79,31 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 .ToListAsync())
             .ToDictionary(v => v.DocumentId, v => v.Dto);
 
+        public async Task<Dictionary<int, SupervisionQualityReportDto>> GetQualityDtosAsync(IReadOnlyCollection<int> ids) =>
+            (await _context.SupervisionVisits.AsNoTracking().Where(v => ids.Contains(v.DocumentId))
+                .Select(v => new
+                {
+                    v.DocumentId,
+                    References = v.CheckedReferences,
+                    Dto = new SupervisionQualityReportDto
+                    {
+                        VisitedAt = v.VisitedAt ?? v.PlannedAt,
+                        Recommendations = v.Recommendations,
+                        ConformingCount = v.Checks.Count(c => c.Result == SupervisionCheckResult.Conforming),
+                        ConformingWithNotesCount = v.Checks.Count(c => c.Result == SupervisionCheckResult.ConformingWithNotes),
+                        NonConformingCount = v.Checks.Count(c => c.Result == SupervisionCheckResult.NonConforming),
+                        SevereCount = v.Checks.Count(c => c.Result == SupervisionCheckResult.SevereNonConformity),
+                        FindingsCount = _context.SupervisionFindings.Count(f => f.OpenedInDocumentId == v.DocumentId),
+                        ClosedFindingsCount = _context.SupervisionFindingFollowUps.Count(u => u.DocumentId == v.DocumentId && u.Result == SupervisionFollowUpResult.Closed)
+                    }
+                })
+                .ToListAsync())
+            .ToDictionary(v => v.DocumentId, v =>
+            {
+                v.Dto.CheckedReferences = SupervisionQualityReportRules.List(v.References);
+                return v.Dto;
+            });
+
         public async Task<List<SupervisionVisitCheckDto>> GetChecksAsync(int documentId) =>
             await _context.SupervisionVisitChecks.AsNoTracking().Where(c => c.VisitId == documentId)
                 .OrderBy(c => c.SortOrder).ThenBy(c => c.Id)
@@ -95,8 +121,16 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 .ToListAsync();
 
         public Task<DateTime?> GetPreviousAsync(int contractId, int exceptId, DateTime before) =>
-            _context.SupervisionVisits.Where(v => v.Document.ContractId == contractId && v.DocumentId != exceptId && v.VisitedAt != null && v.VisitedAt < before)
+            _context.SupervisionVisits.Where(v => v.Document.ContractId == contractId && v.Document.Kind == SupervisionDocumentKind.FieldVisit
+                    && v.DocumentId != exceptId && v.VisitedAt != null && v.VisitedAt < before)
                 .MaxAsync(v => v.VisitedAt);
+
+        public async Task AddAsync(SupervisionDocument document, IReadOnlyCollection<SupervisionFinding> added)
+        {
+            _context.SupervisionDocuments.Add(document);
+            _context.SupervisionFindings.AddRange(added);
+            await SaveChangesAsync();
+        }
 
         public async Task SaveAsync(SupervisionDocument document, IReadOnlyCollection<SupervisionFinding> added, IReadOnlyCollection<SupervisionFinding> removed, byte[]? expectedRowVersion)
         {
@@ -154,6 +188,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     && v.Document.Contract.Status != SupervisionContractStatus.Cancelled
                     // زيارة بعدها — تمت أو مخططة — تغني عن التذكير
                     && !_context.SupervisionVisits.Any(o => o.DocumentId != v.DocumentId && o.Document.ContractId == v.Document.ContractId
+                        && o.Document.Kind == SupervisionDocumentKind.FieldVisit
                         && o.Document.Status != SupervisionDocumentStatus.Cancelled && (o.VisitedAt ?? o.PlannedAt) > v.VisitedAt))
                 .Select(v => new
                 {

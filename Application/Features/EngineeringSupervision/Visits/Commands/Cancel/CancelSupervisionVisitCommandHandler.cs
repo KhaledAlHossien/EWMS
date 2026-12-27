@@ -28,7 +28,7 @@ namespace Application.Features.EngineeringSupervision.Visits.Commands.Cancel
         public async Task<SupervisionVisitDto> Handle(CancelSupervisionVisitCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _documents.LoadDraftAsync(request.Id, viewer, SupervisionDocumentKind.FieldVisit);
+            var document = await _documents.LoadEditableAsync(request.Id, viewer, SupervisionDocumentKind.FieldVisit);
             if (document.Visit!.EnteredAt != null) throw new InvalidOperationException("أُدخلت نتائج الزيارة — لا تُلغى زيارة تمت");
             var now = DateTime.Now;
             document.Status = SupervisionDocumentStatus.Cancelled;

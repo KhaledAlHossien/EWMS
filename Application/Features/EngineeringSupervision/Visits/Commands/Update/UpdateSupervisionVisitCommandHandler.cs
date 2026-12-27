@@ -28,7 +28,7 @@ namespace Application.Features.EngineeringSupervision.Visits.Commands.Update
         public async Task<SupervisionVisitDto> Handle(UpdateSupervisionVisitCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _documents.LoadDraftAsync(request.Id, viewer, SupervisionDocumentKind.FieldVisit);
+            var document = await _documents.LoadEditableAsync(request.Id, viewer, SupervisionDocumentKind.FieldVisit);
             var before = await _support.DetailAsync(document.Id, viewer);
             var staff = SupervisionVisitNotices.StaffOf(document);
             await _support.ApplyPlanAsync(request.Dto, document);

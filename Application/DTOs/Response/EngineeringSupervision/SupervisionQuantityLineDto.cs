@@ -13,10 +13,12 @@ namespace Application.DTOs.Response.EngineeringSupervision
 
         public decimal? ExecutionQuantity { get; set; }
         public decimal? SupervisionQuantity { get; set; }
+        /// <summary>قياس فريق المساحة في الحصر الفعلي</summary>
+        public decimal? SurveyQuantity { get; set; }
         public decimal? ContractorQuantity { get; set; }
         public string? Note { get; set; }
 
-        /// <summary>المعتمدة في الحساب: كمية الإشراف وإلا كمية التنفيذ؛ null = كتبها المقاول وحده</summary>
+        /// <summary>المعتمدة في الحساب: كمية المساحة وإلا الإشراف وإلا التنفيذ؛ null = كتبها المقاول وحده</summary>
         public decimal? MeasuredQuantity { get; set; }
         /// <summary>المنفَّذ من البند قبل هذا المحضر (من المحاضر المؤرشفة الأقدم فترةً) وبعده</summary>
         public decimal PreviousQuantity { get; set; }

@@ -1,3 +1,6 @@
+using Application.Interfaces.EngineeringSupervision;
+using Domain.Entities.EngineeringSupervision;
+using Domain.Enums.EngineeringSupervision;
 using Infrastructure.Persistence.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +17,21 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         protected SupervisionRepositoryBase(DataContext context) => _context = context;
 
+        /// <summary>
+        /// وثيقة العقد الواحدة من نوع (انتهاء الأعمال، أو محضر استلام غير مرفوض) كما يُشار إليها في نماذج الاستلام والمطابقات:
+        /// مؤرشفة بتاريخ مؤثر، ولا يقبل فهرسها ثانية على العقد نفسه.
+        /// </summary>
+        protected async Task<Dictionary<int, SupervisionPaperRow>> MilestonesAsync(IEnumerable<int> contractIds, SupervisionDocumentKind kind)
+        {
+            var ids = contractIds.Distinct().ToList();
+            if (ids.Count == 0) return [];
+            return (await _context.SupervisionDocuments.AsNoTracking()
+                    .Where(d => d.ContractId != null && ids.Contains(d.ContractId.Value) && d.Kind == kind
+                        && d.Status == SupervisionDocumentStatus.Archived && d.EffectiveDate != null)
+                    .Select(d => new { ContractId = d.ContractId!.Value, Number = d.PaperNumber ?? d.Number, d.DocumentDate }).ToListAsync())
+                .ToDictionary(d => d.ContractId, d => new SupervisionPaperRow(d.Number, d.DocumentDate));
+        }
+
         /// <summary>يجعل نسخة السجل التي رآها المستخدم هي المرجع، فيفشل الحفظ إن عدّله غيره بعدها</summary>
         protected void ExpectVersion<T>(T entity, byte[]? expectedRowVersion) where T : class
         {
@@ -29,7 +47,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             }
             catch (DbUpdateConcurrencyException)
             {
-                throw new InvalidOperationException("عدّل مستخدم آخر هذا السجل بعد أن فتحته — أعد تحميله ثم أعد المحاولة");
+                throw new SupervisionConflictException("عدّل مستخدم آخر هذا السجل بعد أن فتحته — أعد تحميله ثم أعد المحاولة");
             }
             catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 } sql)
             {
@@ -41,7 +59,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             }
             catch (Exception ex) when (IsDeadlock(ex))
             {
-                throw new InvalidOperationException("عمل مستخدم آخر على السجلات نفسها في اللحظة نفسها، فلم يُحفظ شيء — أعد المحاولة");
+                throw new SupervisionConflictException("عمل مستخدم آخر على السجلات نفسها في اللحظة نفسها، فلم يُحفظ شيء — أعد المحاولة");
             }
         }
 
@@ -60,7 +78,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     await _context.SaveChangesAsync();
                     return;
                 }
-                catch (DbUpdateConcurrencyException) when (attempt < 5)
+                catch (DbUpdateConcurrencyException) when (attempt < 20)
                 {
                     foreach (var row in rows) _context.Entry(row).State = EntityState.Detached;
                 }
@@ -95,7 +113,13 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             if (sqlMessage.Contains("IX_SupervisionExecutingBranches_BranchId_Name"))
                 return "اسم الفرع التنفيذي موجود في القائمة";
             if (sqlMessage.Contains("IX_SupervisionDocuments_Milestone"))
-                return "أرشف مستخدم آخر وثيقة من النوع نفسه لهذا العقد في اللحظة نفسها — لكل عقد أمر مباشرة واحد وكتاب انتهاء واحد";
+                return "أرشف مستخدم آخر وثيقة من النوع نفسه لهذا العقد في اللحظة نفسها — لكل عقد أمر مباشرة واحد وكتاب انتهاء واحد واستلام مؤقت ونهائي واحد";
+            if (sqlMessage.Contains("IX_SupervisionDocuments_Penalty"))
+                return "أضاف مستخدم آخر كتاب غرامة لهذا العقد في اللحظة نفسها — لكل عقد كتاب واحد";
+            if (sqlMessage.Contains("IX_SupervisionApprovals_"))
+                return "أُرسلت الوثيقة للتوقيع في اللحظة نفسها من مستخدم آخر — أعد تحميل الصفحة";
+            if (sqlMessage.Contains("IX_SupervisionPriceMatchLines_"))
+                return "بند من العقد مكرر في المطابقة — يُدرج مرة واحدة";
             if (sqlMessage.Contains("IX_SupervisionFindings_ContractId_RefNumber"))
                 return "أضاف مستخدم آخر ملاحظة على العقد في اللحظة نفسها، فلم يُحفظ شيء — أعد المحاولة";
             if (sqlMessage.Contains("IX_SupervisionFindingFollowUps_"))

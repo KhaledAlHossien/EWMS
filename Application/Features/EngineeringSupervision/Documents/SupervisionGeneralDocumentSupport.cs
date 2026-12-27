@@ -21,7 +21,7 @@ namespace Application.Features.EngineeringSupervision.Documents
             document.EffectiveDate = SupervisionDocumentRules.IsMilestone(kind) ? dto.EffectiveDate?.Date : null;
             document.SiteHandoverDate = kind is SupervisionDocumentKind.SiteReceipt or SupervisionDocumentKind.Commencement ? dto.SiteHandoverDate?.Date : null;
             await _support.SetPeopleAsync(document, dto.People);
-            if (kind == SupervisionDocumentKind.ExecutionCommittee) await _support.SetMembersAsync(document, dto.Members ?? []);
+            if (SupervisionDocumentRules.IsCommittee(kind)) await _support.SetMembersAsync(document, dto.Members);
         }
 
         /// <summary>التعديل والحذف من صفحة الوثائق للأنواع العامة وحدها</summary>

@@ -14,6 +14,7 @@ using Application.Features.EngineeringSupervision.Lookups.Queries.GetEmployees;
 using Application.Features.EngineeringSupervision.Lookups.Queries.GetEnums;
 using Application.Features.EngineeringSupervision.Settings.Commands.Update;
 using Application.Features.EngineeringSupervision.Settings.Queries.Get;
+using Application.Interfaces.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
 using FluentValidation;
 using Xunit;
@@ -51,7 +52,7 @@ public sealed class SupervisionRegistersTests : IDisposable
         var log = (await _w.As(Head, new GetSupervisionContractorLogQuery(first.Id, 1, 50))).Items.First();
         Assert.Equal("رئيس فرع آخر", log.UserName);
         Assert.Contains("الاسم: شركة البناء ← شركة البناء الحديث", log.Details);
-        Assert.Contains("عدّل مستخدم آخر", (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new UpdateSupervisionContractorCommand(first.Id, edit)))).Message);
+        Assert.Contains("عدّل مستخدم آخر", (await Assert.ThrowsAsync<SupervisionConflictException>(() => _w.As(Head, new UpdateSupervisionContractorCommand(first.Id, edit)))).Message);
 
         // يرى فقط: لا أعلام
         var seen = Assert.Single((await _w.As(Follower, new GetSupervisionContractorsQuery(new SupervisionContractorFilterDto { Search = "الحديث" }))).Items);
@@ -129,7 +130,7 @@ public sealed class SupervisionRegistersTests : IDisposable
         // من فتح الصفحة قبل أول حفظ، ومن فتحها قبل آخر حفظ
         Assert.Contains("حفظ مستخدم آخر", (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new UpdateSupervisionSettingsCommand(Form(25, null))))).Message);
         await _w.As(Head, new UpdateSupervisionSettingsCommand(Form(25, saved.RowVersion)));
-        Assert.Contains("عدّل مستخدم آخر", (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new UpdateSupervisionSettingsCommand(Form(26, saved.RowVersion))))).Message);
+        Assert.Contains("عدّل مستخدم آخر", (await Assert.ThrowsAsync<SupervisionConflictException>(() => _w.As(Head, new UpdateSupervisionSettingsCommand(Form(26, saved.RowVersion))))).Message);
 
         Assert.Contains("تنبيه مشروع بلا تحديث (يوم): 20 ← 25", _w.LogOf(SupervisionEntityType.Settings, Branch).Last().Details);
         Assert.False((await _w.As(Stranger, new GetSupervisionSettingsQuery(null))).IsSaved);   // لكل فرع إعداداته
@@ -147,7 +148,11 @@ public sealed class SupervisionRegistersTests : IDisposable
         Assert.Equal(2, (await _w.As(Organization, new GetSupervisionEmployeesQuery(Branch))).Count);
 
         var enums = await _w.As(Head, new GetSupervisionEnumsQuery());
-        Assert.Equal(22, enums.Count);
+        Assert.Equal(29, enums.Count);
+        // كل نموذج يعرض نتائجه وحدها: فحص الزيارة، وفحص لجنة الجودة
+        Assert.Equal([1, 3, 5], enums["checkResult"].Select(v => v.Value));
+        Assert.Equal([(1, "مطابق"), (2, "مطابق مع ملاحظات"), (3, "غير مطابق جزئياً"), (4, "عدم مطابقة جسيمة أو حرجة")], enums["qualityCheckResult"].Select(v => (v.Value, v.Name)));
+        Assert.Equal([1, 2, 3], enums["visitType"].Select(v => v.Value));
         Assert.All(enums.Values.SelectMany(v => v), v => Assert.Contains(v.Name, c => c is >= '\u0621' and <= '\u064A'));
     }
 }

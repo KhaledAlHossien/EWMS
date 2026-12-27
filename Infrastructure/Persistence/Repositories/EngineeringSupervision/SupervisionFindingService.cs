@@ -23,8 +23,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             _context.SupervisionVisitChecks.Where(c => c.FindingId != null && findingIds.Contains(c.FindingId.Value) && c.VisitId != exceptDocumentId)
                 .Select(c => c.Finding!.RefNumber).Distinct().ToListAsync();
 
-        private IQueryable<SupervisionFindingDto> Rows(IQueryable<SupervisionFinding> query) =>
-            query.AsNoTracking().Select(f => new SupervisionFindingDto
+        /// <summary>الأسطر وحدها، ثم عدد متابعاتها وصورها باستعلامين صغيرين (للسبب المكتوب في SupervisionDocumentService.GetDtosAsync)</summary>
+        private async Task<List<SupervisionFindingDto>> RowsAsync(IQueryable<SupervisionFinding> query)
+        {
+            var rows = await query.AsNoTracking().Select(f => new SupervisionFindingDto
             {
                 Id = f.Id,
                 RefNumber = f.RefNumber,
@@ -50,10 +52,19 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 Status = (int)f.Status,
                 ClosedInDocumentId = f.ClosedInDocumentId,
                 ClosedInNumber = f.ClosedIn == null ? null : f.ClosedIn.Number,
-                ClosedAt = f.ClosedIn == null ? null : f.ClosedIn.Visit!.VisitedAt ?? f.ClosedIn.DocumentDate,
-                FollowUpsCount = f.FollowUps.Count,
-                PhotosCount = _context.SupervisionAttachments.Count(a => a.FindingId == f.Id)
-            });
+                ClosedAt = f.ClosedIn == null ? null : f.ClosedIn.Visit!.VisitedAt ?? f.ClosedIn.DocumentDate
+            }).ToListAsync();
+            if (rows.Count == 0) return rows;
+
+            var ids = rows.Select(r => r.Id).ToList();
+            var followUps = await _context.SupervisionFindingFollowUps.Where(u => ids.Contains(u.FindingId)).GroupBy(u => u.FindingId)
+                .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
+            var photos = await _context.SupervisionAttachments.Where(a => a.FindingId != null && ids.Contains(a.FindingId.Value)).GroupBy(a => a.FindingId!.Value)
+                .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
+            foreach (var row in rows)
+                (row.FollowUpsCount, row.PhotosCount) = (followUps.GetValueOrDefault(row.Id), photos.GetValueOrDefault(row.Id));
+            return rows;
+        }
 
         public async Task<(List<SupervisionFindingDto> Items, int Total)> SearchAsync(SupervisionFindingFilterDto filter, int? branchLimit, DateTime today, int page, int pageSize)
         {
@@ -78,22 +89,22 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             var ids = await query.OrderBy(f => f.Status).ThenBy(f => f.DueDate == null).ThenBy(f => f.DueDate).ThenByDescending(f => f.Id)
                 .Skip((page - 1) * pageSize).Take(pageSize).Select(f => f.Id).ToListAsync();
             if (ids.Count == 0) return ([], total);
-            var rows = await Rows(_context.SupervisionFindings.Where(f => ids.Contains(f.Id))).ToListAsync();
-            return (rows.OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
+            return ((await RowsAsync(_context.SupervisionFindings.Where(f => ids.Contains(f.Id)))).OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
         }
 
-        public Task<SupervisionFindingDto?> GetDtoAsync(int id) =>
-            Rows(_context.SupervisionFindings.Where(f => f.Id == id)).FirstOrDefaultAsync();
+        public async Task<SupervisionFindingDto?> GetDtoAsync(int id) =>
+            (await RowsAsync(_context.SupervisionFindings.Where(f => f.Id == id))).SingleOrDefault();
 
         public Task<SupervisionFindingOwner?> GetOwnerAsync(int id) =>
             _context.SupervisionFindings.Where(f => f.Id == id)
                 .Select(f => new SupervisionFindingOwner(f.ContractId, f.Contract.Project.BranchId)).FirstOrDefaultAsync();
 
-        public Task<List<SupervisionFindingDto>> GetOpenedInAsync(int documentId) =>
-            Rows(_context.SupervisionFindings.Where(f => f.OpenedInDocumentId == documentId)).OrderBy(f => f.RefNumber).ToListAsync();
+        public async Task<List<SupervisionFindingDto>> GetOpenedInAsync(int documentId) =>
+            (await RowsAsync(_context.SupervisionFindings.Where(f => f.OpenedInDocumentId == documentId))).OrderBy(f => f.RefNumber).ToList();
 
-        public Task<List<SupervisionFindingDto>> GetOpenAsync(int contractId) =>
-            Rows(_context.SupervisionFindings.Where(f => f.ContractId == contractId && f.Status == SupervisionFindingStatus.Open)).OrderBy(f => f.RefNumber).ToListAsync();
+        public async Task<List<SupervisionFindingDto>> GetOpenAsync(int contractId) =>
+            (await RowsAsync(_context.SupervisionFindings.Where(f => f.ContractId == contractId && f.Status == SupervisionFindingStatus.Open)))
+                .OrderBy(f => f.RefNumber).ToList();
 
         private static Task<List<SupervisionFindingFollowUpDto>> FollowUpsAsync(IQueryable<SupervisionFindingFollowUp> query) =>
             query.AsNoTracking().Select(u => new SupervisionFindingFollowUpDto

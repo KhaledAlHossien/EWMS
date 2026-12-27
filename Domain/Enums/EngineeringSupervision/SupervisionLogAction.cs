@@ -4,9 +4,9 @@ namespace Domain.Enums.EngineeringSupervision
     {
         Created = 1,
         Edited = 2,
-        Submitted = 3,           // أُرسل للتوقيع (وثائق الاستلام، المرحلة 3)
-        Approved = 4,            // اعتماد (وفي العقد: التوقيع والتصديق)
-        Rejected = 5,
+        Submitted = 3,           // أُرسلت الوثيقة للتوقيع
+        Approved = 4,            // توقيع بالموافقة (وفي العقد: التوقيع والتصديق)
+        Rejected = 5,            // توقيع بالرفض
         Cancelled = 6,
         Closed = 7,              // إغلاق (وفي العقد: الفسخ)
         Deleted = 8,

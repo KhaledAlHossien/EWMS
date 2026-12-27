@@ -1,0 +1,29 @@
+using Application.Features.EngineeringSupervision.Documents;
+using Application.Interfaces.EngineeringSupervision;
+using Domain.Enums.EngineeringSupervision;
+using MediatR;
+
+namespace Application.Features.EngineeringSupervision.PriceMatches.Commands.Delete
+{
+    public class DeleteSupervisionPriceMatchCommandHandler : IRequestHandler<DeleteSupervisionPriceMatchCommand, Unit>
+    {
+        private readonly ISupervisionPriceMatchService _matches;
+        private readonly SupervisionDocumentSupport _documents;
+        private readonly SupervisionKit _kit;
+
+        public DeleteSupervisionPriceMatchCommandHandler(ISupervisionPriceMatchService matches, SupervisionDocumentSupport documents, SupervisionKit kit)
+        {
+            _matches = matches;
+            _documents = documents;
+            _kit = kit;
+        }
+
+        public async Task<Unit> Handle(DeleteSupervisionPriceMatchCommand request, CancellationToken ct)
+        {
+            var document = await _documents.LoadEditableAsync(request.Id, await _kit.ViewerAsync(), SupervisionDocumentKind.PriceMatch);
+            await _matches.GetWithLinesAsync(document.Id);   // بنودها تُحذف معها
+            await _documents.DeleteAsync(document);
+            return Unit.Value;
+        }
+    }
+}

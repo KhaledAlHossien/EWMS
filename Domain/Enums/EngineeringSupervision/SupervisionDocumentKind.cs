@@ -2,7 +2,7 @@ namespace Domain.Enums.EngineeringSupervision
 {
     /// <summary>
     /// نوع الوثيقة = نموذجها الورقي. القيم لا يُعاد ترقيمها، والمحجوز منها ينتظر نموذجه أو مرحلته: 6 الكشف المالي ST_01،
-    /// 20–24 أمر التغيير والأيام المبررة والإنذار والغرامة والتقييم، 40–48 وثائق الاستلام PC، 60–64 وثائق التعاقد.
+    /// 20–22 أمر التغيير والأيام المبررة والإنذار، 60–64 وثائق التعاقد.
     /// </summary>
     public enum SupervisionDocumentKind
     {
@@ -16,6 +16,19 @@ namespace Domain.Enums.EngineeringSupervision
         AreaBook = 9,             // F_01 دفتر المساحة (أرشفة: لا نموذج له بعد)
         DailyReport = 10,         // التقرير اليومي (أرشفة)
         MeetingMinutes = 11,      // محضر اجتماع (أرشفة)
-        OtherPaper = 12           // كتاب أو وثيقة أخرى (أرشفة)
+        OtherPaper = 12,          // كتاب أو وثيقة أخرى (أرشفة)
+
+        PenaltyLetter = 23,           // كتاب غرامة التأخير
+        ContractorEvaluation = 24,    // بطاقة تقييم المقاول
+
+        ProvisionalCommittee = 40,    // PC_01_01 قرار تشكيل لجنة الاستلام المؤقت
+        QualityReport = 41,           // PC_02_02 تقرير لجنة الجودة
+        QuantitySurvey = 42,          // PC_03_02 الحصر الفعلي من قسم المساحة والكميات
+        PriceMatch = 43,              // PC_04_01 مطابقة الكميات المعتمدة مع الكشوف
+        MaterialMatch = 44,           // PC_04_02 مطابقة مواد المستودع
+        ProvisionalAcceptance = 45,   // PC_01_02 محضر الاستلام المؤقت ومخالصات الأقسام
+        InvestmentHandover = 46,      // PC_05 تسليم أعمال جاهزة للاستثمار
+        FinalCommittee = 47,          // قرار تشكيل لجنة الاستلام النهائي
+        FinalAcceptance = 48          // PC_06_02 محضر الاستلام النهائي
     }
 }

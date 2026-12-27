@@ -17,7 +17,7 @@ namespace Application.Interfaces.EngineeringSupervision
         Task<bool> NumberExistsAsync(string number, int? excludeId = null);
         /// <summary>له كفالات أو وثائق أو مرفقات (لا يُحذف)</summary>
         Task<bool> HasContentAsync(int contractId);
-        /// <summary>بنوده المستعملة في محاضر الحصر أو الزيارات أو الملاحظات (لا تُحذف منه)</summary>
+        /// <summary>بنوده المستعملة في محاضر الحصر أو مطابقة الكشوف أو الزيارات أو الملاحظات (لا تُحذف منه)</summary>
         Task<HashSet<int>> GetUsedItemIdsAsync(int contractId);
         Task AddAsync(SupervisionContract contract);
         Task UpdateAsync(SupervisionContract contract, byte[]? expectedRowVersion = null);
@@ -27,5 +27,8 @@ namespace Application.Interfaces.EngineeringSupervision
         Task<List<SupervisionContractTimeRow>> GetTimeRowsAsync();
         /// <param name="level">درجة SupervisionRules.TimeAlert التي أُرسلت</param>
         Task MarkTimeAlertAsync(int contractId, int level);
+        /// <summary>عقود مستلمة مؤقتاً ينتهي ضمانها حتى هذا اليوم، بلا قرار لجنة استلام نهائي بعد، ولم يُنبَّه عنها</summary>
+        Task<List<SupervisionWarrantyRow>> GetWarrantyRowsAsync(DateTime until);
+        Task MarkWarrantyAlertAsync(int contractId, DateTime at);
     }
 }

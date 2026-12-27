@@ -16,5 +16,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         /// <summary>المباشرة + المدة</summary>
         public DateTime? PlannedEndDate { get; set; }
         public DateTime? ActualEndDate { get; set; }
+        /// <summary>فترة الضمان بعد الاستلام المؤقت</summary>
+        public DateTime? WarrantyStart { get; set; }
+        public DateTime? WarrantyEnd { get; set; }
     }
 }

@@ -1,0 +1,63 @@
+using Application.Common;
+using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.CentralStudies;
+using Application.Interfaces.EngineeringSupervision;
+using Domain.Enums.CentralStudiesBranch;
+using Domain.Enums.EngineeringSupervision;
+using MediatR;
+
+namespace Application.Features.EngineeringSupervision.Documents.Queries.GetPrint
+{
+    /// <summary>الجزء المشترك لطباعة وثيقة. لكل توقيع صورته المحفوظة وقت القرار: إعادة الطباعة بعد سنة تعطي الورقة نفسها</summary>
+    public class GetSupervisionDocumentPrintQueryHandler : IRequestHandler<GetSupervisionDocumentPrintQuery, SupervisionDocumentPrintDto>
+    {
+        private readonly ISupervisionProjectService _projects;
+        private readonly ISupervisionDocumentService _service;
+        private readonly ISupervisionApprovalService _approvals;
+        private readonly SupervisionDocumentSupport _documents;
+        private readonly SupervisionKit _kit;
+
+        public GetSupervisionDocumentPrintQueryHandler(ISupervisionProjectService projects, ISupervisionDocumentService service, ISupervisionApprovalService approvals,
+            SupervisionDocumentSupport documents, SupervisionKit kit)
+        {
+            _projects = projects;
+            _service = service;
+            _approvals = approvals;
+            _documents = documents;
+            _kit = kit;
+        }
+
+        public async Task<SupervisionDocumentPrintDto> Handle(GetSupervisionDocumentPrintQuery request, CancellationToken ct)
+        {
+            var viewer = await _kit.ViewerAsync();
+            var document = await _documents.LoadAsync(request.Id, viewer);
+            var header = await _documents.HeaderAsync(document.Id, viewer);
+            var project = (await _projects.GetDtoAsync(document.ProjectId))!;
+            var ended = document.ContractId is int contractId ? await _service.GetArchivedAsync(contractId, SupervisionDocumentKind.EndOfWorks) : null;
+            var images = header.Signatures.Any(s => s.HasSignature) ? await _approvals.GetImagesAsync(document.Id) : [];
+            return new SupervisionDocumentPrintDto
+            {
+                Document = header,
+                BranchName = project.BranchName,
+                DocumentDateHijri = StudyRules.Hijri(header.DocumentDate),
+                OwnerName = project.OwnerName,
+                SubOwnerName = project.SubOwnerName,
+                ExecutingBranchName = project.ExecutingBranchName,
+                SiteName = project.SiteName,
+                GovernorateName = Governorates.NameOf(project.GovernorateCode),
+                Area = project.Area,
+                WorkTypeName = StudyRules.Name((StudyWorkType)project.WorkType),
+                ExecutionOrderNumber = project.ExecutionOrderNumber,
+                ExecutionOrderDate = project.ExecutionOrderDate,
+                EndOfWorksNumber = ended?.Number,
+                EndOfWorksDate = ended?.Date,
+                Signatures = header.Signatures.Select(s => new SupervisionPrintSignatureDto
+                {
+                    Signature = s,
+                    DecidedAtHijri = s.DecidedAt is DateTime at ? StudyRules.Hijri(at) : null,
+                    Image = images.GetValueOrDefault(s.Id)
+                }).ToList()
+            };
+        }
+    }
+}

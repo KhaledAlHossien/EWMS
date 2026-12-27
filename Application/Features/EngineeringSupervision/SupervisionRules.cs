@@ -117,10 +117,14 @@ namespace Application.Features.EngineeringSupervision
         public static bool CanTerminate(SupervisionContractStatus status) =>
             status != SupervisionContractStatus.Preparing && !IsClosed(status);
 
-        /// <summary>من التوقيع حتى انتهاء الأعمال: يُنبَّه إن نقص التأمين النهائي المحجوز عن المطلوب</summary>
+        /// <summary>من التوقيع حتى الاستلام النهائي: يُنبَّه إن نقص التأمين النهائي المحجوز عن المطلوب</summary>
         public static bool NeedsFinalGuarantee(SupervisionContractStatus status) =>
             status is SupervisionContractStatus.AwaitingCertification or SupervisionContractStatus.AwaitingCommencement
-                or SupervisionContractStatus.Running or SupervisionContractStatus.WorksEnded;
+                or SupervisionContractStatus.Running or SupervisionContractStatus.WorksEnded or SupervisionContractStatus.ProvisionallyAccepted;
+
+        /// <summary>التأمين النهائي يضمن العقد حتى استلامه نهائياً: الإفراج عنه قبل ذلك (تبديل كفالة، خفض متفق عليه) يُكتب سببه</summary>
+        public static bool ReleaseNeedsReason(SupervisionGuaranteeKind kind, SupervisionContractStatus contract) =>
+            kind == SupervisionGuaranteeKind.Final && NeedsFinalGuarantee(contract);
 
         /// <summary>تاريخ الإنجاز التعاقدي = المباشرة + المدة (نموذج أمر المباشرة P_02)</summary>
         public static DateTime? PlannedEnd(DateTime? commencement, int durationDays) =>

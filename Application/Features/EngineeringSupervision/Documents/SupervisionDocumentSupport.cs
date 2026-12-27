@@ -1,6 +1,7 @@
 using Application.Common;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Approvals;
 using Application.Features.EngineeringSupervision.Contracts;
 using Application.Interfaces.EngineeringSupervision;
 using Application.Interfaces.Identity;
@@ -11,7 +12,7 @@ namespace Application.Features.EngineeringSupervision.Documents
 {
     /// <summary>
     /// ما تتشاركه عمليات الوثائق بكل أنواعها: التحميل بالحدّ وبصلاحية النوع، الرقم، من عليها، السجل، ورأس الـ DTO
-    /// بأعلامه وتنبيهاته. تفاصيل الزيارة والحصر والمواد في مجلداتها.
+    /// بأعلامه وتنبيهاته. تفاصيل كل نوع في مجلده، والتواقيع الإلكترونية في Approvals.
     /// </summary>
     public class SupervisionDocumentSupport
     {
@@ -19,61 +20,87 @@ namespace Application.Features.EngineeringSupervision.Documents
         private readonly ISupervisionNumberService _numbers;
         private readonly IUserService _users;
         private readonly SupervisionContractSupport _contracts;
+        private readonly SupervisionApprovalSupport _approvals;
         private readonly SupervisionKit _kit;
 
         public SupervisionDocumentSupport(ISupervisionDocumentService service, ISupervisionNumberService numbers, IUserService users,
-            SupervisionContractSupport contracts, SupervisionKit kit)
+            SupervisionContractSupport contracts, SupervisionApprovalSupport approvals, SupervisionKit kit)
         {
             _service = service;
             _numbers = numbers;
             _users = users;
             _contracts = contracts;
+            _approvals = approvals;
             _kit = kit;
         }
 
         // ════════════════════ التحميل ════════════════════
 
-        /// <param name="kind">نوع الصفحة التي طلبتها: رقم وثيقة من نوع آخر «غير موجود» فيها</param>
-        public async Task<SupervisionDocument> LoadAsync(int id, Viewer viewer, SupervisionDocumentKind? kind = null)
+        /// <param name="kinds">أنواع الصفحة التي طلبتها: رقم وثيقة من نوع آخر «غير موجود» فيها (بلا أنواع = أي وثيقة)</param>
+        public async Task<SupervisionDocument> LoadAsync(int id, Viewer viewer, params SupervisionDocumentKind[] kinds)
         {
             var document = await _service.GetByIdAsync(id);
-            if (document == null || (kind != null && document.Kind != kind)) throw NotFound(kind);
+            if (document == null || (kinds.Length > 0 && !kinds.Contains(document.Kind))) throw NotFound(kinds);
             SupervisionRules.EnsureInScope(viewer, document.Project.BranchId);
-            if (!SupervisionDocumentRules.CanView(document.Kind, IsMine(document, viewer), viewer))
+            if (!SupervisionDocumentRules.CanView(document.Kind, IsMine(document, viewer), SupervisionSigningRules.IsSigner(document, viewer), viewer))
                 throw new UnauthorizedAccessException("لا تملك صلاحية عرض هذا النوع من الوثائق");
             return document;
         }
 
-        /// <summary>مسودة يُعمل عليها: مشروعها مفتوح ولم تُؤرشف</summary>
-        public async Task<SupervisionDocument> LoadDraftAsync(int id, Viewer viewer, SupervisionDocumentKind? kind = null)
+        /// <summary>
+        /// وثيقة يُعمل عليها: مشروعها مفتوح، وهي مسودة أو مرفوضة. المرفوضة تعود مسودة وتُمحى تواقيعها، ويُحفظ ذلك مع التعديل نفسه.
+        /// </summary>
+        public async Task<SupervisionDocument> LoadEditableAsync(int id, Viewer viewer, params SupervisionDocumentKind[] kinds)
         {
-            var document = await LoadAsync(id, viewer, kind);
+            var document = await LoadAsync(id, viewer, kinds);
             SupervisionRules.EnsureOpen(document.Project);
-            return document.Status switch
-            {
-                SupervisionDocumentStatus.Draft => document,
-                SupervisionDocumentStatus.Archived => throw new InvalidOperationException("الوثيقة مؤرشفة — أعدها إلى مسودة بسبب لتعديلها"),
-                _ => throw new InvalidOperationException("الوثيقة ملغاة — أعدها إلى مسودة أولاً")
-            };
+            if (!SupervisionDocumentRules.IsEditable(document.Status))
+                throw new InvalidOperationException(document.Status switch
+                {
+                    SupervisionDocumentStatus.Archived => "الوثيقة مؤرشفة — أعدها إلى مسودة بسبب لتعديلها",
+                    SupervisionDocumentStatus.PendingSignatures => "الوثيقة بانتظار التواقيع — أعدها إلى مسودة بسبب لتعديلها",
+                    _ => "الوثيقة ملغاة — أعدها إلى مسودة أولاً"
+                });
+            if (document.Status == SupervisionDocumentStatus.Rejected) ToDraft(document);
+            return document;
         }
 
-        public static KeyNotFoundException NotFound(SupervisionDocumentKind? kind) => new(kind switch
+        /// <summary>المسودة بلا تواقيع: من وقّع قبلها يبقى في سجل النشاط، وترسل من جديد إلى الجميع</summary>
+        public static void ToDraft(SupervisionDocument document)
+        {
+            document.Status = SupervisionDocumentStatus.Draft;
+            document.SubmittedAt = null;
+            document.Approvals.RemoveAll(SupervisionSigningRules.IsSignature);
+        }
+
+        public static KeyNotFoundException NotFound(params SupervisionDocumentKind[] kinds) => new(kinds.FirstOrDefault() switch
         {
             SupervisionDocumentKind.FieldVisit => "الزيارة غير موجودة",
             SupervisionDocumentKind.QuantityReport => "محضر الحصر غير موجود",
             SupervisionDocumentKind.MaterialReport => "تقرير مطابقة المواد غير موجود",
+            SupervisionDocumentKind.QualityReport => "تقرير لجنة الجودة غير موجود",
+            SupervisionDocumentKind.PriceMatch => "مطابقة الكشوف غير موجودة",
+            SupervisionDocumentKind.ProvisionalAcceptance => "محضر الاستلام غير موجود",
+            SupervisionDocumentKind.InvestmentHandover => "محضر التسليم للاستثمار غير موجود",
+            SupervisionDocumentKind.PenaltyLetter => "كتاب الغرامة غير موجود",
+            SupervisionDocumentKind.ContractorEvaluation => "بطاقة التقييم غير موجودة",
             _ => "الوثيقة غير موجودة"
         });
 
         public static bool IsMine(SupervisionDocument document, Viewer viewer) => document.Approvals.Any(a => a.UserId == viewer.Id);
 
-        /// <summary>عقد موقّع مشروعه مفتوح: للزيارات والحصر والمواد (والمفسوخ منها يُنبَّه عليه ولا يُمنع)</summary>
-        public async Task<SupervisionContract> SignedContractAsync(int contractId, Viewer viewer)
+        /// <summary>عقد تُضاف إليه وثيقة من هذا النوع: ضمن الحدّ ومشروعه مفتوح ومرحلته تسمح بها</summary>
+        public async Task<SupervisionContract> ContractForAsync(SupervisionDocumentKind kind, int contractId, Viewer viewer)
         {
             var contract = await _contracts.LoadOpenAsync(contractId, viewer);
-            if (!SupervisionDocumentRules.IsSigned(contract.Status))
-                throw new InvalidOperationException($"العقد {SupervisionRules.Name(contract.Status)} — الوثائق الميدانية لعقد موقّع");
+            EnsureFits(kind, contract);
             return contract;
+        }
+
+        public static void EnsureFits(SupervisionDocumentKind kind, SupervisionContract contract)
+        {
+            if (SupervisionDocumentRules.CreateProblem(kind, contract.Status, contract.CommencementDate, contract.ActualEndDate) is string problem)
+                throw new InvalidOperationException(problem);
         }
 
         /// <summary>الأرشفة والتراجع عنها: صلاحيتهما واحدة لكل الأنواع، ومعها رؤية النوع (فحصها LoadAsync، ومن يُدخل نتائج زيارته وحدها لا يؤرشفها)</summary>
@@ -83,10 +110,29 @@ namespace Application.Features.EngineeringSupervision.Documents
                 throw new UnauthorizedAccessException("لا تملك صلاحية أرشفة هذا النوع من الوثائق");
         }
 
+        /// <summary>وثيقة بانتظار التواقيع يسحبها من يعدّل نوعها أيضاً؛ والمؤرشفة لمن يؤرشف وحده</summary>
+        public static void EnsureCanReturn(SupervisionDocument document, Viewer viewer)
+        {
+            if (document.Status != SupervisionDocumentStatus.PendingSignatures || !viewer.Has(SupervisionDocumentRules.PermissionsOf(document.Kind).Edit))
+                EnsureCanArchive(document, viewer);
+        }
+
         public async Task EnsureNoAttachmentsAsync(SupervisionDocument document)
         {
             if (await _service.HasAttachmentsAsync(document.Id))
                 throw new InvalidOperationException("للوثيقة مرفقات — احذفها أولاً");
+        }
+
+        /// <summary>
+        /// حذف مسودة (أو مرفوضة) بلا مرفقات ولا تقوم عليها وثيقة أخرى ولو مسودة. سطور تفاصيلها تُحمَّل قبل ذلك فتُحذف معها
+        /// </summary>
+        public async Task DeleteAsync(SupervisionDocument document)
+        {
+            await EnsureNoAttachmentsAsync(document);
+            if (await _service.GetUsingAsync(document.Id) is { Count: > 0 } users)
+                throw new InvalidOperationException($"تقوم عليها وثائق أخرى: {string.Join("، ", users.Select(u => $"{SupervisionRules.Name(u.Kind)} {u.Number}"))} — غيّرها أولاً");
+            await _service.DeleteAsync(document);
+            await LogAsync(document, SupervisionLogAction.Deleted, "حذف");
         }
 
         // ════════════════════ الإنشاء ════════════════════
@@ -99,6 +145,7 @@ namespace Application.Features.EngineeringSupervision.Documents
             Project = project,
             ContractId = contract?.Id,
             Contract = contract,
+            Source = SupervisionDocumentSource.Administration,
             Status = SupervisionDocumentStatus.Draft,
             CreatedByUserId = viewer.Id,
             CreatedAt = DateTime.Now
@@ -111,10 +158,14 @@ namespace Application.Features.EngineeringSupervision.Documents
             document.Number = SupervisionDocumentRules.Number(document.Kind, year, await _numbers.NextAsync(document.Kind, year));
         }
 
+        /// <summary>رأس وثيقة تُوقَّع في النظام: من الإدارة دائماً، فلا مصدر في نموذجها</summary>
+        public static void ApplyHeader(SupervisionDocument document, ISupervisionDocumentHeaderForm dto) =>
+            ApplyHeader(document, (int)SupervisionDocumentSource.Administration, dto.PaperNumber, dto.DocumentDate, dto.Summary);
+
         /// <summary>رأس كل وثيقة: المصدر ورقم الورقة وتاريخها وملخصها</summary>
         public static void ApplyHeader(SupervisionDocument document, int source, string? paperNumber, DateTime date, string? summary)
         {
-            document.Source = (SupervisionDocumentSource)source;
+            if (!SupervisionSigningRules.IsElectronic(document.Kind)) document.Source = (SupervisionDocumentSource)source;
             document.PaperNumber = SupervisionRules.Clean(paperNumber);
             document.DocumentDate = date.Date;
             document.Summary = SupervisionRules.Clean(summary);
@@ -122,10 +173,10 @@ namespace Application.Features.EngineeringSupervision.Documents
 
         // ════════════════════ من عليها ════════════════════
 
-        /// <summary>يستبدل من على الوثيقة بترتيبهم؛ null = بلا تغيير</summary>
+        /// <summary>يستبدل من على الورقة بترتيبهم؛ null = بلا تغيير. وما يُوقَّع في النظام تواقيعه من خطوات نوعه لا من النموذج</summary>
         public async Task SetPeopleAsync(SupervisionDocument document, IReadOnlyList<SupervisionPersonFormDto>? people)
         {
-            if (people == null) return;
+            if (people == null || SupervisionSigningRules.IsElectronic(document.Kind)) return;
             var known = document.Approvals.Where(a => a.UserId != null).Select(a => a.UserId!.Value).ToHashSet();
             await EnsureEmployeesAsync(people.Select(p => p.UserId), known, document.Project.BranchId);
             document.Approvals.Clear();
@@ -138,12 +189,15 @@ namespace Application.Features.EngineeringSupervision.Documents
             }));
         }
 
-        public async Task SetMembersAsync(SupervisionDocument document, IReadOnlyList<SupervisionCommitteeMemberFormDto> members)
+        /// <summary>لجنة بأعضائها ورئيسها؛ null = بلا تغيير (وللجديدة يلزمون)</summary>
+        public async Task SetMembersAsync(SupervisionDocument document, IReadOnlyList<SupervisionCommitteeMemberFormDto>? members)
         {
+            if (members == null && document.Members.Count > 0) return;
+            if (SupervisionDocumentRules.MembersProblem(members) is string problem) throw new InvalidOperationException(problem);
             var known = document.Members.Where(m => m.UserId != null).Select(m => m.UserId!.Value).ToHashSet();
-            await EnsureEmployeesAsync(members.Select(m => m.UserId), known, document.Project.BranchId);
+            await EnsureEmployeesAsync(members!.Select(m => m.UserId), known, document.Project.BranchId);
             document.Members.Clear();
-            document.Members.AddRange(members.Select((m, i) => new SupervisionCommitteeMember
+            document.Members.AddRange(members!.Select((m, i) => new SupervisionCommitteeMember
             {
                 SortOrder = i + 1,
                 UserId = m.UserId is > 0 ? m.UserId : null,
@@ -177,50 +231,92 @@ namespace Application.Features.EngineeringSupervision.Documents
 
         // ════════════════════ الـ DTO ════════════════════
 
+        /// <summary>تفاصيل صفحة من نوع واحد مع رؤوسها بترتيبها؛ وما حُذف بين القراءتين يُتجاوز</summary>
+        public static List<T> Join<T>(IReadOnlyList<SupervisionDocumentDto> headers, IReadOnlyDictionary<int, T> details, Viewer viewer)
+            where T : ISupervisionDocumentDetailDto
+        {
+            List<T> items = [];
+            foreach (var header in headers)
+            {
+                if (!details.TryGetValue(header.Id, out var item)) continue;
+                item.Document = Complete(header, viewer);
+                items.Add(item);
+            }
+            return items;
+        }
+
+        /// <summary>ما تقرؤه قواعد دورة الوثيقة، من قاعدة البيانات كما هي الآن</summary>
+        public async Task<SupervisionDocumentFacts> FactsAsync(SupervisionDocument document) =>
+            FactsOf(await _service.GetDtoAsync(document.Id, 0) ?? throw NotFound(document.Kind));
+
+        private static SupervisionDocumentFacts FactsOf(SupervisionDocumentDto dto) => new((SupervisionDocumentKind)dto.Kind, (SupervisionDocumentStatus)dto.Status,
+            dto.HasSignedScan, dto.ResultsEntered, dto.EffectiveDate, (SupervisionContractStatus?)dto.Contract?.Status, dto.Contract?.CommencementDate,
+            dto.Contract?.ActualEndDate, dto.SignaturesCount - dto.SignedCount, dto.PaperSigners, dto.OpenFindings);
+
         /// <summary>الأسماء والأعلام (القائمة والتفاصيل)</summary>
         public static SupervisionDocumentDto Complete(SupervisionDocumentDto dto, Viewer viewer)
         {
-            var (kind, status) = ((SupervisionDocumentKind)dto.Kind, (SupervisionDocumentStatus)dto.Status);
+            var facts = FactsOf(dto);
+            var (kind, status) = (facts.Kind, facts.Status);
             var permissions = SupervisionDocumentRules.PermissionsOf(kind);
             dto.KindName = SupervisionRules.Name(kind);
             dto.PaperCode = SupervisionDocumentRules.PaperCode(kind);
             dto.SourceName = SupervisionRules.Name((SupervisionDocumentSource)dto.Source);
             dto.StatusName = SupervisionRules.Name(status);
-            SupervisionContractStatus? contractStatus = null;
+            dto.IsElectronic = SupervisionSigningRules.IsElectronic(kind);
+            dto.NeedsScan = SupervisionDocumentRules.NeedsScan(kind, dto.PaperSigners);
             if (dto.Contract is { } contract)
             {
-                contractStatus = (SupervisionContractStatus)contract.Status;
-                contract.StatusName = SupervisionRules.Name(contractStatus.Value);
+                contract.StatusName = SupervisionRules.Name((SupervisionContractStatus)contract.Status);
                 contract.PlannedEndDate = SupervisionRules.PlannedEnd(contract.CommencementDate, contract.DurationDays);
             }
 
             var open = SupervisionRules.IsOpen((SupervisionProjectStatus)dto.ProjectStatus) && SupervisionRules.InScope(viewer, dto.BranchId);
-            var draft = status == SupervisionDocumentStatus.Draft;
-            dto.CanEdit = draft && open && viewer.Has(permissions.Edit);
-            dto.CanDelete = draft && open && dto.AttachmentsCount == 0 && viewer.Has(permissions.Delete);
+            var editable = SupervisionDocumentRules.IsEditable(status);
+            dto.CanEdit = editable && open && viewer.Has(permissions.Edit);
+            dto.CanDelete = editable && open && dto.AttachmentsCount == 0 && viewer.Has(permissions.Delete);
             dto.CanAttach = status != SupervisionDocumentStatus.Cancelled && open
                 && (viewer.Has(permissions.Edit) || SupervisionDocumentRules.IsOwnVisit(kind, dto.IsMine, viewer));
-            dto.ArchiveBlockedReason = draft
-                ? SupervisionDocumentRules.ArchiveProblem(kind, dto.HasSignedScan, dto.ResultsEntered, contractStatus, dto.Contract?.CommencementDate, dto.EffectiveDate)
-                : null;
+
+            dto.SubmitBlockedReason = dto.IsElectronic && editable ? SupervisionDocumentRules.SubmitProblem(facts) : null;
+            dto.CanSubmit = dto.IsElectronic && dto.CanEdit && dto.SubmitBlockedReason == null;
+            var archivable = status == (dto.IsElectronic ? SupervisionDocumentStatus.PendingSignatures : SupervisionDocumentStatus.Draft);
+            dto.ArchiveBlockedReason = archivable ? SupervisionDocumentRules.ArchiveProblem(facts) : null;
             var archives = open && viewer.Has(SupervisionPermissions.ArchiveDocument) && viewer.Has(permissions.View);
-            dto.CanArchive = draft && archives && dto.ArchiveBlockedReason == null;
-            dto.CanReturnToDraft = archives && SupervisionDocumentRules.ReturnProblem(kind, status, contractStatus) == null;
+            dto.CanArchive = archivable && archives && dto.ArchiveBlockedReason == null;
+            var withdraws = status == SupervisionDocumentStatus.PendingSignatures && open && viewer.Has(permissions.Edit);
+            dto.CanReturnToDraft = (archives || withdraws) && SupervisionDocumentRules.ReturnProblem(facts) == null;
             return dto;
         }
 
-        /// <summary>رأس الوثيقة كاملاً: من عليها وأعضاء لجنتها وتنبيهاتها</summary>
+        /// <summary>رأس الوثيقة كاملاً: من عليها وأعضاء لجنتها وتواقيعها وما ينقصها وتنبيهاتها</summary>
         public async Task<SupervisionDocumentDto> HeaderAsync(int id, Viewer viewer)
         {
-            var dto = Complete(await _service.GetDtoAsync(id, viewer.Id) ?? throw NotFound(null), viewer);
-            dto.People = (await _service.GetPeopleAsync([id])).GetValueOrDefault(id) ?? [];
-            if (dto.Kind == (int)SupervisionDocumentKind.ExecutionCommittee)
+            var dto = Complete(await _service.GetDtoAsync(id, viewer.Id) ?? throw NotFound(), viewer);
+            var kind = (SupervisionDocumentKind)dto.Kind;
+            if (!dto.IsElectronic) dto.People = (await _service.GetPeopleAsync([id])).GetValueOrDefault(id) ?? [];
+            else if (dto.SignaturesCount > 0) dto.Signatures = await _approvals.SignaturesAsync(dto, viewer);
+            if (SupervisionDocumentRules.HasMembers(kind)) dto.Members = await MembersAsync(id, kind, dto.BranchId);
+            if (dto.IsElectronic && dto.SubmitBlockedReason == null && SupervisionDocumentRules.IsEditable((SupervisionDocumentStatus)dto.Status))
             {
-                dto.Members = await _service.GetMembersAsync(id);
-                foreach (var member in dto.Members) member.RoleName = SupervisionRules.Name((SupervisionCommitteeRole)member.Role);
+                dto.SubmitBlockedReason = SupervisionDocumentRules.ContentProblem(kind, await _service.GetContentAsync(id));
+                dto.CanSubmit = dto.CanSubmit && dto.SubmitBlockedReason == null;
             }
             dto.Warnings = await WarningsAsync(dto);
             return dto;
+        }
+
+        /// <summary>أعضاء لجنة بأسماء أدوارهم، ومن منهم يوقّع محضرها في النظام (لجنة التنفيذ لا توقّع فيه شيئاً)</summary>
+        public async Task<List<SupervisionCommitteeMemberDto>> MembersAsync(int documentId, SupervisionDocumentKind kind, int branchId)
+        {
+            var members = await _service.GetMembersAsync(documentId);
+            var signing = kind == SupervisionDocumentKind.ExecutionCommittee ? null : await _approvals.SigningMembersAsync(members.Select(m => m.UserId), branchId);
+            foreach (var member in members)
+            {
+                member.RoleName = SupervisionRules.Name((SupervisionCommitteeRole)member.Role);
+                member.SignsElectronically = signing == null ? null : member.UserId is int id && signing.Contains(id);
+            }
+            return members;
         }
 
         /// <summary>تنبيهات لا تمنع: ورق حدث في الواقع يُؤرشف كما هو، وما لا يتسق منه يُذكر</summary>

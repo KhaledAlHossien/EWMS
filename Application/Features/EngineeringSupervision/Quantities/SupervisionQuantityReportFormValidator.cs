@@ -8,7 +8,8 @@ namespace Application.Features.EngineeringSupervision.Quantities
     {
         public SupervisionQuantityReportFormValidator()
         {
-            Include(new SupervisionDocumentHeaderValidator());
+            Include(new SupervisionPaperHeaderValidator());
+            RuleFor(x => x.Members).MustBeValidItems(new SupervisionCommitteeMemberValidator(), "العضو", "الأعضاء", SupervisionDocumentRules.MaxMembers);
             RuleFor(x => x.StageNumber).Must(v => v is null or (> 0 and < 1000)).WithMessage("رقم التقرير المرحلي بين 1 و999");
             RuleFor(x => x.PeriodFrom).Must(v => v != default).WithMessage("بداية فترة الحصر مطلوبة");
             RuleFor(x => x.PeriodTo).Cascade(CascadeMode.Stop)

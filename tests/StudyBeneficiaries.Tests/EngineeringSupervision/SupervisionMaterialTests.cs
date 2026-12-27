@@ -58,13 +58,13 @@ public sealed class SupervisionMaterialTests : IDisposable
         [
             "مواد فيها فرق بلا إجراء مقترح: 2 (حديد مبروم، إسمنت)",
             "مواد زاد المنفَّذ والمعاد منها على المسحوب: 1 (إسمنت)",
-            $"محضر الحصر {quantities.Document.Number} ما زال مسودة لم تُؤرشف"
+            $"محضر الحصر {quantities.Document.Number} لم يُؤرشف بعد (مسودة)"
         ], report.Document.Warnings);
         Assert.Equal((4, 325.28m), Assert.Single((await _w.As(Follower, new GetSupervisionMaterialReportsQuery(new SupervisionDocumentFilterDto { ProjectId = project.Id }))).Items
             .Select(r => (r.LinesCount, r.DifferencesValue))));
 
         // محضر حصر يستند إليه تقرير لا يُحذف
-        Assert.Contains($"تذكره تقارير مطابقة المواد: {report.Document.Number}", (await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        Assert.Contains($"تقوم عليها وثائق أخرى: تقرير مطابقة المواد {report.Document.Number}", (await Assert.ThrowsAsync<InvalidOperationException>(() =>
             _w.As(Head, new DeleteSupervisionQuantityReportCommand(quantities.Document.Id)))).Message, StringComparison.Ordinal);
 
         // كتاب الانتهاء المؤرشف يظهر في التقرير كما في رأس النموذج

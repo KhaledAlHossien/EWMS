@@ -9,7 +9,7 @@ namespace Application.Features.EngineeringSupervision.Materials
     {
         public SupervisionMaterialReportFormValidator()
         {
-            Include(new SupervisionDocumentHeaderValidator());
+            Include(new SupervisionPaperHeaderValidator());
             RuleFor(x => x.WarehouseName).MaximumLength(150).WithMessage("اسم المستودع بحد أقصى 150 حرفاً");
             RuleFor(x => x.ReceivedByName).MaximumLength(150).WithMessage("مستلم المواد بحد أقصى 150 حرفاً");
             RuleFor(x => x.WithdrawalReportNumber).MaximumLength(50).WithMessage("رقم تقرير المواد المسحوبة بحد أقصى 50 حرفاً");

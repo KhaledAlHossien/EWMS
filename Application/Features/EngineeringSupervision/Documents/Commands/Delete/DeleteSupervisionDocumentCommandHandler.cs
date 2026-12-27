@@ -4,16 +4,14 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Documents.Commands.Delete
 {
-    /// <summary>مسودة بلا مرفقات؛ والمؤرشفة تُعاد إلى مسودة أولاً</summary>
+    /// <summary>مسودة أو مرفوضة بلا مرفقات ولا يقوم عليها محضر؛ والمؤرشفة تُعاد إلى مسودة أولاً</summary>
     public class DeleteSupervisionDocumentCommandHandler : IRequestHandler<DeleteSupervisionDocumentCommand, Unit>
     {
-        private readonly ISupervisionDocumentService _service;
         private readonly SupervisionDocumentSupport _support;
         private readonly SupervisionKit _kit;
 
-        public DeleteSupervisionDocumentCommandHandler(ISupervisionDocumentService service, SupervisionDocumentSupport support, SupervisionKit kit)
+        public DeleteSupervisionDocumentCommandHandler(SupervisionDocumentSupport support, SupervisionKit kit)
         {
-            _service = service;
             _support = support;
             _kit = kit;
         }
@@ -21,11 +19,9 @@ namespace Application.Features.EngineeringSupervision.Documents.Commands.Delete
         public async Task<Unit> Handle(DeleteSupervisionDocumentCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _support.LoadDraftAsync(request.Id, viewer);
+            var document = await _support.LoadEditableAsync(request.Id, viewer);
             SupervisionGeneralDocumentSupport.EnsureGeneral(document);
-            await _support.EnsureNoAttachmentsAsync(document);
-            await _service.DeleteAsync(document);
-            await _support.LogAsync(document, SupervisionLogAction.Deleted, "حذف");
+            await _support.DeleteAsync(document);
             return Unit.Value;
         }
     }

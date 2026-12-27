@@ -61,6 +61,28 @@ namespace Infrastructure.Files
             if (!string.IsNullOrEmpty(text)) cell.SetValue(text);
         }
 
+        /// <summary>كود البند ووصفه ووحدته في أول ثلاثة أعمدة</summary>
+        /// <returns>العمود التالي</returns>
+        public static int Item(IXLWorksheet sheet, int row, string code, string description, string unit)
+        {
+            Text(sheet.Cell(row, 1), code);
+            Text(sheet.Cell(row, 2), description);
+            sheet.Cell(row, 2).Style.Alignment.WrapText = true;
+            Text(sheet.Cell(row, 3), unit);
+            return 4;
+        }
+
+        /// <summary>أعمدة للاطلاع بعد أعمدة القالب: لا تُستورد</summary>
+        public static void Information(IXLWorksheet sheet, int headerRow, int afterColumn, params string[] titles)
+        {
+            for (var i = 0; i < titles.Length; i++)
+            {
+                sheet.Cell(headerRow, afterColumn + 1 + i).Value = titles[i];
+                sheet.Column(afterColumn + 1 + i).Width = 16;
+            }
+            StyleHeader(sheet.Range(headerRow, afterColumn + 1, headerRow, afterColumn + titles.Length));
+        }
+
         public static void Quantity(IXLCell cell, decimal? value) => Number(cell, value, "#,##0.###");
 
         public static void Money(IXLCell cell, decimal? value) => Number(cell, value, "#,##0.00");
