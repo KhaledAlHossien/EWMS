@@ -1,0 +1,17 @@
+using Domain.Enums.EngineeringSupervision;
+using FluentValidation;
+
+namespace Application.Features.EngineeringSupervision.Documents.Commands.Create
+{
+    public class CreateSupervisionDocumentCommandValidator : AbstractValidator<CreateSupervisionDocumentCommand>
+    {
+        public CreateSupervisionDocumentCommandValidator()
+        {
+            RuleFor(x => x.Dto.ProjectId).GreaterThan(0).WithMessage("اختر مشروع الإشراف");
+            RuleFor(x => x.Dto.Kind).Must(v => Enum.IsDefined((SupervisionDocumentKind)v)).WithMessage("اختر نوع الوثيقة")
+                .Must(v => !Enum.IsDefined((SupervisionDocumentKind)v) || SupervisionDocumentRules.IsGeneral((SupervisionDocumentKind)v))
+                .WithMessage("الزيارات ومحاضر الحصر وتقارير المواد تُضاف من صفحاتها");
+            RuleFor(x => x.Dto).SetValidator(new SupervisionDocumentFormValidator());
+        }
+    }
+}

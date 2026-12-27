@@ -6,8 +6,8 @@ namespace Infrastructure.Persistence.Data
 {
     /// <summary>
     /// تكوين جداول فرع الإشراف الهندسي (التصميم: docs/SUPERVISION_DATABASE.md). القاعدة كالدراسات: Restrict في كل العلاقات
-    /// وحراسة الحذف برسالة عربية في الـ handlers؛ وCascade للأجزاء البحتة فقط (بنود جدول الكميات وبنود العقد، والمرفقات
-    /// وسجل النشاط مع صاحبها).
+    /// وحراسة الحذف برسالة عربية في الـ handlers؛ وCascade للأجزاء البحتة فقط (بنود جدول الكميات وبنود العقد، وتفاصيل
+    /// الوثيقة وأسماؤها وسطورها، والمرفقات وسجل النشاط مع صاحبها).
     /// </summary>
     internal static class EngineeringSupervisionModel
     {
@@ -212,6 +212,10 @@ namespace Infrastructure.Persistence.Data
                 });
             });
 
+            Documents(builder);
+            Visits(builder);
+            Quantities(builder);
+
             // ==================== المرفقات وسجل النشاط ====================
             builder.Entity<SupervisionAttachment>(e =>
             {
@@ -224,10 +228,17 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.Contract).WithMany().HasForeignKey(x => x.ContractId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.Contractor).WithMany().HasForeignKey(x => x.ContractorId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.Guarantee).WithMany().HasForeignKey(x => x.GuaranteeId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Document).WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+                // حذف ملاحظة يُبقي صورتها في زيارتها بلا ربط
+                e.HasOne(x => x.Finding).WithMany().HasForeignKey(x => x.FindingId).OnDelete(DeleteBehavior.SetNull);
                 e.HasOne(x => x.UploadedBy).WithMany().HasForeignKey(x => x.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => x.StorageKey).IsUnique();
-                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionAttachments_OneOwner",
-                    ExactlyOne("ProjectId", "ContractId", "ContractorId", "GuaranteeId")));
+                e.ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_SupervisionAttachments_OneOwner",
+                        ExactlyOne("ProjectId", "ContractId", "ContractorId", "GuaranteeId", "DocumentId"));
+                    t.HasCheckConstraint("CK_SupervisionAttachments_Finding", "[FindingId] IS NULL OR [DocumentId] IS NOT NULL");
+                });
             });
 
             builder.Entity<SupervisionActivityLog>(e =>
@@ -240,6 +251,203 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => new { x.ProjectId, x.CreatedAt });
                 e.HasIndex(x => new { x.EntityType, x.EntityId });
+            });
+        }
+
+        // ==================== الوثائق: الرأس ومن عليها ====================
+        private static void Documents(ModelBuilder builder)
+        {
+            builder.Entity<SupervisionNumberSequence>(e =>
+            {
+                e.HasKey(x => new { x.DocumentKind, x.Year });
+                e.Property(x => x.DocumentKind).HasConversion<int>();
+            });
+
+            builder.Entity<SupervisionDocument>(e =>
+            {
+                e.Property(x => x.Kind).HasConversion<int>();
+                e.Property(x => x.Source).HasConversion<int>();
+                e.Property(x => x.Status).HasConversion<int>();
+                e.Property(x => x.Number).HasMaxLength(30).IsRequired();
+                e.Property(x => x.PaperNumber).HasMaxLength(50);
+                e.Property(x => x.DocumentDate).HasColumnType("date");
+                e.Property(x => x.EffectiveDate).HasColumnType("date");
+                e.Property(x => x.SiteHandoverDate).HasColumnType("date");
+                e.Property(x => x.StatusReason).HasMaxLength(1000);
+                e.Property(x => x.Summary).HasMaxLength(2000);
+                e.Property(x => x.RowVersion).IsRowVersion();
+                e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Contract).WithMany().HasForeignKey(x => x.ContractId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => x.Number).IsUnique();
+                e.HasIndex(x => new { x.ProjectId, x.Kind, x.DocumentDate });
+                e.HasIndex(x => new { x.ContractId, x.Kind, x.DocumentDate });
+                // أمر مباشرة واحد وكتاب انتهاء واحد معمول بهما لكل عقد (3 = مؤرشفة)
+                e.HasIndex(x => new { x.ContractId, x.Kind }, "IX_SupervisionDocuments_Milestone").IsUnique()
+                    .HasFilter("[Status] = 3 AND [Kind] IN (3, 8)");
+                e.ToTable(t =>
+                {
+                    // لجنة التنفيذ واستلام الموقع والأرشيف قد تخص المشروع كله؛ والباقي يخص عقداً
+                    t.HasCheckConstraint("CK_SupervisionDocuments_Contract", "[Kind] IN (1, 2, 9, 10, 11, 12) OR [ContractId] IS NOT NULL");
+                    t.HasCheckConstraint("CK_SupervisionDocuments_Effective", "[Status] <> 3 OR [Kind] NOT IN (3, 8) OR [EffectiveDate] IS NOT NULL");
+                    t.HasCheckConstraint("CK_SupervisionDocuments_Cancelled", "[Status] <> 5 OR [StatusReason] IS NOT NULL");
+                });
+            });
+
+            builder.Entity<SupervisionApproval>(e =>
+            {
+                e.Property(x => x.PersonName).HasMaxLength(150);
+                e.Property(x => x.Title).HasMaxLength(150);
+                e.HasOne(x => x.Document).WithMany(d => d.Approvals).HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionApprovals_OnePerson", ExactlyOne("UserId", "PersonName")));
+            });
+
+            builder.Entity<SupervisionCommitteeMember>(e =>
+            {
+                e.Property(x => x.PersonName).HasMaxLength(150);
+                e.Property(x => x.Role).HasConversion<int>();
+                e.Property(x => x.JobTitle).HasMaxLength(150);
+                e.HasOne(x => x.Document).WithMany(d => d.Members).HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionCommitteeMembers_OnePerson", ExactlyOne("UserId", "PersonName")));
+            });
+        }
+
+        // ==================== الزيارات والملاحظات ====================
+        private static void Visits(ModelBuilder builder)
+        {
+            builder.Entity<SupervisionVisit>(e =>
+            {
+                e.HasKey(x => x.DocumentId);
+                e.Property(x => x.DocumentId).ValueGeneratedNever();
+                e.Property(x => x.VisitType).HasConversion<int>();
+                e.Property(x => x.ContractorRepresentative).HasMaxLength(150);
+                e.Property(x => x.SiteEngineer).HasMaxLength(150);
+                e.Property(x => x.WorksInProgress).HasMaxLength(4000);
+                e.Property(x => x.WorkProgressPercent).HasPrecision(5, 2);
+                e.Property(x => x.Recommendations).HasMaxLength(4000);
+                e.Property(x => x.ReferredTo).HasMaxLength(200);
+                e.Property(x => x.NextVisitDate).HasColumnType("date");
+                e.HasOne(x => x.Document).WithOne(d => d.Visit).HasForeignKey<SupervisionVisit>(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.EnteredBy).WithMany().HasForeignKey(x => x.EnteredByUserId).OnDelete(DeleteBehavior.Restrict);
+                // التنبيه الدوري: زيارات لم تُدخل نتائجها، ومواعيد الزيارات التالية
+                e.HasIndex(x => x.PlannedAt).HasFilter("[EnteredAt] IS NULL AND [EntryReminderAt] IS NULL");
+                e.HasIndex(x => x.NextVisitDate).HasFilter("[NextVisitDate] IS NOT NULL AND [NextVisitReminderAt] IS NULL");
+                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionVisits_Results",
+                    "([EnteredAt] IS NULL OR ([VisitedAt] IS NOT NULL AND [EnteredByUserId] IS NOT NULL)) " +
+                    "AND ([WorkProgressPercent] IS NULL OR [WorkProgressPercent] BETWEEN 0 AND 100)"));
+            });
+
+            builder.Entity<SupervisionVisitCheck>(e =>
+            {
+                e.Property(x => x.Subject).HasMaxLength(500).IsRequired();
+                e.Property(x => x.Reference).HasMaxLength(300);
+                e.Property(x => x.Result).HasConversion<int>();
+                e.HasOne(x => x.Visit).WithMany(v => v.Checks).HasForeignKey(x => x.VisitId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.ContractItem).WithMany().HasForeignKey(x => x.ContractItemId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Finding).WithMany().HasForeignKey(x => x.FindingId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<SupervisionFinding>(e =>
+            {
+                e.Property(x => x.Description).HasMaxLength(1000).IsRequired();
+                e.Property(x => x.Location).HasMaxLength(300);
+                e.Property(x => x.Priority).HasConversion<int>();
+                e.Property(x => x.CorrectiveAction).HasMaxLength(1000);
+                e.Property(x => x.ResponsibleParty).HasMaxLength(200);
+                e.Property(x => x.FirstDueDate).HasColumnType("date");
+                e.Property(x => x.DueDate).HasColumnType("date");
+                e.Property(x => x.Status).HasConversion<int>();
+                e.Property(x => x.RowVersion).IsRowVersion();
+                e.HasOne(x => x.Contract).WithMany().HasForeignKey(x => x.ContractId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.OpenedIn).WithMany().HasForeignKey(x => x.OpenedInDocumentId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.ClosedIn).WithMany().HasForeignKey(x => x.ClosedInDocumentId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.ContractItem).WithMany().HasForeignKey(x => x.ContractItemId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => new { x.ContractId, x.RefNumber }).IsUnique();
+                e.HasIndex(x => new { x.ContractId, x.Status, x.DueDate });
+                // التنبيه الدوري: المفتوح الذي فات موعده ولم يُنبَّه عنه (1 = مفتوحة)
+                e.HasIndex(x => x.DueDate).HasFilter("[Status] = 1 AND [DueDate] IS NOT NULL AND [OverdueNotifiedAt] IS NULL");
+                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionFindings_Closed", "[Status] <> 2 OR [ClosedInDocumentId] IS NOT NULL"));
+            });
+
+            builder.Entity<SupervisionFindingFollowUp>(e =>
+            {
+                e.Property(x => x.Treatment).HasMaxLength(1000);
+                e.Property(x => x.Evidence).HasMaxLength(500);
+                e.Property(x => x.Result).HasConversion<int>();
+                e.Property(x => x.DueDate).HasColumnType("date");
+                e.HasOne(x => x.Finding).WithMany(f => f.FollowUps).HasForeignKey(x => x.FindingId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Document).WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => new { x.FindingId, x.DocumentId }).IsUnique();
+                // لا تُغلق ملاحظة بلا دليل (1 = مغلقة)
+                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionFindingFollowUps_Evidence", "[Result] <> 1 OR [Evidence] IS NOT NULL"));
+            });
+        }
+
+        // ==================== حصر الكميات ومطابقة المواد ====================
+        private static void Quantities(ModelBuilder builder)
+        {
+            builder.Entity<SupervisionQuantityReport>(e =>
+            {
+                e.HasKey(x => x.DocumentId);
+                e.Property(x => x.DocumentId).ValueGeneratedNever();
+                e.Property(x => x.PeriodFrom).HasColumnType("date");
+                e.Property(x => x.PeriodTo).HasColumnType("date");
+                e.Property(x => x.ProgressPercent).HasPrecision(5, 2);
+                e.Property(x => x.MeasuredPercent).HasPrecision(5, 2);
+                e.Property(x => x.ExecutedValue).HasPrecision(18, 2);
+                e.HasOne(x => x.Document).WithOne(d => d.QuantityReport).HasForeignKey<SupervisionQuantityReport>(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionQuantityReports_Values",
+                    "[PeriodTo] >= [PeriodFrom] AND ([ProgressPercent] IS NULL OR [ProgressPercent] BETWEEN 0 AND 100) " +
+                    "AND ([MeasuredPercent] IS NULL OR [MeasuredPercent] BETWEEN 0 AND 100)"));
+            });
+
+            builder.Entity<SupervisionQuantityLine>(e =>
+            {
+                e.Property(x => x.ExecutionQuantity).HasPrecision(18, 3);
+                e.Property(x => x.SupervisionQuantity).HasPrecision(18, 3);
+                e.Property(x => x.ContractorQuantity).HasPrecision(18, 3);
+                e.Property(x => x.Note).HasMaxLength(500);
+                e.HasOne(x => x.Report).WithMany(r => r.Lines).HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.ContractItem).WithMany().HasForeignKey(x => x.ContractItemId).OnDelete(DeleteBehavior.Restrict);
+                // البند مرة واحدة في المحضر
+                e.HasIndex(x => new { x.ReportId, x.ContractItemId }).IsUnique();
+                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionQuantityLines_Values",
+                    "([ExecutionQuantity] IS NOT NULL OR [SupervisionQuantity] IS NOT NULL OR [ContractorQuantity] IS NOT NULL) " +
+                    "AND ([ExecutionQuantity] IS NULL OR [ExecutionQuantity] >= 0) AND ([SupervisionQuantity] IS NULL OR [SupervisionQuantity] >= 0) " +
+                    "AND ([ContractorQuantity] IS NULL OR [ContractorQuantity] >= 0)"));
+            });
+
+            builder.Entity<SupervisionMaterialReport>(e =>
+            {
+                e.HasKey(x => x.DocumentId);
+                e.Property(x => x.DocumentId).ValueGeneratedNever();
+                e.Property(x => x.WarehouseName).HasMaxLength(150);
+                e.Property(x => x.ReceivedByName).HasMaxLength(150);
+                e.Property(x => x.ReceivedDate).HasColumnType("date");
+                e.Property(x => x.WithdrawalReportNumber).HasMaxLength(50);
+                e.Property(x => x.WithdrawalReportDate).HasColumnType("date");
+                e.Property(x => x.ControlReportNumber).HasMaxLength(50);
+                e.Property(x => x.ControlReportDate).HasColumnType("date");
+                e.HasOne(x => x.Document).WithOne(d => d.MaterialReport).HasForeignKey<SupervisionMaterialReport>(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.QuantityReport).WithMany().HasForeignKey(x => x.QuantityReportId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<SupervisionMaterialLine>(e =>
+            {
+                e.Property(x => x.MaterialCode).HasMaxLength(50);
+                e.Property(x => x.Material).HasMaxLength(300).IsRequired();
+                e.Property(x => x.Unit).HasMaxLength(30).IsRequired();
+                e.Property(x => x.WithdrawnQuantity).HasPrecision(18, 3);
+                e.Property(x => x.ExecutedQuantity).HasPrecision(18, 3);
+                e.Property(x => x.ReturnedQuantity).HasPrecision(18, 3);
+                e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+                e.Property(x => x.ProposedAction).HasMaxLength(300);
+                e.HasOne(x => x.Report).WithMany(r => r.Lines).HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Cascade);
+                e.HasIndex(x => new { x.ReportId, x.SortOrder });
+                e.ToTable(t => t.HasCheckConstraint("CK_SupervisionMaterialLines_Values",
+                    "[WithdrawnQuantity] >= 0 AND [ExecutedQuantity] >= 0 AND [ReturnedQuantity] >= 0 AND ([UnitPrice] IS NULL OR [UnitPrice] >= 0)"));
             });
         }
 

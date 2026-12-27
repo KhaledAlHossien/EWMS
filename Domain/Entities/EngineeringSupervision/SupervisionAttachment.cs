@@ -19,6 +19,13 @@ namespace Domain.Entities.EngineeringSupervision
         public SupervisionContractor? Contractor { get; set; }
         public int? GuaranteeId { get; set; }
         public SupervisionGuarantee? Guarantee { get; set; }
+        /// <summary>وثيقة أو زيارة أو محضر حصر أو مطابقة مواد</summary>
+        public int? DocumentId { get; set; }
+        public SupervisionDocument? Document { get; set; }
+
+        /// <summary>الملاحظة التي توثّقها صورة في زيارة (المخالفة أو معالجتها) — ليست مالكاً للمرفق</summary>
+        public int? FindingId { get; set; }
+        public SupervisionFinding? Finding { get; set; }
 
         public SupervisionAttachmentKind Kind { get; set; }
         /// <summary>شرح الملف أو الصورة</summary>

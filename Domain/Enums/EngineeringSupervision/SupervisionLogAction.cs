@@ -4,7 +4,7 @@ namespace Domain.Enums.EngineeringSupervision
     {
         Created = 1,
         Edited = 2,
-        Submitted = 3,           // أُرسل للتوقيع (وثائق المرحلة 2)
+        Submitted = 3,           // أُرسل للتوقيع (وثائق الاستلام، المرحلة 3)
         Approved = 4,            // اعتماد (وفي العقد: التوقيع والتصديق)
         Rejected = 5,
         Cancelled = 6,
@@ -12,6 +12,7 @@ namespace Domain.Enums.EngineeringSupervision
         Deleted = 8,
         Imported = 9,            // استيراد من Excel
         GuaranteeDecided = 10,   // إفراج عن كفالة أو مصادرتها
-        StatusChanged = 11       // تغيير حالة مشروع أو مقاول، بسببه
+        StatusChanged = 11,      // تغيير حالة مشروع أو مقاول، أو إعادة وثيقة إلى مسودة، بسببه
+        Archived = 12            // أرشفة وثيقة موقّعة
     }
 }

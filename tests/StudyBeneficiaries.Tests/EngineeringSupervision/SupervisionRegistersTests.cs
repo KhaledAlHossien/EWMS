@@ -147,7 +147,7 @@ public sealed class SupervisionRegistersTests : IDisposable
         Assert.Equal(2, (await _w.As(Organization, new GetSupervisionEmployeesQuery(Branch))).Count);
 
         var enums = await _w.As(Head, new GetSupervisionEnumsQuery());
-        Assert.Equal(12, enums.Count);
+        Assert.Equal(22, enums.Count);
         Assert.All(enums.Values.SelectMany(v => v), v => Assert.Contains(v.Name, c => c is >= '\u0621' and <= '\u064A'));
     }
 }

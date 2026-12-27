@@ -68,9 +68,7 @@ namespace Application.Features.EngineeringSupervision.Boqs.Commands.Import
                 report.Amount = valid.Sum(i => SupervisionRules.LineTotal(i.Quantity, i.EstimatedUnitPrice ?? 0));
             if (request.DryRun) return report;
 
-            var bad = report.Rows.Where(r => !r.Ok).Select(r => r.Row).ToList();
-            if (bad.Count > 0)
-                throw new InvalidOperationException($"لم يُحفظ شيء: في الملف أخطاء ({SupervisionItemRules.RowsText(bad)}) — راجع المعاينة وصحّحها ثم أعد الاستيراد");
+            SupervisionItemRules.EnsureNoBadRows(report);
             var boq = await _support.AddVersionAsync(project, viewer, (SupervisionCurrency)request.Currency, MapFileRules.SafeFileName(request.FileName), valid);
             report.BoqId = boq.Id;
             report.VersionNumber = boq.VersionNumber;

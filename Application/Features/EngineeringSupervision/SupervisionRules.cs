@@ -16,6 +16,9 @@ namespace Application.Features.EngineeringSupervision
 
         public static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+        /// <summary>موعد بوقته كما هو على ساعة الخادم: ما أُرسل بتوقيت UTC يُحوَّل، فلا تُحفظ الزيارة قبل وقتها بثلاث ساعات</summary>
+        public static DateTime Local(DateTime value) => value.Kind == DateTimeKind.Utc ? value.ToLocalTime() : value;
+
         public static (int Page, int PageSize) NormalizePaging(int page, int pageSize) =>
             (Math.Max(1, page), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, MaxPageSize));
 
@@ -90,7 +93,7 @@ namespace Application.Features.EngineeringSupervision
 
         // ════════════════════ العقد ════════════════════
 
-        /// <summary>البيانات والبنود تُعدَّل قيد الإعداد فقط؛ بعد التوقيع يُعاد إلى الإعداد بسبب، أو يتغير بأمر تغيير (المرحلة 2)</summary>
+        /// <summary>البيانات والبنود تُعدَّل قيد الإعداد فقط؛ بعد التوقيع يُعاد إلى الإعداد بسبب (وأمر التغيير حين يصل نموذجه)</summary>
         public static bool IsEditable(SupervisionContractStatus status) => status == SupervisionContractStatus.Preparing;
 
         /// <summary>انتهى أمره: مستلم نهائياً أو مفسوخ أو ملغى (لا يمنع إكمال المشروع أو إلغاءه)</summary>
@@ -122,6 +125,33 @@ namespace Application.Features.EngineeringSupervision
         /// <summary>تاريخ الإنجاز التعاقدي = المباشرة + المدة (نموذج أمر المباشرة P_02)</summary>
         public static DateTime? PlannedEnd(DateTime? commencement, int durationDays) =>
             commencement?.Date.AddDays(durationDays);
+
+        /// <summary>المنقضي من مدة العقد: 0 يوم المباشرة، 100 يوم الإنجاز التعاقدي، وأكثر منها للمتأخر؛ null قبل المباشرة</summary>
+        public static int? ElapsedPercent(DateTime? commencement, int durationDays, DateTime asOf) =>
+            commencement is DateTime start && durationDays > 0
+                ? (int)Math.Floor(Math.Max(0, (asOf.Date - start.Date).Days) * 100m / durationDays)
+                : null;
+
+        /// <summary>درجتا نهاية المدة في TimeAlert: اقتربت (بقي أسبوع أو أقل)، وانتهت والأعمال جارية</summary>
+        public const int TimeEnding = 99;
+        public const int TimeOver = 100;
+        private const int TimeEndingDays = 7;
+
+        /// <summary>درجة تنبيه المدة المستحقة اليوم لعقد قيد التنفيذ: 25 ثم 50 ثم 75 ثم درجتا النهاية؛ 0 = لا شيء بعد</summary>
+        public static int TimeAlert(DateTime commencement, int durationDays, DateTime today)
+        {
+            if (today.Date < commencement.Date) return 0;
+            var left = (PlannedEnd(commencement, durationDays)!.Value - today.Date).Days;
+            if (left < 0) return TimeOver;
+            if (left <= TimeEndingDays) return TimeEnding;
+            return ElapsedPercent(commencement, durationDays, today) switch
+            {
+                >= 75 => 75,
+                >= 50 => 50,
+                >= 25 => 25,
+                _ => 0
+            };
+        }
 
         /// <summary>قيمة سطر = الكمية × السعر الإفرادي لمنزلتين (نصف المنزلة إلى أعلى كـ ROUND في SQL Server)</summary>
         public static decimal LineTotal(decimal quantity, decimal unitPrice) =>

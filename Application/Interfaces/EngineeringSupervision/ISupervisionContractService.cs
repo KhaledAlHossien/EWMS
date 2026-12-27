@@ -15,10 +15,17 @@ namespace Application.Interfaces.EngineeringSupervision
         /// <summary>كل بند من جدول الكميات (بنسخه كلها) تعاقدت عليه عقود المشروع غير الملغاة ولا المفسوخة</summary>
         Task<List<SupervisionContractedRow>> GetContractedAsync(int projectId);
         Task<bool> NumberExistsAsync(string number, int? excludeId = null);
-        /// <summary>له كفالات أو مرفقات (لا يُحذف)</summary>
+        /// <summary>له كفالات أو وثائق أو مرفقات (لا يُحذف)</summary>
         Task<bool> HasContentAsync(int contractId);
+        /// <summary>بنوده المستعملة في محاضر الحصر أو الزيارات أو الملاحظات (لا تُحذف منه)</summary>
+        Task<HashSet<int>> GetUsedItemIdsAsync(int contractId);
         Task AddAsync(SupervisionContract contract);
         Task UpdateAsync(SupervisionContract contract, byte[]? expectedRowVersion = null);
         Task DeleteAsync(SupervisionContract contract);
+
+        /// <summary>عقود قيد التنفيذ في مشاريع جارية لم يُرسل تنبيه انتهاء مدتها (التنبيه الدوري)</summary>
+        Task<List<SupervisionContractTimeRow>> GetTimeRowsAsync();
+        /// <param name="level">درجة SupervisionRules.TimeAlert التي أُرسلت</param>
+        Task MarkTimeAlertAsync(int contractId, int level);
     }
 }

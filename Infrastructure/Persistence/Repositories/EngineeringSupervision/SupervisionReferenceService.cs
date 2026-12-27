@@ -16,6 +16,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             || await _context.SupervisionContracts.AnyAsync(x => x.CreatedByUserId == userId)
             || await _context.SupervisionContractors.AnyAsync(x => x.CreatedByUserId == userId)
             || await _context.SupervisionGuarantees.AnyAsync(x => x.CreatedByUserId == userId || x.DecidedByUserId == userId)
+            || await _context.SupervisionDocuments.AnyAsync(x => x.CreatedByUserId == userId)
+            || await _context.SupervisionVisits.AnyAsync(x => x.EnteredByUserId == userId)
+            || await _context.SupervisionApprovals.AnyAsync(x => x.UserId == userId)
+            || await _context.SupervisionCommitteeMembers.AnyAsync(x => x.UserId == userId)
             || await _context.SupervisionSettings.AnyAsync(x => x.UpdatedByUserId == userId)
             || await _context.SupervisionAttachments.AnyAsync(x => x.UploadedByUserId == userId)
             || await _context.SupervisionActivityLogs.AnyAsync(x => x.UserId == userId);

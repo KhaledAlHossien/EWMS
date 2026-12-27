@@ -2774,6 +2774,43 @@ namespace Infrastructure.Migrations
                     b.ToTable("SupervisionActivityLogs");
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionApproval", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PersonName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SupervisionApprovals", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionApprovals_OnePerson", "(CASE WHEN [UserId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [PersonName] IS NULL THEN 0 ELSE 1 END) = 1");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionAttachment", b =>
                 {
                     b.Property<int>("Id")
@@ -2797,10 +2834,16 @@ namespace Infrastructure.Migrations
                     b.Property<int?>("ContractorId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("DocumentId")
+                        .HasColumnType("int");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("FindingId")
+                        .HasColumnType("int");
 
                     b.Property<int?>("GuaranteeId")
                         .HasColumnType("int");
@@ -2831,6 +2874,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("ContractorId");
 
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("FindingId");
+
                     b.HasIndex("GuaranteeId");
 
                     b.HasIndex("ProjectId");
@@ -2842,7 +2889,9 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("SupervisionAttachments", t =>
                         {
-                            t.HasCheckConstraint("CK_SupervisionAttachments_OneOwner", "(CASE WHEN [ProjectId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ContractId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ContractorId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [GuaranteeId] IS NULL THEN 0 ELSE 1 END) = 1");
+                            t.HasCheckConstraint("CK_SupervisionAttachments_Finding", "[FindingId] IS NULL OR [DocumentId] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_SupervisionAttachments_OneOwner", "(CASE WHEN [ProjectId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ContractId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ContractorId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [GuaranteeId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DocumentId] IS NULL THEN 0 ELSE 1 END) = 1");
                         });
                 });
 
@@ -2940,6 +2989,46 @@ namespace Infrastructure.Migrations
                     b.ToTable("SupervisionBoqItems", t =>
                         {
                             t.HasCheckConstraint("CK_SupervisionBoqItems_Values", "[Quantity] >= 0 AND ([EstimatedUnitPrice] IS NULL OR [EstimatedUnitPrice] >= 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionCommitteeMember", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("JobTitle")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("PersonName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SupervisionCommitteeMembers", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionCommitteeMembers_OnePerson", "(CASE WHEN [UserId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [PersonName] IS NULL THEN 0 ELSE 1 END) = 1");
                         });
                 });
 
@@ -3254,6 +3343,95 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ContractId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DocumentDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PaperNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("SiteHandoverDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("ContractId", "Kind", "DocumentDate");
+
+                    b.HasIndex("ProjectId", "Kind", "DocumentDate");
+
+                    b.HasIndex(new[] { "ContractId", "Kind" }, "IX_SupervisionDocuments_Milestone")
+                        .IsUnique()
+                        .HasFilter("[Status] = 3 AND [Kind] IN (3, 8)");
+
+                    b.ToTable("SupervisionDocuments", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionDocuments_Cancelled", "[Status] <> 5 OR [StatusReason] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_SupervisionDocuments_Contract", "[Kind] IN (1, 2, 9, 10, 11, 12) OR [ContractId] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_SupervisionDocuments_Effective", "[Status] <> 3 OR [Kind] NOT IN (3, 8) OR [EffectiveDate] IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionExecutingBranch", b =>
                 {
                     b.Property<int>("Id")
@@ -3285,6 +3463,139 @@ namespace Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("SupervisionExecutingBranches");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionFinding", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ClosedInDocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ContractId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ContractItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CorrectiveAction")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("FirstDueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("OpenedInDocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("OverdueNotifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResponsibleParty")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClosedInDocumentId");
+
+                    b.HasIndex("ContractItemId");
+
+                    b.HasIndex("DueDate")
+                        .HasFilter("[Status] = 1 AND [DueDate] IS NOT NULL AND [OverdueNotifiedAt] IS NULL");
+
+                    b.HasIndex("OpenedInDocumentId");
+
+                    b.HasIndex("ContractId", "RefNumber")
+                        .IsUnique();
+
+                    b.HasIndex("ContractId", "Status", "DueDate");
+
+                    b.ToTable("SupervisionFindings", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionFindings_Closed", "[Status] <> 2 OR [ClosedInDocumentId] IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionFindingFollowUp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Evidence")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("FindingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Result")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Treatment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("FindingId", "DocumentId")
+                        .IsUnique();
+
+                    b.ToTable("SupervisionFindingFollowUps", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionFindingFollowUps_Evidence", "[Result] <> 1 OR [Evidence] IS NOT NULL");
+                        });
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionGuarantee", b =>
@@ -3377,6 +3688,120 @@ namespace Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_SupervisionGuarantees_OneOwner", "(CASE WHEN [ContractId] IS NULL THEN 0 ELSE 1 END) = 1");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionMaterialLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("ExecutedQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Material")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("MaterialCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProposedAction")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("ReportId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ReturnedQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("WithdrawnQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId", "SortOrder");
+
+                    b.ToTable("SupervisionMaterialLines", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionMaterialLines_Values", "[WithdrawnQuantity] >= 0 AND [ExecutedQuantity] >= 0 AND [ReturnedQuantity] >= 0 AND ([UnitPrice] IS NULL OR [UnitPrice] >= 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionMaterialReport", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ControlReportDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ControlReportNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("QuantityReportId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReceivedByName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("ReceivedDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("WarehouseName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("WithdrawalReportDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("WithdrawalReportNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasIndex("QuantityReportId");
+
+                    b.ToTable("SupervisionMaterialReports");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionNumberSequence", b =>
+                {
+                    b.Property<int>("DocumentKind")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LastNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("DocumentKind", "Year");
+
+                    b.ToTable("SupervisionNumberSequences");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionProject", b =>
@@ -3510,6 +3935,89 @@ namespace Infrastructure.Migrations
                     b.ToTable("SupervisionProjects");
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionQuantityLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContractItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("ContractorQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal?>("ExecutionQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ReportId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("SupervisionQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractItemId");
+
+                    b.HasIndex("ReportId", "ContractItemId")
+                        .IsUnique();
+
+                    b.ToTable("SupervisionQuantityLines", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionQuantityLines_Values", "([ExecutionQuantity] IS NOT NULL OR [SupervisionQuantity] IS NOT NULL OR [ContractorQuantity] IS NOT NULL) AND ([ExecutionQuantity] IS NULL OR [ExecutionQuantity] >= 0) AND ([SupervisionQuantity] IS NULL OR [SupervisionQuantity] >= 0) AND ([ContractorQuantity] IS NULL OR [ContractorQuantity] >= 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionQuantityReport", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("ExecutedValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsCumulative")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFinal")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("MeasuredPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime>("PeriodFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("PeriodTo")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("ProgressPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int?>("StageNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("DocumentId");
+
+                    b.ToTable("SupervisionQuantityReports", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionQuantityReports_Values", "[PeriodTo] >= [PeriodFrom] AND ([ProgressPercent] IS NULL OR [ProgressPercent] BETWEEN 0 AND 100) AND ([MeasuredPercent] IS NULL OR [MeasuredPercent] BETWEEN 0 AND 100)");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionSettings", b =>
                 {
                     b.Property<int>("BranchId")
@@ -3578,6 +4086,118 @@ namespace Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_SupervisionSettings_Percents", "[DailyPenaltyPercent] BETWEEN 0 AND 100 AND [PenaltyCapPercent] BETWEEN 0 AND 100 AND [FinalGuaranteePercent] BETWEEN 0 AND 100 AND [RetentionPercent] BETWEEN 0 AND 100 AND [ChangeLimitPercent] BETWEEN 0 AND 100");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionVisit", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContractorRepresentative")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime?>("EnteredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("EnteredByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EntryReminderAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextVisitDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("NextVisitReminderAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("PlannedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Recommendations")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("ReferredTo")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SiteEngineer")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("VisitType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("VisitedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("WorkProgressPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("WorksInProgress")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasIndex("EnteredByUserId");
+
+                    b.HasIndex("NextVisitDate")
+                        .HasFilter("[NextVisitDate] IS NOT NULL AND [NextVisitReminderAt] IS NULL");
+
+                    b.HasIndex("PlannedAt")
+                        .HasFilter("[EnteredAt] IS NULL AND [EntryReminderAt] IS NULL");
+
+                    b.ToTable("SupervisionVisits", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionVisits_Results", "([EnteredAt] IS NULL OR ([VisitedAt] IS NOT NULL AND [EnteredByUserId] IS NOT NULL)) AND ([WorkProgressPercent] IS NULL OR [WorkProgressPercent] BETWEEN 0 AND 100)");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionVisitCheck", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ContractItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FindingId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("Result")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("VisitId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractItemId");
+
+                    b.HasIndex("FindingId");
+
+                    b.HasIndex("VisitId");
+
+                    b.ToTable("SupervisionVisitChecks");
                 });
 
             modelBuilder.Entity("Domain.Entities.Identity.Permission", b =>
@@ -6477,6 +7097,24 @@ namespace Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionApproval", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
+                        .WithMany("Approvals")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Document");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionAttachment", b =>
                 {
                     b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContract", "Contract")
@@ -6488,6 +7126,16 @@ namespace Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ContractorId")
                         .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionFinding", "Finding")
+                        .WithMany()
+                        .HasForeignKey("FindingId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionGuarantee", "Guarantee")
                         .WithMany()
@@ -6508,6 +7156,10 @@ namespace Infrastructure.Migrations
                     b.Navigation("Contract");
 
                     b.Navigation("Contractor");
+
+                    b.Navigation("Document");
+
+                    b.Navigation("Finding");
 
                     b.Navigation("Guarantee");
 
@@ -6544,6 +7196,24 @@ namespace Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Boq");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionCommitteeMember", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
+                        .WithMany("Members")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Document");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionContract", b =>
@@ -6602,6 +7272,32 @@ namespace Infrastructure.Migrations
                     b.Navigation("CreatedBy");
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionDocument", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionProject", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Contract");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionExecutingBranch", b =>
                 {
                     b.HasOne("Domain.Entities.Organization.Branch", "Branch")
@@ -6611,6 +7307,58 @@ namespace Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionFinding", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "ClosedIn")
+                        .WithMany()
+                        .HasForeignKey("ClosedInDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContractItem", "ContractItem")
+                        .WithMany()
+                        .HasForeignKey("ContractItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "OpenedIn")
+                        .WithMany()
+                        .HasForeignKey("OpenedInDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ClosedIn");
+
+                    b.Navigation("Contract");
+
+                    b.Navigation("ContractItem");
+
+                    b.Navigation("OpenedIn");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionFindingFollowUp", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionFinding", "Finding")
+                        .WithMany("FollowUps")
+                        .HasForeignKey("FindingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+
+                    b.Navigation("Finding");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionGuarantee", b =>
@@ -6636,6 +7384,35 @@ namespace Infrastructure.Migrations
                     b.Navigation("CreatedBy");
 
                     b.Navigation("DecidedBy");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionMaterialLine", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionMaterialReport", "Report")
+                        .WithMany("Lines")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Report");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionMaterialReport", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
+                        .WithOne("MaterialReport")
+                        .HasForeignKey("Domain.Entities.EngineeringSupervision.SupervisionMaterialReport", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionQuantityReport", "QuantityReport")
+                        .WithMany()
+                        .HasForeignKey("QuantityReportId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Document");
+
+                    b.Navigation("QuantityReport");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionProject", b =>
@@ -6700,6 +7477,36 @@ namespace Infrastructure.Migrations
                     b.Navigation("SubBeneficiary");
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionQuantityLine", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContractItem", "ContractItem")
+                        .WithMany()
+                        .HasForeignKey("ContractItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionQuantityReport", "Report")
+                        .WithMany("Lines")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ContractItem");
+
+                    b.Navigation("Report");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionQuantityReport", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
+                        .WithOne("QuantityReport")
+                        .HasForeignKey("Domain.Entities.EngineeringSupervision.SupervisionQuantityReport", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionSettings", b =>
                 {
                     b.HasOne("Domain.Entities.Organization.Branch", "Branch")
@@ -6716,6 +7523,49 @@ namespace Infrastructure.Migrations
                     b.Navigation("Branch");
 
                     b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionVisit", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
+                        .WithOne("Visit")
+                        .HasForeignKey("Domain.Entities.EngineeringSupervision.SupervisionVisit", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Identity.User", "EnteredBy")
+                        .WithMany()
+                        .HasForeignKey("EnteredByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Document");
+
+                    b.Navigation("EnteredBy");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionVisitCheck", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContractItem", "ContractItem")
+                        .WithMany()
+                        .HasForeignKey("ContractItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionFinding", "Finding")
+                        .WithMany()
+                        .HasForeignKey("FindingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionVisit", "Visit")
+                        .WithMany("Checks")
+                        .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ContractItem");
+
+                    b.Navigation("Finding");
+
+                    b.Navigation("Visit");
                 });
 
             modelBuilder.Entity("Domain.Entities.Identity.RolePermission", b =>
@@ -7460,11 +8310,44 @@ namespace Infrastructure.Migrations
                     b.Navigation("Items");
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionDocument", b =>
+                {
+                    b.Navigation("Approvals");
+
+                    b.Navigation("MaterialReport");
+
+                    b.Navigation("Members");
+
+                    b.Navigation("QuantityReport");
+
+                    b.Navigation("Visit");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionFinding", b =>
+                {
+                    b.Navigation("FollowUps");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionMaterialReport", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionProject", b =>
                 {
                     b.Navigation("Boqs");
 
                     b.Navigation("Contracts");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionQuantityReport", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionVisit", b =>
+                {
+                    b.Navigation("Checks");
                 });
 
             modelBuilder.Entity("Domain.Entities.Maintenance.SparePart", b =>

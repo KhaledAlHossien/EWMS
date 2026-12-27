@@ -32,7 +32,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public DateTime? ContractDate { get; set; }
         public DateTime? CertifiedDate { get; set; }
         public int DurationDays { get; set; }
-        /// <summary>من وثيقتي المباشرة والانتهاء (المرحلة 2)؛ plannedEndDate = المباشرة + المدة</summary>
+        /// <summary>من أمر المباشرة وكتاب انتهاء الأعمال المؤرشفين؛ plannedEndDate = المباشرة + المدة</summary>
         public DateTime? CommencementDate { get; set; }
         public DateTime? PlannedEndDate { get; set; }
         public DateTime? ActualEndDate { get; set; }
@@ -48,13 +48,21 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int GuaranteesCount { get; set; }
         /// <summary>مرفقات العقد نفسه (لا مرفقات كفالاته)</summary>
         public int AttachmentsCount { get; set; }
+        /// <summary>وثائق العقد بكل أنواعها، ومنها ما لم يُؤرشف بعد</summary>
+        public int DocumentsCount { get; set; }
+        public int DraftDocumentsCount { get; set; }
         /// <summary>التأمين النهائي المطلوب من قيمة العقد (0 مع الإعفاء)، والمحجوز منه بعملة العقد</summary>
         public decimal FinalGuaranteeRequired { get; set; }
         public decimal FinalGuaranteeHeld { get; set; }
         /// <summary>سُجّل له إعفاء من التأمين النهائي (جهات القطاع العام)</summary>
         public bool FinalGuaranteeExempt { get; set; }
 
-        /// <summary>تنبيهات لا تمنع: مقاول موقوف بعد التعاقد، وثائق منتهية، قيمة لا تطابق البنود، تأمين ناقص — في التفاصيل فقط</summary>
+        public SupervisionContractFollowUpDto FollowUp { get; set; } = new();
+
+        /// <summary>
+        /// تنبيهات لا تمنع: مقاول موقوف بعد التعاقد، وثائق منتهية، قيمة لا تطابق البنود، تأمين ناقص، تأخير، تجاوز الكميات، ملاحظات
+        /// متأخرة — في التفاصيل فقط
+        /// </summary>
         public List<string> Warnings { get; set; } = [];
 
         public string CreatedByName { get; set; } = string.Empty;

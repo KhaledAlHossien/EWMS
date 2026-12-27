@@ -292,7 +292,7 @@ public sealed class SupervisionContractTests : IDisposable
         var contract = await _w.AddContract(project.Id, null, Own("1", 1, 1));
         var guarantee = await _w.AddGuarantee(contract.Id);
         Assert.False((await Get(contract.Id)).CanDelete);
-        Assert.Contains("للعقد كفالات أو مرفقات", (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new DeleteSupervisionContractCommand(contract.Id)))).Message);
+        Assert.Contains("للعقد كفالات أو وثائق أو مرفقات", (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new DeleteSupervisionContractCommand(contract.Id)))).Message);
         await _w.As(Head, new Application.Features.EngineeringSupervision.Guarantees.Commands.Delete.DeleteSupervisionGuaranteeCommand(guarantee.Id));
         await _w.As(Head, new DeleteSupervisionContractCommand(contract.Id));
         Assert.Empty(_w.Read(db => db.SupervisionContracts.ToList()));

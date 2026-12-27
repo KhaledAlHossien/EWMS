@@ -15,7 +15,7 @@ namespace Application.Interfaces.EngineeringSupervision
         /// <param name="viewerId">لفلتر «مشاريعي»</param>
         Task<(List<SupervisionProjectDto> Items, int Total)> SearchAsync(SupervisionProjectFilterDto filter, int? branchLimit, int viewerId, int page, int pageSize);
         Task<bool> CodeExistsAsync(int branchId, string code, int? excludeId = null);
-        /// <summary>له جدول كميات أو عقود أو مرفقات (لا يُحذف)</summary>
+        /// <summary>له جدول كميات أو عقود أو وثائق أو مرفقات (لا يُحذف)</summary>
         Task<bool> HasContentAsync(int projectId);
         Task AddAsync(SupervisionProject project);
         Task UpdateAsync(SupervisionProject project, byte[]? expectedRowVersion = null);

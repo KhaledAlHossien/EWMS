@@ -2,6 +2,8 @@ using Application.Common;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.Boqs;
+using Application.Features.EngineeringSupervision.FollowUp;
+using Application.Features.EngineeringSupervision.Quantities;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -16,13 +18,18 @@ namespace Application.Features.EngineeringSupervision.Contracts
         private readonly ISupervisionContractService _service;
         private readonly ISupervisionBoqService _boqs;
         private readonly ISupervisionContractorService _contractors;
+        private readonly ISupervisionQuantityService _quantities;
+        private readonly SupervisionFollowUpSupport _followUp;
         private readonly SupervisionKit _kit;
 
-        public SupervisionContractSupport(ISupervisionContractService service, ISupervisionBoqService boqs, ISupervisionContractorService contractors, SupervisionKit kit)
+        public SupervisionContractSupport(ISupervisionContractService service, ISupervisionBoqService boqs, ISupervisionContractorService contractors,
+            ISupervisionQuantityService quantities, SupervisionFollowUpSupport followUp, SupervisionKit kit)
         {
             _service = service;
             _boqs = boqs;
             _contractors = contractors;
+            _quantities = quantities;
+            _followUp = followUp;
             _kit = kit;
         }
 
@@ -126,8 +133,19 @@ namespace Application.Features.EngineeringSupervision.Contracts
                 item.Quantity = form.Quantity;
                 item.UnitPrice = form.UnitPrice;
             }
+            await EnsureItemsUnusedAsync(contract, contract.Items.Where(i => !kept.Contains(i.Id)).ToList());
             contract.Items.RemoveAll(i => !kept.Contains(i.Id));
             contract.Items.AddRange(added);
+        }
+
+        /// <summary>عقد أُعيد إلى الإعداد وله زيارات أو محاضر حصر: بنوده المذكورة فيها لا تُحذف ولا يُغيَّر ربطها بجدول الكميات</summary>
+        private async Task EnsureItemsUnusedAsync(SupervisionContract contract, IReadOnlyCollection<SupervisionContractItem> removed)
+        {
+            if (contract.Id == 0 || removed.Count == 0) return;
+            var usedIds = await _service.GetUsedItemIdsAsync(contract.Id);
+            var used = removed.Where(i => usedIds.Contains(i.Id)).Select(i => i.Code).ToList();
+            if (used.Count > 0)
+                throw new InvalidOperationException($"بنود مذكورة في زيارات أو محاضر حصر: {string.Join("، ", used.Take(5))}{(used.Count > 5 ? $" و{used.Count - 5} غيرها" : string.Empty)} — لا تُحذف من العقد ولا يُغيَّر ربطها بجدول الكميات");
         }
 
         /// <summary>مجموع بنود العقد، ولا يتجاوز ما يتسع له حقل القيمة</summary>
@@ -171,7 +189,7 @@ namespace Application.Features.EngineeringSupervision.Contracts
             var editable = SupervisionRules.IsEditable(status);
             dto.CanEdit = editable && Can(SupervisionPermissions.EditContract);
             dto.CanAttach = Can(SupervisionPermissions.EditContract);
-            dto.CanDelete = editable && dto.GuaranteesCount == 0 && dto.AttachmentsCount == 0 && Can(SupervisionPermissions.DeleteContract);
+            dto.CanDelete = editable && dto.GuaranteesCount == 0 && dto.AttachmentsCount == 0 && dto.DocumentsCount == 0 && Can(SupervisionPermissions.DeleteContract);
             dto.CanSign = editable && Can(SupervisionPermissions.SignContract);
             dto.CanCertify = status == SupervisionContractStatus.AwaitingCertification && Can(SupervisionPermissions.SignContract);
             dto.CanReturnToPreparation = SupervisionRules.CanReturnToPreparation(status) && Can(SupervisionPermissions.SignContract);
@@ -181,13 +199,14 @@ namespace Application.Features.EngineeringSupervision.Contracts
             return dto;
         }
 
-        /// <summary>العقد ببنوده، وما أخذته منها عقود المشروع الأخرى، وتنبيهاته</summary>
+        /// <summary>العقد ببنوده، وما أخذته منها عقود المشروع الأخرى، ومتابعة تنفيذه، وتنبيهاته</summary>
         public async Task<SupervisionContractDto> DetailAsync(int id, Viewer viewer)
         {
             var dto = Complete(await _service.GetDtoAsync(id) ?? throw new KeyNotFoundException("العقد غير موجود"), viewer);
             dto.Items = await _service.GetItemsAsync(id);
             foreach (var item in dto.Items) item.Total = SupervisionRules.LineTotal(item.Quantity, item.UnitPrice);
             await AddOtherContractsAsync(dto);
+            await _followUp.AddAsync([dto], viewer, DateTime.Now);
             dto.Warnings = await WarningsAsync(dto);
             return dto;
         }
@@ -227,7 +246,30 @@ namespace Application.Features.EngineeringSupervision.Contracts
                 warnings.Add($"بنود مربوطة بنسخة سابقة من جدول الكميات، والمعمول بها V{current.VersionNumber}");
             if (SupervisionRules.NeedsFinalGuarantee(status) && dto.FinalGuaranteeHeld < dto.FinalGuaranteeRequired)
                 warnings.Add($"التأمين النهائي المحجوز ({SupervisionChanges.Number(dto.FinalGuaranteeHeld)}) أقل من المطلوب ({SupervisionChanges.Number(dto.FinalGuaranteeRequired)} {dto.CurrencyName})");
+            await AddFollowUpWarningsAsync(dto, status, warnings);
             return warnings;
+        }
+
+        private async Task AddFollowUpWarningsAsync(SupervisionContractDto dto, SupervisionContractStatus status, List<string> warnings)
+        {
+            var followUp = dto.FollowUp;
+            if (followUp.DelayDays > 0)
+            {
+                warnings.Add(status == SupervisionContractStatus.Running
+                    ? $"انتهت مدة العقد منذ {SupervisionRules.DaysText(followUp.DelayDays)} (الإنجاز التعاقدي {dto.PlannedEndDate:yyyy/MM/dd}) وأعماله جارية"
+                    : $"تأخر انتهاء الأعمال {SupervisionRules.DaysText(followUp.DelayDays)} عن الإنجاز التعاقدي ({dto.PlannedEndDate:yyyy/MM/dd})");
+                if (dto.Terms.MaxDelayDays is int limit && followUp.DelayDays > limit)
+                    warnings.Add($"التأخير أكبر من الحد المتفق عليه في العقد ({SupervisionRules.DaysText(limit)})");
+            }
+            if (followUp.ExecutedValue > dto.Value)
+                warnings.Add($"قيمة المنفَّذ ({SupervisionChanges.Number(followUp.ExecutedValue)}) أكبر من قيمة العقد ({SupervisionChanges.Number(dto.Value)} {dto.CurrencyName})");
+            if (followUp.MeasuredPercent != null)
+            {
+                var executed = SupervisionQuantityRules.Totals(await _quantities.GetMeasuredAsync(dto.Id));
+                var overrun = dto.Items.Count(i => executed.GetValueOrDefault(i.Id) > i.Quantity);
+                if (overrun > 0) warnings.Add($"بنود تجاوز المنفَّذ منها كمية العقد: {overrun}");
+            }
+            if (followUp.OverdueFindings > 0) warnings.Add($"ملاحظات ميدانية فات موعد معالجتها: {followUp.OverdueFindings}");
         }
     }
 }

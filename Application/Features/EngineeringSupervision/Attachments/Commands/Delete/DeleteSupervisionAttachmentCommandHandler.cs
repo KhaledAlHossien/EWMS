@@ -22,7 +22,8 @@ namespace Application.Features.EngineeringSupervision.Attachments.Commands.Delet
             var viewer = await _kit.ViewerAsync();
             var attachment = await _support.LoadAsync(request.Id);
             var owner = await _support.OwnerAsync(attachment, viewer);
-            SupervisionAttachmentSupport.EnsureCanWrite(owner, viewer);
+            SupervisionAttachmentSupport.EnsureCanWrite(owner);
+            await _support.EnsureKeepsScanAsync(owner, attachment);
             var name = attachment.FileName;
             await _service.DeleteAsync(attachment);   // الملف في المجلد يحذفه المنظّف الدوري
             await _support.LogAsync(owner, request.Id, SupervisionLogAction.Deleted, $"حذف المرفق «{name}» من {owner.Label}", viewer);

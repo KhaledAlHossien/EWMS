@@ -87,10 +87,7 @@ namespace Application.Features.EngineeringSupervision.Contracts.Commands.ImportI
             report.Amount = valid.Sum(i => SupervisionRules.LineTotal(i.Quantity, i.UnitPrice));
             if (request.DryRun) return report;
 
-            var bad = report.Rows.Where(r => !r.Ok).Select(r => r.Row).ToList();
-            if (bad.Count > 0)
-                throw new InvalidOperationException($"لم يُحفظ شيء: في الملف أخطاء ({SupervisionItemRules.RowsText(bad)}) — راجع المعاينة وصحّحها ثم أعد الاستيراد");
-
+            SupervisionItemRules.EnsureNoBadRows(report);
             // قيمة كانت تتبع البنود تبقى تابعة لها؛ وقيمة كُتبت مستقلة تبقى كما هي (يُنبَّه على الفرق في التفاصيل)
             var follows = contract.Value == SupervisionContractSupport.ItemsTotal(contract);
             await _support.ApplyItemsAsync(contract, valid);

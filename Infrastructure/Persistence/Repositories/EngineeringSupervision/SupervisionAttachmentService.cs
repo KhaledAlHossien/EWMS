@@ -19,6 +19,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             SupervisionEntityType.Contract => _context.SupervisionAttachments.Where(a => a.ContractId == ownerId),
             SupervisionEntityType.Contractor => _context.SupervisionAttachments.Where(a => a.ContractorId == ownerId),
             SupervisionEntityType.Guarantee => _context.SupervisionAttachments.Where(a => a.GuaranteeId == ownerId),
+            SupervisionEntityType.Document => _context.SupervisionAttachments.Where(a => a.DocumentId == ownerId),
             _ => _context.SupervisionAttachments.Where(a => false)
         };
 
@@ -31,6 +32,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     a.ContractId,
                     a.ContractorId,
                     a.GuaranteeId,
+                    a.DocumentId,
+                    a.FindingId,
+                    FindingRefNumber = a.Finding == null ? (int?)null : a.Finding.RefNumber,
                     a.Kind,
                     a.Caption,
                     a.FileName,
@@ -46,8 +50,11 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 OwnerType = (int)(a.ProjectId != null ? SupervisionEntityType.Project
                     : a.ContractId != null ? SupervisionEntityType.Contract
                     : a.ContractorId != null ? SupervisionEntityType.Contractor
-                    : SupervisionEntityType.Guarantee),
-                OwnerId = a.ProjectId ?? a.ContractId ?? a.ContractorId ?? a.GuaranteeId ?? 0,
+                    : a.GuaranteeId != null ? SupervisionEntityType.Guarantee
+                    : SupervisionEntityType.Document),
+                OwnerId = a.ProjectId ?? a.ContractId ?? a.ContractorId ?? a.GuaranteeId ?? a.DocumentId ?? 0,
+                FindingId = a.FindingId,
+                FindingRefNumber = a.FindingRefNumber,
                 Kind = (int)a.Kind,
                 KindName = SupervisionRules.Name(a.Kind),
                 Caption = a.Caption,
@@ -64,6 +71,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public Task<List<SupervisionAttachmentDto>> GetForOwnerAsync(SupervisionEntityType ownerType, int ownerId) =>
             RowsAsync(ForOwner(ownerType, ownerId));
 
+        public Task<List<SupervisionAttachmentDto>> GetForFindingAsync(int findingId) =>
+            RowsAsync(_context.SupervisionAttachments.Where(a => a.FindingId == findingId));
+
         public async Task<SupervisionAttachmentDto?> GetDtoAsync(int id) =>
             (await RowsAsync(_context.SupervisionAttachments.Where(a => a.Id == id))).FirstOrDefault();
 
@@ -71,6 +81,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             _context.SupervisionAttachments.FirstOrDefaultAsync(a => a.Id == id);
 
         public Task<int> CountForOwnerAsync(SupervisionEntityType ownerType, int ownerId) => ForOwner(ownerType, ownerId).CountAsync();
+
+        public Task<int> CountScansAsync(int documentId) =>
+            _context.SupervisionAttachments.CountAsync(a => a.DocumentId == documentId && a.Kind == SupervisionAttachmentKind.SignedDocument);
 
         public async Task AddAsync(SupervisionAttachment attachment)
         {

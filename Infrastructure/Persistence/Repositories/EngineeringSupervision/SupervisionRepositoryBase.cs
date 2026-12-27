@@ -45,8 +45,30 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             }
         }
 
+        /// <summary>
+        /// علامة «أُرسل التنبيه» يكتبها العامل. تعديل مستخدم للسجل في اللحظة نفسها لا يُفشلها (تُكتب على النسخة الجديدة)،
+        /// وإلا توقفت بقية التنبيهات وتكرر الإشعار نفسه في الدورة التالية.
+        /// </summary>
+        protected async Task MarkAsync<T>(IQueryable<T> query, Action<T> mark) where T : class
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                var rows = await query.ToListAsync();
+                rows.ForEach(mark);
+                try
+                {
+                    await _context.SaveChangesAsync();
+                    return;
+                }
+                catch (DbUpdateConcurrencyException) when (attempt < 5)
+                {
+                    foreach (var row in rows) _context.Entry(row).State = EntityState.Detached;
+                }
+            }
+        }
+
         /// <summary>حفظان متزامنان على سجلات مترابطة (حذف نسخة من جدول الكميات مع ربط عقد بها): توقف القاعدة أحدهما كاملاً</summary>
-        private static bool IsDeadlock(Exception? ex)
+        protected static bool IsDeadlock(Exception? ex)
         {
             for (; ex != null; ex = ex.InnerException)
                 if (ex is SqlException { Number: 1205 }) return true;
@@ -72,6 +94,14 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 return "رقم السجل التجاري مسجّل لمقاول آخر";
             if (sqlMessage.Contains("IX_SupervisionExecutingBranches_BranchId_Name"))
                 return "اسم الفرع التنفيذي موجود في القائمة";
+            if (sqlMessage.Contains("IX_SupervisionDocuments_Milestone"))
+                return "أرشف مستخدم آخر وثيقة من النوع نفسه لهذا العقد في اللحظة نفسها — لكل عقد أمر مباشرة واحد وكتاب انتهاء واحد";
+            if (sqlMessage.Contains("IX_SupervisionFindings_ContractId_RefNumber"))
+                return "أضاف مستخدم آخر ملاحظة على العقد في اللحظة نفسها، فلم يُحفظ شيء — أعد المحاولة";
+            if (sqlMessage.Contains("IX_SupervisionFindingFollowUps_"))
+                return "سجّل مستخدم آخر متابعة للملاحظة نفسها في اللحظة نفسها — أعد تحميل الصفحة ثم أعد المحاولة";
+            if (sqlMessage.Contains("IX_SupervisionQuantityLines_"))
+                return "بند من العقد مكرر في المحضر — يُدرج مرة واحدة";
             if (sqlMessage.Contains("PK_SupervisionSettings"))
                 return "حفظ مستخدم آخر إعدادات الفرع في اللحظة نفسها — أعد تحميل الصفحة ثم أعد المحاولة";
             return "القيمة مستخدمة في سجل آخر (رقم أو كود أو اسم مكرر) — راجع البيانات وأعد المحاولة";

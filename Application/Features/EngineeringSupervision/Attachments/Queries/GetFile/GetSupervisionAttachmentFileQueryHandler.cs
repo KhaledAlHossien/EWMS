@@ -22,7 +22,7 @@ namespace Application.Features.EngineeringSupervision.Attachments.Queries.GetFil
         {
             var viewer = await _kit.ViewerAsync();
             var attachment = await _support.LoadAsync(request.Id);
-            SupervisionAttachmentSupport.EnsureCanView(await _support.OwnerAsync(attachment, viewer), viewer);
+            SupervisionAttachmentSupport.EnsureCanView(await _support.OwnerAsync(attachment, viewer));
             return new SupervisionFileDto(attachment.FileName, attachment.ContentType, _files.OpenRead(attachment.StorageKey),
                 MapFileRules.IsPreviewable(attachment.ContentType));
         }

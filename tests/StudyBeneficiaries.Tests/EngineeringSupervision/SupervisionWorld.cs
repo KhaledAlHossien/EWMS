@@ -12,6 +12,7 @@ using Application.Features.EngineeringSupervision.Contracts.Commands.Sign;
 using Application.Features.EngineeringSupervision.Guarantees.Commands.Create;
 using Application.Features.EngineeringSupervision.Projects.Commands.Create;
 using Application.Interfaces.Common;
+using Application.Interfaces.EngineeringSupervision;
 using Application.Interfaces.Identity;
 using Application.Interfaces.Notifications;
 using Domain.Entities.CentralStudiesBranch;
@@ -40,7 +41,7 @@ namespace StudyBeneficiaries.Tests.EngineeringSupervision;
 /// منصة اختبارات الإشراف: حاوية خدمات الـ API الحقيقية فوق قاعدة في الذاكرة ومجلد مرفقات مؤقت. كل أمر يمر بمسار الطلب نفسه
 /// (التحقق ثم المعالج ثم المستودع) باسم مستخدم له دور وصلاحيات، ونسخة السجل (RowVersion) تتغيّر مع كل حفظ كما في SQL Server.
 /// </summary>
-internal sealed class SupervisionWorld : IDisposable
+internal sealed partial class SupervisionWorld : IDisposable
 {
     public const int Branch = 1, OtherBranch = 2, StudiesBranch = 3;
     /// <summary>رئيس فرع الإشراف: كل صلاحيات الإشراف في فرعه</summary>
@@ -98,6 +99,7 @@ internal sealed class SupervisionWorld : IDisposable
             .AddInterceptors(stamp));
         services.Replace(ServiceDescriptor.Singleton(new FileStorageSettings(Config(new() { ["FileStorage:Root"] = _root }))));
         services.Replace(ServiceDescriptor.Singleton<IHttpContextAccessor>(_http));
+        services.Replace(ServiceDescriptor.Singleton<ISupervisionNumberService, MemoryNumbers>());
         _provider = services.BuildServiceProvider();
         Seed();
     }
@@ -325,6 +327,15 @@ internal sealed class SupervisionWorld : IDisposable
     private sealed class SilentPusher : INotificationPusher
     {
         public Task PushAsync(IReadOnlyCollection<Notification> notifications) => Task.CompletedTask;
+    }
+
+    /// <summary>العدّاد الحقيقي SQL بقفل السطر، ولا تنفّذه القاعدة في الذاكرة</summary>
+    private sealed class MemoryNumbers : ISupervisionNumberService
+    {
+        private readonly Dictionary<(SupervisionDocumentKind, int), int> _last = [];
+
+        public Task<int> NextAsync(SupervisionDocumentKind kind, int year) =>
+            Task.FromResult(_last[(kind, year)] = _last.GetValueOrDefault((kind, year)) + 1);
     }
 
     private sealed class SilentPublisher : IDataChangePublisher

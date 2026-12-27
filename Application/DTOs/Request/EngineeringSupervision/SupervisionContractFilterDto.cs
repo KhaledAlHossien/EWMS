@@ -9,6 +9,8 @@ namespace Application.DTOs.Request.EngineeringSupervision
         public int? ProjectId { get; set; }
         /// <summary>عقود مقاول واحد (صفحة المقاول)</summary>
         public int? ContractorId { get; set; }
+        /// <summary>قيد التنفيذ وتجاوز مدته</summary>
+        public bool Delayed { get; set; }
         /// <summary>من تاريخ التوقيع وإليه</summary>
         public DateTime? From { get; set; }
         public DateTime? To { get; set; }

@@ -9,22 +9,33 @@ namespace Application.Features.EngineeringSupervision
     /// - قرب انتهاء كفالة محجوزة: مرتان بمدتي الإعدادات (30 ثم 15 يوماً افتراضاً)، مرة لكل تاريخ انتهاء. ما فات موعده الأول
     ///   أو انتهى أصلاً يُرسل له الثاني وحده.
     /// - مشروع جارٍ انقطع تحديثه مدة الإعدادات (30 يوماً): مرة لكل انقطاع، فالعمل ميداني ويُدخل بعد العودة.
+    /// - تنفيذ العقود (SupervisionAlerts.Contracts.cs): مدة العقد عند 25% و50% و75% وقرب نهايتها وانتهائها، ونتائج زيارة لم تُدخل بعد
+    ///   مهلتها، وموعد الزيارة التالية، وملاحظات فات موعد معالجتها. مرة لكل منها.
     /// من لا مستقبِل له لا يُعلَّم مُرسلاً، فيصل حين يوجد متابع أو صاحب صلاحية.
     /// </summary>
-    public sealed class SupervisionAlerts
+    public sealed partial class SupervisionAlerts
     {
         private readonly ISupervisionGuaranteeService _guarantees;
         private readonly ISupervisionProjectService _projects;
+        private readonly ISupervisionContractService _contracts;
+        private readonly ISupervisionVisitService _visits;
+        private readonly ISupervisionFindingService _findings;
         private readonly SupervisionKit _kit;
 
-        public SupervisionAlerts(ISupervisionGuaranteeService guarantees, ISupervisionProjectService projects, SupervisionKit kit)
+        public SupervisionAlerts(ISupervisionGuaranteeService guarantees, ISupervisionProjectService projects, ISupervisionContractService contracts,
+            ISupervisionVisitService visits, ISupervisionFindingService findings, SupervisionKit kit)
         {
             _guarantees = guarantees;
             _projects = projects;
+            _contracts = contracts;
+            _visits = visits;
+            _findings = findings;
             _kit = kit;
         }
 
-        public async Task<int> RunAsync(DateTime now) => await GuaranteesAsync(now) + await StaleProjectsAsync(now);
+        public async Task<int> RunAsync(DateTime now) =>
+            await GuaranteesAsync(now) + await StaleProjectsAsync(now)
+            + await ContractTimeAsync(now) + await VisitResultsAsync(now) + await NextVisitsAsync(now) + await OverdueFindingsAsync(now);
 
         private async Task<int> GuaranteesAsync(DateTime now)
         {
