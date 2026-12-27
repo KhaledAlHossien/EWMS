@@ -25,7 +25,7 @@ namespace Application.Features.EngineeringSupervision.Contracts.Commands.Delete
             if (contract.Status != SupervisionContractStatus.Preparing)
                 throw new InvalidOperationException($"العقد {SupervisionRules.Name(contract.Status)} — لا يُحذف، ويُلغى بسبب");
             if (await _service.HasContentAsync(contract.Id))
-                throw new InvalidOperationException("للعقد كفالات أو مرفقات — احذفها أولاً أو ألغِ العقد بسبب");
+                throw new InvalidOperationException("للعقد كفالات أو وثائق أو مرفقات — احذفها أولاً أو ألغِ العقد بسبب");
             var (project, label) = (contract.Project, SupervisionContractSupport.Label(contract));
             await _service.DeleteAsync(contract);
             await _kit.LogAsync(project, SupervisionEntityType.Contract, request.Id, SupervisionLogAction.Deleted, $"حذف العقد {label}");

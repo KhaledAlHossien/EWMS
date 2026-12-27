@@ -94,6 +94,92 @@ namespace Application.Features.EngineeringSupervision
             SupervisionEntityType.Attachment => "مرفق",
             SupervisionEntityType.Settings => "إعدادات الإشراف",
             SupervisionEntityType.ExecutingBranch => "فرع تنفيذي",
+            SupervisionEntityType.Document => "وثيقة",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionDocumentKind v) => v switch
+        {
+            SupervisionDocumentKind.ExecutionCommittee => "قرار تشكيل لجنة التنفيذ",
+            SupervisionDocumentKind.SiteReceipt => "محضر استلام الموقع من الجهة المالكة",
+            SupervisionDocumentKind.Commencement => "محضر تسليم الموقع وأمر المباشرة",
+            SupervisionDocumentKind.FieldVisit => "تقرير زيارة ميدانية",
+            SupervisionDocumentKind.QuantityReport => "محضر حصر الكميات",
+            SupervisionDocumentKind.MaterialReport => "تقرير مطابقة المواد",
+            SupervisionDocumentKind.EndOfWorks => "كتاب انتهاء الأعمال",
+            SupervisionDocumentKind.AreaBook => "دفتر المساحة",
+            SupervisionDocumentKind.DailyReport => "تقرير يومي",
+            SupervisionDocumentKind.MeetingMinutes => "محضر اجتماع",
+            SupervisionDocumentKind.OtherPaper => "كتاب أو وثيقة أخرى",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionDocumentSource v) => v switch
+        {
+            SupervisionDocumentSource.Administration => "من الإدارة",
+            SupervisionDocumentSource.ExecutingBranch => "وارد من الفرع التنفيذي",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionDocumentStatus v) => v switch
+        {
+            SupervisionDocumentStatus.Draft => "مسودة",
+            SupervisionDocumentStatus.Archived => "مؤرشفة",
+            SupervisionDocumentStatus.Cancelled => "ملغاة",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionCommitteeRole v) => v switch
+        {
+            SupervisionCommitteeRole.Chairman => "رئيس اللجنة",
+            SupervisionCommitteeRole.Member => "عضو",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionVisitType v) => v switch
+        {
+            SupervisionVisitType.Periodic => "دورية",
+            SupervisionVisitType.Final => "نهائية",
+            SupervisionVisitType.Emergency => "طارئة",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionVisitState v) => v switch
+        {
+            SupervisionVisitState.Planned => "مخططة",
+            SupervisionVisitState.AwaitingResults => "تنتظر النتائج",
+            SupervisionVisitState.AwaitingArchive => "تنتظر الأرشفة",
+            SupervisionVisitState.Archived => "مؤرشفة",
+            SupervisionVisitState.Cancelled => "ملغاة",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionCheckResult v) => v switch
+        {
+            SupervisionCheckResult.Conforming => "مطابق",
+            SupervisionCheckResult.NonConforming => "غير مطابق",
+            SupervisionCheckResult.NeedsTest => "يلزم فحص",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionFindingPriority v) => v switch
+        {
+            SupervisionFindingPriority.Urgent => "عاجلة",
+            SupervisionFindingPriority.Normal => "عادية",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionFindingStatus v) => v switch
+        {
+            SupervisionFindingStatus.Open => "مفتوحة",
+            SupervisionFindingStatus.Closed => "مغلقة",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionFollowUpResult v) => v switch
+        {
+            SupervisionFollowUpResult.Closed => "مغلقة",
+            SupervisionFollowUpResult.Continues => "متابعة مطلوبة",
             _ => v.ToString()
         };
 
@@ -110,6 +196,7 @@ namespace Application.Features.EngineeringSupervision
             SupervisionLogAction.Imported => "استيراد",
             SupervisionLogAction.GuaranteeDecided => "إفراج أو مصادرة",
             SupervisionLogAction.StatusChanged => "تغيير الحالة",
+            SupervisionLogAction.Archived => "أرشفة",
             _ => v.ToString()
         };
     }

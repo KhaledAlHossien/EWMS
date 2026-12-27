@@ -42,6 +42,31 @@ namespace Application.Features.EngineeringSupervision
         public const string DeleteGuarantee = "DeleteSupervisionGuarantee";
         public const string DecideGuarantee = "DecideSupervisionGuarantee";
 
+        public const string ViewDocuments = "ViewSupervisionDocuments";
+        public const string CreateDocument = "CreateSupervisionDocument";
+        public const string EditDocument = "EditSupervisionDocument";
+        public const string DeleteDocument = "DeleteSupervisionDocument";
+        /// <summary>أرشفة أي وثيقة يراها وإعادتها إلى مسودة (مع صلاحية عرض نوعها)</summary>
+        public const string ArchiveDocument = "ArchiveSupervisionDocument";
+
+        public const string ViewVisits = "ViewSupervisionVisits";
+        public const string CreateVisit = "CreateSupervisionVisit";
+        /// <summary>تعديل الزيارات — وحاملوها تصلهم تنبيهات الزيارات والملاحظات في مشروع بلا متابع</summary>
+        public const string EditVisit = "EditSupervisionVisit";
+        public const string DeleteVisit = "DeleteSupervisionVisit";
+        /// <summary>زياراته وحدها: عرضها وإدخال نتائجها ومرفقاتها</summary>
+        public const string EnterVisitResults = "EnterSupervisionVisitResults";
+
+        public const string ViewQuantities = "ViewSupervisionQuantities";
+        public const string CreateQuantityReport = "CreateSupervisionQuantityReport";
+        public const string EditQuantityReport = "EditSupervisionQuantityReport";
+        public const string DeleteQuantityReport = "DeleteSupervisionQuantityReport";
+
+        public const string ViewMaterials = "ViewSupervisionMaterials";
+        public const string CreateMaterialReport = "CreateSupervisionMaterialReport";
+        public const string EditMaterialReport = "EditSupervisionMaterialReport";
+        public const string DeleteMaterialReport = "DeleteSupervisionMaterialReport";
+
         public const string ViewActivityLog = "ViewSupervisionActivityLog";
     }
 }

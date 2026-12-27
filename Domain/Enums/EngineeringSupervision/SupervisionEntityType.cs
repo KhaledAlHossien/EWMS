@@ -1,6 +1,6 @@
 namespace Domain.Enums.EngineeringSupervision
 {
-    /// <summary>نوع السجل المتأثر في سجل نشاط الإشراف. الأربعة الأولى هي أيضاً أصحاب المرفقات (ownerType)</summary>
+    /// <summary>نوع السجل المتأثر في سجل نشاط الإشراف. الأربعة الأولى والوثيقة هي أيضاً أصحاب المرفقات (ownerType)</summary>
     public enum SupervisionEntityType
     {
         Project = 1,
@@ -10,6 +10,7 @@ namespace Domain.Enums.EngineeringSupervision
         Boq = 5,
         Attachment = 6,
         Settings = 7,          // المعرّف = رقم الفرع
-        ExecutingBranch = 8
+        ExecutingBranch = 8,
+        Document = 9           // وثيقة بأي نوع، ومنها الزيارة ومحضر الحصر ومطابقة المواد
     }
 }

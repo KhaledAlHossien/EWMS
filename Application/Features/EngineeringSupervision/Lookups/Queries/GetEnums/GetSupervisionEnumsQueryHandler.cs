@@ -21,6 +21,16 @@ namespace Application.Features.EngineeringSupervision.Lookups.Queries.GetEnums
                 ["guaranteeForm"] = Values<SupervisionGuaranteeForm>(SupervisionRules.Name),
                 ["guaranteeStatus"] = Values<SupervisionGuaranteeStatus>(SupervisionRules.Name),
                 ["attachmentKind"] = Values<SupervisionAttachmentKind>(SupervisionRules.Name),
+                ["documentKind"] = Values<SupervisionDocumentKind>(SupervisionRules.Name),
+                ["documentSource"] = Values<SupervisionDocumentSource>(SupervisionRules.Name),
+                ["documentStatus"] = Values<SupervisionDocumentStatus>(SupervisionRules.Name),
+                ["committeeRole"] = Values<SupervisionCommitteeRole>(SupervisionRules.Name),
+                ["visitType"] = Values<SupervisionVisitType>(SupervisionRules.Name),
+                ["visitState"] = Values<SupervisionVisitState>(SupervisionRules.Name),
+                ["checkResult"] = Values<SupervisionCheckResult>(SupervisionRules.Name),
+                ["findingPriority"] = Values<SupervisionFindingPriority>(SupervisionRules.Name),
+                ["findingStatus"] = Values<SupervisionFindingStatus>(SupervisionRules.Name),
+                ["followUpResult"] = Values<SupervisionFollowUpResult>(SupervisionRules.Name),
                 ["entityType"] = Values<SupervisionEntityType>(SupervisionRules.Name),
                 ["logAction"] = Values<SupervisionLogAction>(SupervisionRules.Name)
             });

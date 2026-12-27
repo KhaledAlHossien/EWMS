@@ -22,11 +22,8 @@ namespace Application.Features.EngineeringSupervision.Attachments.Queries.GetByO
         {
             var viewer = await _kit.ViewerAsync();
             var owner = await _support.OwnerAsync((SupervisionEntityType)request.OwnerType, request.OwnerId, viewer);
-            SupervisionAttachmentSupport.EnsureCanView(owner, viewer);
-            var files = await _service.GetForOwnerAsync(owner.Type, owner.Id);
-            var canWrite = SupervisionAttachmentSupport.CanWrite(owner, viewer);
-            foreach (var file in files) file.CanEdit = file.CanDelete = canWrite;
-            return files;
+            SupervisionAttachmentSupport.EnsureCanView(owner);
+            return SupervisionAttachmentSupport.WithFlags(await _service.GetForOwnerAsync(owner.Type, owner.Id), owner);
         }
     }
 }

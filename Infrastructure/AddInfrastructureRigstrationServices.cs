@@ -95,6 +95,8 @@ namespace Infrastructure
             // مركز التقارير: تقرير جديد = صنف واحد هنا (الترتيب = ترتيب العرض) + صلاحية سحب في AppPermissions
             services.AddSingleton<IReportSpreadsheet, Infrastructure.Files.ReportSpreadsheet>();
             services.AddSingleton<ISupervisionItemsSpreadsheet, Infrastructure.Files.SupervisionItemsSpreadsheet>();
+            services.AddSingleton<ISupervisionQuantitiesSpreadsheet, Infrastructure.Files.SupervisionQuantitiesSpreadsheet>();
+            services.AddSingleton<ISupervisionMaterialsSpreadsheet, Infrastructure.Files.SupervisionMaterialsSpreadsheet>();
             services.AddScoped<IReportLogService, ReportLogService>();
             services.AddScoped<IReport, Infrastructure.Reports.Vacations.VacationsReport>();
             services.AddScoped<IReport, Infrastructure.Reports.Vacations.VacationUsageReport>();
@@ -163,6 +165,13 @@ namespace Infrastructure
             services.AddScoped<ISupervisionBoqService, SupervisionBoqService>();
             services.AddScoped<ISupervisionContractService, SupervisionContractService>();
             services.AddScoped<ISupervisionGuaranteeService, SupervisionGuaranteeService>();
+            services.AddScoped<ISupervisionNumberService, SupervisionNumberService>();
+            services.AddScoped<ISupervisionDocumentService, SupervisionDocumentService>();
+            services.AddScoped<ISupervisionVisitService, SupervisionVisitService>();
+            services.AddScoped<ISupervisionFindingService, SupervisionFindingService>();
+            services.AddScoped<ISupervisionQuantityService, SupervisionQuantityService>();
+            services.AddScoped<ISupervisionMaterialService, SupervisionMaterialService>();
+            services.AddScoped<ISupervisionFollowUpService, SupervisionFollowUpService>();
             services.AddScoped<ISupervisionAttachmentService, SupervisionAttachmentService>();
             services.AddScoped<ISupervisionActivityLogService, SupervisionActivityLogService>();
             services.AddScoped<ISupervisionLookupService, SupervisionLookupService>();

@@ -64,6 +64,14 @@ namespace Application
             services.AddScoped<Application.Features.EngineeringSupervision.Boqs.SupervisionBoqSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.Contracts.SupervisionContractSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.Guarantees.SupervisionGuaranteeSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Documents.SupervisionDocumentSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Documents.SupervisionGeneralDocumentSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Documents.SupervisionDocumentEffects>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Visits.SupervisionVisitNotices>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Visits.SupervisionVisitSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Quantities.SupervisionQuantitySupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Materials.SupervisionMaterialSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.FollowUp.SupervisionFollowUpSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.Attachments.SupervisionAttachmentSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.SupervisionAlerts>();
 

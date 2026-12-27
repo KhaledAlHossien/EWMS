@@ -4,20 +4,39 @@ using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
 using Infrastructure.Persistence.Data;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 {
-    public class SupervisionActivityLogService : ISupervisionActivityLogService
+    public class SupervisionActivityLogService : SupervisionRepositoryBase, ISupervisionActivityLogService
     {
-        private readonly DataContext _context;
+        public SupervisionActivityLogService(DataContext context) : base(context) { }
 
-        public SupervisionActivityLogService(DataContext context) => _context = context;
-
+        /// <summary>
+        /// السطر يُكتب بعد حفظ العملية نفسها، فتعارض لحظي مع مستخدم آخر لا يُظهرها كأنها فشلت: يُعاد حفظه إن أوقفته القاعدة، ولا سطر
+        /// لمشروع حُذف في اللحظة نفسها (سجله يُحذف معه).
+        /// </summary>
         public async Task AddAsync(SupervisionActivityLog log)
         {
             _context.SupervisionActivityLogs.Add(log);
-            await _context.SaveChangesAsync();
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    await _context.SaveChangesAsync();
+                    return;
+                }
+                catch (Exception ex) when (attempt < 5 && IsDeadlock(ex))
+                {
+                    // السطر ما زال في المتتبّع كإضافة، فيُحفظ في المحاولة التالية
+                }
+                catch (DbUpdateException ex) when (log.ProjectId != null && ex.InnerException is SqlException { Number: 547 })
+                {
+                    _context.Entry(log).State = EntityState.Detached;
+                    return;
+                }
+            }
         }
 
         private static async Task<(List<SupervisionActivityLogDto> Items, int Total)> PageAsync(IQueryable<SupervisionActivityLog> query, int page, int pageSize)

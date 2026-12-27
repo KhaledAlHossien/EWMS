@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Application.DTOs.Response.EngineeringSupervision;
 
 namespace Application.Features.EngineeringSupervision
 {
@@ -45,12 +46,29 @@ namespace Application.Features.EngineeringSupervision
         [GeneratedRegex(@"^-?[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$")]
         private static partial Regex Grouped();
 
+        /// <summary>كمية تقبلها أعمدة الكميات (فارغة، أو غير سالبة بثلاث منازل)</summary>
+        public static bool IsQuantity(decimal? value) =>
+            value is null || (value is >= 0 and <= MaxQuantity && decimal.Round(value.Value, QuantityDecimals) == value);
+
+        /// <summary>سعر إفرادي تقبله أعمدة الأسعار (فارغ، أو غير سالب بمنزلتين)</summary>
+        public static bool IsPrice(decimal? value) =>
+            value is null || (value is >= 0 and <= MaxUnitPrice && decimal.Round(value.Value, PriceDecimals) == value);
+
         /// <summary>كمية سطر من الملف مقرّبة إلى دقة العمود (مع تنبيه إن تغيّرت)</summary>
         public static decimal ReadQuantity(string text, List<string> errors, List<string> warnings)
         {
             if (TryNumber(text, out var value)) return Rounded(value, QuantityDecimals, "الكمية", warnings);
             errors.Add(string.IsNullOrWhiteSpace(text) ? "الكمية مطلوبة" : $"الكمية «{Short(text, 30)}» غير مفهومة — اكتب رقماً مثل 1234.5");
             return 0;
+        }
+
+        /// <summary>كمية قد تُترك فارغة (null)، باسم عمودها في الرسائل</summary>
+        public static decimal? ReadOptionalQuantity(string text, string label, List<string> errors, List<string> warnings)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            if (TryNumber(text, out var value)) return Rounded(value, QuantityDecimals, label, warnings);
+            errors.Add($"{label} «{Short(text, 30)}» غير مفهومة — اكتب رقماً مثل 1234.5");
+            return null;
         }
 
         /// <summary>السعر الإفرادي (فارغ = بلا سعر)</summary>
@@ -70,6 +88,14 @@ namespace Application.Features.EngineeringSupervision
         }
 
         public static string Short(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
+
+        /// <summary>الحفظ يقبل الملف كاملاً أو لا شيء: سطر واحد فيه خطأ يوقفه</summary>
+        public static void EnsureNoBadRows(SupervisionItemsImportReportDto report)
+        {
+            var bad = report.Rows.Where(r => !r.Ok).Select(r => r.Row).ToList();
+            if (bad.Count > 0)
+                throw new InvalidOperationException($"لم يُحفظ شيء: في الملف أخطاء ({RowsText(bad)}) — راجع المعاينة وصحّحها ثم أعد الاستيراد");
+        }
 
         /// <summary>«السطر 5» أو «الأسطر 5، 9، 12 و4 غيرها» — رسالة رفض الملف</summary>
         public static string RowsText(IReadOnlyCollection<int> rows)

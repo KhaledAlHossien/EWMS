@@ -34,6 +34,20 @@ namespace Application.Features.EngineeringSupervision
             return this;
         }
 
+        /// <summary>قائمة صفوف بمفاتيحها: «البنود: أُضيف 3، عُدّل 2، حُذف 1»</summary>
+        public SupervisionChanges AddRows<TKey, TValue>(string label, Dictionary<TKey, TValue> before, Dictionary<TKey, TValue> after) where TKey : notnull
+        {
+            var added = after.Keys.Count(k => !before.ContainsKey(k));
+            var removed = before.Keys.Count(k => !after.ContainsKey(k));
+            var edited = after.Count(x => before.TryGetValue(x.Key, out var old) && !EqualityComparer<TValue>.Default.Equals(old, x.Value));
+            List<string> parts = [];
+            if (added > 0) parts.Add($"أُضيف {added}");
+            if (edited > 0) parts.Add($"عُدّل {edited}");
+            if (removed > 0) parts.Add($"حُذف {removed}");
+            if (parts.Count > 0) _lines.Add($"{label}: {string.Join("، ", parts)}");
+            return this;
+        }
+
         public static string Number(decimal? value) => value?.ToString("#,##0.######", CultureInfo.InvariantCulture) ?? string.Empty;
 
         private static string Show(string? value) => string.IsNullOrEmpty(value) ? "(فارغ)" : value;

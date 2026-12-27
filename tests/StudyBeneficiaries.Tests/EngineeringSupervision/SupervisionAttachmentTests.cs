@@ -67,7 +67,11 @@ public sealed class SupervisionAttachmentTests : IDisposable
         async Task<string> Refused(string name, byte[] data) =>
             (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.Attach(SupervisionEntityType.Project, project.Id, name, data))).Message;
 
-        Assert.Contains("صور HEIC (من هواتف آيفون)", await Refused("IMG_1.HEIC", Heic));
+        // صورة آيفون تُقبل وتُنزَّل (المتصفح لا يعرضها)، وغيرها بامتدادها يُرفض
+        var heic = await _w.Attach(SupervisionEntityType.Project, project.Id, "IMG_1.HEIC", Heic);
+        Assert.Equal(("image/heic", false), (heic.ContentType, heic.Previewable));
+        await _w.As(Head, new DeleteSupervisionAttachmentCommand(heic.Id));
+        Assert.Contains("وصور آيفون (HEIC)", await Refused("IMG_2.heic", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]));
         Assert.Contains("صيغة الملف غير مسموحة", await Refused("كتاب.pdf", [0x4D, 0x5A, 0x90, 0, 3, 0, 0, 0]));   // برنامج باسم PDF
         Assert.Contains("صيغة الملف غير مسموحة", await Refused("page.html", "<html></html>"u8.ToArray()));
         Assert.Contains("غير فارغ", await Refused("كتاب.pdf", []));
@@ -103,6 +107,38 @@ public sealed class SupervisionAttachmentTests : IDisposable
         Assert.False(Assert.Single(await Files(SupervisionEntityType.Project, project.Id)).CanEdit);
         await Assert.ThrowsAsync<InvalidOperationException>(() => _w.Attach(SupervisionEntityType.Contract, contract.Id));
         await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new DeleteSupervisionAttachmentCommand(letter.Id)));
+    }
+
+    // ورقة كل وثيقة لمن يعدّل نوعها: مدخل الكميات لا يرفع إلى محضر اجتماع
+    [Fact]
+    public async Task Document_files_follow_the_permission_of_their_kind()
+    {
+        _w.AddUser(40, Branch, "مدخل الكميات", SupervisionPermissions.ViewQuantities, SupervisionPermissions.EditQuantityReport);
+        _w.AddUser(41, Branch, "مدخل الوثائق", SupervisionPermissions.ViewDocuments, SupervisionPermissions.EditDocument);
+        _w.AddUser(42, Branch, "مدخل المواد", SupervisionPermissions.ViewMaterials, SupervisionPermissions.EditMaterialReport);
+        var project = await _w.Open();
+        var contract = await _w.AddRunning(project.Id);
+        var minutes = (await _w.AddDocument(DocumentForm(project.Id, SupervisionDocumentKind.MeetingMinutes, contract.Id))).Id;
+        var quantities = (await _w.AddQuantities(QuantityForm(contract.Id, Day(-9), Day(-1)))).Document.Id;
+        var materials = (await _w.As(Head, new Application.Features.EngineeringSupervision.Materials.Commands.Create.CreateSupervisionMaterialReportCommand(
+            new SupervisionMaterialReportFormDto { ContractId = contract.Id, Source = 2, DocumentDate = Day(-1) }))).Document.Id;
+        foreach (var (user, own) in new[] { (40, quantities), (41, minutes), (42, materials) })
+        {
+            var scan = await _w.Scan(own, user);
+            Assert.Equal((true, true), (scan.CanEdit, scan.CanDelete));
+            Assert.StartsWith($"supervision/projects/{project.Id}/", KeyOf(scan.Id));
+            foreach (var other in new[] { minutes, quantities, materials }.Where(d => d != own))
+            {
+                await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _w.Scan(other, user));
+                await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Files(SupervisionEntityType.Document, other, user));
+            }
+            // العرض وحده يفتح الملف ولا يغيّره
+            Assert.False(Assert.Single(await Files(SupervisionEntityType.Document, own, Follower)).CanEdit);
+            var file = await _w.As(Follower, new GetSupervisionAttachmentFileQuery(scan.Id));
+            await file.Content.DisposeAsync();
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _w.As(Follower, new DeleteSupervisionAttachmentCommand(scan.Id)));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _w.As(Stranger, new GetSupervisionAttachmentFileQuery(scan.Id)));
+        }
     }
 
     [Fact]

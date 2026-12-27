@@ -28,7 +28,8 @@ namespace Application.Features.EngineeringSupervision.Attachments.Commands.Uploa
         {
             var viewer = await _kit.ViewerAsync();
             var owner = await _support.OwnerAsync((SupervisionEntityType)request.OwnerType, request.OwnerId, viewer);
-            SupervisionAttachmentSupport.EnsureCanWrite(owner, viewer);
+            SupervisionAttachmentSupport.EnsureCanWrite(owner);
+            var findingId = await _support.FindingAsync(request.FindingId, owner);
             if (await _service.CountForOwnerAsync(owner.Type, owner.Id) >= SupervisionAttachmentRules.MaxFilesPerOwner)
                 throw new InvalidOperationException($"المرفقات {SupervisionAttachmentRules.MaxFilesPerOwner} ملف على الأكثر لكل سجل");
 
@@ -39,9 +40,8 @@ namespace Application.Features.EngineeringSupervision.Attachments.Commands.Uploa
 
             var name = MapFileRules.SafeFileName(originalName);
             MapFileRules.Detected? detected;
-            await using (var content = staged.OpenRead()) detected = MapFileRules.Detect(content, name);
-            if (detected == null || !detected.Kinds.Any(k => SupervisionAttachmentRules.AllowedKinds.Contains(k)))
-                throw new InvalidOperationException(SupervisionAttachmentRules.Unsupported(name));
+            await using (var content = staged.OpenRead()) detected = SupervisionAttachmentRules.Detect(content, name);
+            if (detected == null) throw new InvalidOperationException(SupervisionAttachmentRules.Unsupported());
 
             // الملف أولاً ثم السجل: إن فشل حفظ السجل يُحذف الملف فوراً
             await staged.CommitAsync();
@@ -51,6 +51,8 @@ namespace Application.Features.EngineeringSupervision.Attachments.Commands.Uploa
                 ContractId = owner.Type == SupervisionEntityType.Contract ? owner.Id : null,
                 ContractorId = owner.Type == SupervisionEntityType.Contractor ? owner.Id : null,
                 GuaranteeId = owner.Type == SupervisionEntityType.Guarantee ? owner.Id : null,
+                DocumentId = owner.Type == SupervisionEntityType.Document ? owner.Id : null,
+                FindingId = findingId,
                 Kind = (SupervisionAttachmentKind)request.Kind,
                 Caption = SupervisionRules.Clean(request.Caption),
                 FileName = name,
@@ -71,10 +73,7 @@ namespace Application.Features.EngineeringSupervision.Attachments.Commands.Uploa
             }
             await _support.LogAsync(owner, attachment.Id, SupervisionLogAction.Created, $"أرفق «{name}» ب{owner.Label}", viewer,
                 $"النوع: {SupervisionRules.Name(attachment.Kind)}{(attachment.Caption is string caption ? $"\nالشرح: {caption}" : string.Empty)}");
-
-            var dto = (await _service.GetDtoAsync(attachment.Id))!;
-            dto.CanEdit = dto.CanDelete = true;
-            return dto;
+            return await _support.DtoAsync(attachment.Id, owner);
         }
     }
 }
