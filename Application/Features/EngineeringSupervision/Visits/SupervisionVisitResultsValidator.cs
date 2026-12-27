@@ -24,11 +24,11 @@ namespace Application.Features.EngineeringSupervision.Visits
                 .Must((x, v) => v == null || v <= DateTime.Today.AddYears(1)).WithMessage("موعد الزيارة التالية بعد أكثر من سنة — راجعه");
             RuleFor(x => x.People).MustBeValidPeople();
             RuleFor(x => x.Findings).MustBeValidItems(new SupervisionVisitFindingValidator(), "الملاحظة", "الملاحظات", SupervisionVisitRules.MaxFindings);
-            RuleFor(x => x.Findings).Must((x, items) => items == null || items.All(f => f?.DueDate == null || f.DueDate.Value.Date >= Day(x)))
+            RuleFor(x => x.Findings).Must((x, items) => SupervisionVisitRules.DueAfter(items?.Select(f => f?.DueDate), x.VisitedAt))
                 .WithMessage("موعد معالجة ملاحظة قبل تاريخ الزيارة — صحّحه أو اتركه فارغاً");
             RuleFor(x => x.Checks).MustBeValidItems(new SupervisionVisitCheckValidator(), "الفحص", "الفحوص", SupervisionVisitRules.MaxChecks);
             RuleFor(x => x.FollowUps).MustBeValidItems(new SupervisionVisitFollowUpValidator(), "المتابعة", "المتابعات", SupervisionVisitRules.MaxFollowUps);
-            RuleFor(x => x.FollowUps).Must((x, items) => items == null || items.All(f => f?.DueDate == null || f.DueDate.Value.Date >= Day(x)))
+            RuleFor(x => x.FollowUps).Must((x, items) => SupervisionVisitRules.DueAfter(items?.Select(f => f?.DueDate), x.VisitedAt))
                 .WithMessage("موعد معالجة جديد قبل تاريخ الزيارة — صحّحه أو اتركه فارغاً");
         }
 

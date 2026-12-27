@@ -130,13 +130,14 @@ namespace Application.Features.EngineeringSupervision.Attachments
 
         // ════════════════════ الملاحظة ════════════════════
 
-        /// <summary>صورة زيارة توثّق ملاحظة من ملاحظات عقدها (المخالفة أو معالجتها)</summary>
+        /// <summary>صورة زيارة أو تقرير جودة توثّق ملاحظة من ملاحظات عقده (المخالفة أو معالجتها)</summary>
         public async Task<int?> FindingAsync(int? findingId, SupervisionAttachmentOwner owner)
         {
             if (findingId is not > 0) return null;
-            if (owner.Document?.Kind != SupervisionDocumentKind.FieldVisit) throw new InvalidOperationException("ربط المرفق بملاحظة لمرفقات الزيارات فقط");
+            if (owner.Document?.Kind is not (SupervisionDocumentKind.FieldVisit or SupervisionDocumentKind.QualityReport))
+                throw new InvalidOperationException("ربط المرفق بملاحظة لمرفقات الزيارات وتقارير الجودة فقط");
             var finding = await _findings.GetOwnerAsync(findingId.Value);
-            if (finding == null || finding.ContractId != owner.Document.ContractId) throw new KeyNotFoundException("الملاحظة غير موجودة على عقد هذه الزيارة");
+            if (finding == null || finding.ContractId != owner.Document.ContractId) throw new KeyNotFoundException("الملاحظة غير موجودة على عقد هذه الوثيقة");
             return findingId;
         }
 

@@ -13,8 +13,8 @@ namespace Application.Features.EngineeringSupervision.Quantities
         /// <summary>دليل قسم التعاقد: عند 80% من الكميات يُنظر في أمر زيادة أو استلام نهائي</summary>
         public const decimal ConsumedAlertPercent = 80m;
 
-        /// <summary>المعتمد قياس فريق الإشراف، وإلا فريق التنفيذ؛ وما كتبه المقاول وحده لا يُحسب</summary>
-        public static decimal? Measured(decimal? execution, decimal? supervision) => supervision ?? execution;
+        /// <summary>المعتمد قياس فريق المساحة (الحصر الفعلي)، وإلا فريق الإشراف، وإلا فريق التنفيذ؛ وما كتبه المقاول وحده لا يُحسب</summary>
+        public static decimal? Measured(decimal? execution, decimal? supervision, decimal? survey) => survey ?? supervision ?? execution;
 
         /// <summary>يضيف محضراً إلى المتراكم</summary>
         public static void Add(Dictionary<int, decimal> totals, bool cumulative, IEnumerable<(int ItemId, decimal? Measured)> lines)
@@ -31,10 +31,14 @@ namespace Application.Features.EngineeringSupervision.Quantities
             {
                 var first = report.First();
                 if (before is var (periodTo, reportId) && (report.Key == reportId || !IsBefore((first.PeriodTo, report.Key), (periodTo, reportId)))) continue;
-                Add(totals, first.IsCumulative, report.Select(r => (r.ContractItemId, Measured(r.ExecutionQuantity, r.SupervisionQuantity))));
+                Add(totals, first.IsCumulative, report.Select(r => (r.ContractItemId, Measured(r.ExecutionQuantity, r.SupervisionQuantity, r.SurveyQuantity))));
             }
             return totals;
         }
+
+        /// <summary>المتراكم حتى محضر بعينه، وهو منه: الكمية المعتمدة في مطابقة الكشوف</summary>
+        public static Dictionary<int, decimal> TotalsThrough(IEnumerable<SupervisionMeasuredRow> rows, DateTime periodTo, int reportId) =>
+            Totals(rows.Where(r => r.ReportId == reportId || IsBefore((r.PeriodTo, r.ReportId), (periodTo, reportId))));
 
         private static bool IsBefore((DateTime PeriodTo, int ReportId) report, (DateTime PeriodTo, int ReportId) other) =>
             report.PeriodTo < other.PeriodTo || (report.PeriodTo == other.PeriodTo && report.ReportId < other.ReportId);
@@ -58,7 +62,7 @@ namespace Application.Features.EngineeringSupervision.Quantities
             var totals = new Dictionary<int, decimal>();
             foreach (var report in reports.OrderBy(r => r.PeriodTo).ThenBy(r => r.DocumentId))
             {
-                var lines = report.Lines.Select(l => (l.ContractItemId, Measured: Measured(l.ExecutionQuantity, l.SupervisionQuantity))).ToList();
+                var lines = report.Lines.Select(l => (l.ContractItemId, Measured: Measured(l.ExecutionQuantity, l.SupervisionQuantity, l.SurveyQuantity))).ToList();
                 Add(totals, report.IsCumulative, lines);
                 (report.MeasuredPercent, report.ExecutedValue) = lines.Any(l => l.Measured != null) ? Progress(totals, items) : (null, null);
                 if (report.ExecutedValue > SupervisionItemRules.MaxAmount)

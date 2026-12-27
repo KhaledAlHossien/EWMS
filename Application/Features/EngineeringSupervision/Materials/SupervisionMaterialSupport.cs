@@ -45,7 +45,7 @@ namespace Application.Features.EngineeringSupervision.Materials
         {
             if (id is not > 0) return null;
             var header = (await _headers.GetDtosAsync([id.Value], viewer.Id)).GetValueOrDefault(id.Value);
-            if (header?.Kind != (int)SupervisionDocumentKind.QuantityReport || header.Contract?.Id != contractId)
+            if (header == null || !SupervisionDocumentRules.QuantityKinds.Contains((SupervisionDocumentKind)header.Kind) || header.Contract?.Id != contractId)
                 throw new KeyNotFoundException("محضر الحصر المذكور غير موجود على هذا العقد");
             return id;
         }
@@ -74,18 +74,8 @@ namespace Application.Features.EngineeringSupervision.Materials
 
         // ════════════════════ الـ DTO ════════════════════
 
-        public async Task<List<SupervisionMaterialReportDto>> ListAsync(IReadOnlyList<SupervisionDocumentDto> headers, Viewer viewer)
-        {
-            var reports = await _service.GetDtosAsync(headers.Select(h => h.Id).ToList());
-            List<SupervisionMaterialReportDto> items = [];
-            foreach (var header in headers)
-            {
-                if (!reports.TryGetValue(header.Id, out var report)) continue;   // حُذف بين القراءتين
-                report.Document = SupervisionDocumentSupport.Complete(header, viewer);
-                items.Add(report);
-            }
-            return items;
-        }
+        public async Task<List<SupervisionMaterialReportDto>> ListAsync(IReadOnlyList<SupervisionDocumentDto> headers, Viewer viewer) =>
+            SupervisionDocumentSupport.Join(headers, await _service.GetDtosAsync(headers.Select(h => h.Id).ToList()), viewer);
 
         public async Task<SupervisionMaterialReportDto> DetailAsync(int id, Viewer viewer)
         {
@@ -108,9 +98,9 @@ namespace Application.Features.EngineeringSupervision.Materials
             if (dto.Lines.Count == 0) warnings.Add("لا مواد في التقرير");
             Count(warnings, "مواد فيها فرق بلا إجراء مقترح", dto.Lines.Where(l => l.DifferenceQuantity != 0 && l.ProposedAction == null));
             Count(warnings, "مواد زاد المنفَّذ والمعاد منها على المسحوب", dto.Lines.Where(l => l.DifferenceQuantity < 0));
-            if (dto.QuantityReportId is int reportId
-                && (await _headers.GetDtosAsync([reportId], viewer.Id)).GetValueOrDefault(reportId)?.Status == (int)SupervisionDocumentStatus.Draft)
-                warnings.Add($"محضر الحصر {dto.QuantityReportNumber} ما زال مسودة لم تُؤرشف");
+            if (dto.QuantityReportId is int reportId && (await _headers.GetDtosAsync([reportId], viewer.Id)).GetValueOrDefault(reportId) is { } report
+                && report.Status != (int)SupervisionDocumentStatus.Archived)
+                warnings.Add($"محضر الحصر {dto.QuantityReportNumber} لم يُؤرشف بعد ({SupervisionRules.Name((SupervisionDocumentStatus)report.Status)})");
         }
 
         private static void Count(List<string> warnings, string title, IEnumerable<SupervisionMaterialLineDto> lines)

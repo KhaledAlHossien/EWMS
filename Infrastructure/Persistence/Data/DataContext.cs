@@ -226,6 +226,14 @@ namespace Infrastructure.Persistence.Data
         public DbSet<SupervisionQuantityLine> SupervisionQuantityLines { get; set; }
         public DbSet<SupervisionMaterialReport> SupervisionMaterialReports { get; set; }
         public DbSet<SupervisionMaterialLine> SupervisionMaterialLines { get; set; }
+        public DbSet<SupervisionAcceptance> SupervisionAcceptances { get; set; }
+        public DbSet<SupervisionInvestmentHandover> SupervisionInvestmentHandovers { get; set; }
+        public DbSet<SupervisionPriceMatch> SupervisionPriceMatches { get; set; }
+        public DbSet<SupervisionPriceMatchLine> SupervisionPriceMatchLines { get; set; }
+        public DbSet<SupervisionPenalty> SupervisionPenalties { get; set; }
+        public DbSet<SupervisionEvaluation> SupervisionEvaluations { get; set; }
+        public DbSet<SupervisionEvaluationScore> SupervisionEvaluationScores { get; set; }
+        public DbSet<SupervisionEvaluationCriterion> SupervisionEvaluationCriteria { get; set; }
         public DbSet<SupervisionAttachment> SupervisionAttachments { get; set; }
         public DbSet<SupervisionActivityLog> SupervisionActivityLogs { get; set; }
 

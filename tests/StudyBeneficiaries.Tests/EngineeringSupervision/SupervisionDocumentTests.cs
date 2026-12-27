@@ -16,6 +16,7 @@ using Application.Features.EngineeringSupervision.Documents.Queries.GetAll;
 using Application.Features.EngineeringSupervision.Documents.Queries.GetById;
 using Application.Features.EngineeringSupervision.Projects.Commands.ChangeStatus;
 using Application.Features.EngineeringSupervision.Projects.Commands.Delete;
+using Application.Interfaces.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
 using Domain.Enums.Notifications;
 using FluentValidation;
@@ -276,9 +277,9 @@ public sealed class SupervisionDocumentTests : IDisposable
         Assert.Equal(1, _w.LogOf(SupervisionEntityType.Document, minutes.Id).Count(l => l.Action == SupervisionLogAction.Edited));   // بلا تغيير لا سطر
 
         // النسخة القديمة لا تكتب فوق الجديدة، ولا تُؤرشف
-        Assert.Contains("عدّل", (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new UpdateSupervisionDocumentCommand(minutes.Id, form)))).Message, StringComparison.Ordinal);
+        Assert.Contains("عدّل", (await Assert.ThrowsAsync<SupervisionConflictException>(() => _w.As(Head, new UpdateSupervisionDocumentCommand(minutes.Id, form)))).Message, StringComparison.Ordinal);
         var scan = await _w.Scan(minutes.Id);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new ArchiveSupervisionDocumentCommand(minutes.Id, minutes.RowVersion)));
+        await Assert.ThrowsAsync<SupervisionConflictException>(() => _w.As(Head, new ArchiveSupervisionDocumentCommand(minutes.Id, minutes.RowVersion)));
         Assert.Contains("للوثيقة مرفقات", (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new DeleteSupervisionDocumentCommand(minutes.Id)))).Message, StringComparison.Ordinal);
 
         await _w.Archive(minutes.Id);

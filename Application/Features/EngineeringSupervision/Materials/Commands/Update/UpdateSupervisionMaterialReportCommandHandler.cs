@@ -6,7 +6,7 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Materials.Commands.Update
 {
-    /// <summary>مسودة فقط؛ وعقدها لا يتغير</summary>
+    /// <summary>مسودة (أو مرفوضة تعود مسودة)؛ نوعها وعقدها لا يتغيران</summary>
     public class UpdateSupervisionMaterialReportCommandHandler : IRequestHandler<UpdateSupervisionMaterialReportCommand, SupervisionMaterialReportDto>
     {
         private readonly ISupervisionDocumentService _service;
@@ -28,7 +28,7 @@ namespace Application.Features.EngineeringSupervision.Materials.Commands.Update
         public async Task<SupervisionMaterialReportDto> Handle(UpdateSupervisionMaterialReportCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _documents.LoadDraftAsync(request.Id, viewer, SupervisionDocumentKind.MaterialReport);
+            var document = await _documents.LoadEditableAsync(request.Id, viewer, SupervisionDocumentRules.MaterialKinds);
             var before = await _support.DetailAsync(document.Id, viewer);
             await _materials.GetWithLinesAsync(document.Id);
             await _support.ApplyAsync(request.Dto, document, viewer);

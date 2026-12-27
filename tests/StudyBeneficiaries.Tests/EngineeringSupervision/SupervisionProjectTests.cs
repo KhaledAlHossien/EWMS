@@ -5,6 +5,7 @@ using Application.Features.EngineeringSupervision.Projects.Commands.Delete;
 using Application.Features.EngineeringSupervision.Projects.Commands.Update;
 using Application.Features.EngineeringSupervision.Projects.Queries.GetAll;
 using Application.Features.EngineeringSupervision.Projects.Queries.GetById;
+using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.CentralStudiesBranch;
 using Domain.Enums.EngineeringSupervision;
@@ -296,7 +297,7 @@ public sealed class SupervisionProjectTests : IDisposable
 
         // نسخة قديمة: عدّلها غيره
         form.Name = "اسم ثالث";
-        var stale = await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new UpdateSupervisionProjectCommand(project.Id, form)));
+        var stale = await Assert.ThrowsAsync<SupervisionConflictException>(() => _w.As(Head, new UpdateSupervisionProjectCommand(project.Id, form)));
         Assert.Contains("عدّل مستخدم آخر هذا السجل", stale.Message);
 
         // حفظ بلا تغيير لا يُسجَّل

@@ -32,7 +32,7 @@ namespace Application.Features.EngineeringSupervision.Visits.Commands.Create
         public async Task<SupervisionVisitDto> Handle(CreateSupervisionVisitCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var contract = await _documents.SignedContractAsync(request.Dto.ContractId, viewer);
+            var contract = await _documents.ContractForAsync(SupervisionDocumentKind.FieldVisit, request.Dto.ContractId, viewer);
             var document = SupervisionDocumentSupport.New(SupervisionDocumentKind.FieldVisit, contract.Project, contract, viewer);
             document.Visit = new SupervisionVisit();
             await _support.ApplyPlanAsync(request.Dto, document);

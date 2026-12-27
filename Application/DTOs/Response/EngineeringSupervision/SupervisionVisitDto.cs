@@ -1,7 +1,7 @@
 namespace Application.DTOs.Response.EngineeringSupervision
 {
     /// <summary>زيارة ميدانية: رأس الوثيقة (وفيه من خرج) وموعدها ونتائجها</summary>
-    public class SupervisionVisitDto
+    public class SupervisionVisitDto : ISupervisionDocumentDetailDto
     {
         public SupervisionDocumentDto Document { get; set; } = new();
 

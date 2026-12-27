@@ -1,7 +1,7 @@
 namespace Application.DTOs.Response.EngineeringSupervision
 {
-    /// <summary>محضر حصر الكميات: رأس الوثيقة وتفاصيله</summary>
-    public class SupervisionQuantityReportDto
+    /// <summary>محضر حصر الكميات أو الحصر الفعلي (بحسب document.kind): رأس الوثيقة وتفاصيله</summary>
+    public class SupervisionQuantityReportDto : ISupervisionDocumentDetailDto
     {
         public SupervisionDocumentDto Document { get; set; } = new();
         public int? StageNumber { get; set; }

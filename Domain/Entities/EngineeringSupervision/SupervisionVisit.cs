@@ -5,7 +5,7 @@ namespace Domain.Entities.EngineeringSupervision
 {
     /// <summary>
     /// زيارة ميدانية (P_03): تُسجَّل قبل الخروج فتأخذ رقمها وتُطبع ورقتها، ثم تُدخل نتائجها بعد العودة (النظام داخلي بلا
-    /// إنترنت). زيارات كادر الفرع التنفيذي تُسجَّل هنا أيضاً من ورقتها الواردة.
+    /// إنترنت). زيارات كادر الفرع التنفيذي تُسجَّل هنا أيضاً من ورقتها الواردة، ومثلها كشف لجنة الجودة (PC_02_02).
     /// </summary>
     public class SupervisionVisit
     {
@@ -36,6 +36,8 @@ namespace Domain.Entities.EngineeringSupervision
         public string? ReferredTo { get; set; }
         /// <summary>موعد الزيارة التالية</summary>
         public DateTime? NextVisitDate { get; set; }
+        /// <summary>المراجع التي تحقّق منها تقرير لجنة الجودة</summary>
+        public SupervisionCheckedReferences CheckedReferences { get; set; }
 
         /// <summary>التذكير بإدخال النتائج بعد مهلة الإعدادات (يُمسح إن تغيّر الموعد)</summary>
         public DateTime? EntryReminderAt { get; set; }

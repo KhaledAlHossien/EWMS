@@ -7,7 +7,10 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Quantities.Commands.Create
 {
-    /// <summary>مسودة محضر لعقد موقّع. بنوده تُكتب هنا أو تُستورد من Excel، وقد يبقى بنسبته المكتوبة بلا بنود</summary>
+    /// <summary>
+    /// مسودة محضر حصر لعقد موقّع، أو تقرير الحصر الفعلي لعقد انتهت أعماله. بنوده تُكتب هنا أو تُستورد من Excel، والمحضر المرحلي قد
+    /// يبقى بنسبته المكتوبة بلا بنود.
+    /// </summary>
     public class CreateSupervisionQuantityReportCommandHandler : IRequestHandler<CreateSupervisionQuantityReportCommand, SupervisionQuantityReportDto>
     {
         private readonly ISupervisionDocumentService _service;
@@ -27,8 +30,9 @@ namespace Application.Features.EngineeringSupervision.Quantities.Commands.Create
         public async Task<SupervisionQuantityReportDto> Handle(CreateSupervisionQuantityReportCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var contract = await _documents.SignedContractAsync(request.Dto.ContractId, viewer);
-            var document = SupervisionDocumentSupport.New(SupervisionDocumentKind.QuantityReport, contract.Project, contract, viewer);
+            var kind = (SupervisionDocumentKind)(request.Dto.Kind ?? (int)SupervisionDocumentKind.QuantityReport);
+            var contract = await _documents.ContractForAsync(kind, request.Dto.ContractId, viewer);
+            var document = SupervisionDocumentSupport.New(kind, contract.Project, contract, viewer);
             document.QuantityReport = new SupervisionQuantityReport();
             await _support.ApplyAsync(request.Dto, document);
             await _documents.NumberAsync(document);

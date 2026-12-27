@@ -5,7 +5,7 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Documents.Commands.Update
 {
-    /// <summary>مسودة فقط؛ نوعها ومشروعها وعقدها لا يتغيرون</summary>
+    /// <summary>مسودة أو مرفوضة (تعود مسودة)؛ نوعها ومشروعها وعقدها لا يتغيرون</summary>
     public class UpdateSupervisionDocumentCommandHandler : IRequestHandler<UpdateSupervisionDocumentCommand, SupervisionDocumentDto>
     {
         private readonly ISupervisionDocumentService _service;
@@ -25,7 +25,7 @@ namespace Application.Features.EngineeringSupervision.Documents.Commands.Update
         public async Task<SupervisionDocumentDto> Handle(UpdateSupervisionDocumentCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var document = await _support.LoadDraftAsync(request.Id, viewer);
+            var document = await _support.LoadEditableAsync(request.Id, viewer);
             SupervisionGeneralDocumentSupport.EnsureGeneral(document);
             var before = await _support.HeaderAsync(document.Id, viewer);
             await _general.ApplyAsync(request.Dto, document);

@@ -19,7 +19,5 @@ namespace Application.Interfaces.EngineeringSupervision
         Task<List<SupervisionMeasuredRow>> GetMeasuredAsync(int contractId);
         /// <summary>فترات المحاضر المؤرشفة للعقد من الأقدم</summary>
         Task<List<SupervisionReportPeriodRow>> GetPeriodsAsync(int contractId);
-        /// <summary>أرقام تقارير مطابقة المواد التي تذكر المحضر</summary>
-        Task<List<string>> GetMaterialReportsAsync(int documentId);
     }
 }

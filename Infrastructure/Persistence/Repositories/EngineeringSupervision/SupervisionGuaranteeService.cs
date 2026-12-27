@@ -19,13 +19,16 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 .Include(g => g.Contract!).ThenInclude(c => c.Contractor)
                 .FirstOrDefaultAsync(g => g.Id == id);
 
-        private IQueryable<SupervisionGuaranteeDto> Rows(IQueryable<SupervisionGuarantee> query) =>
-            query.AsNoTracking().Select(g => new SupervisionGuaranteeDto
+        /// <summary>الأسطر وحدها، ثم عدد مرفقاتها باستعلام صغير (للسبب المكتوب في SupervisionDocumentService.GetDtosAsync)</summary>
+        private async Task<List<SupervisionGuaranteeDto>> RowsAsync(IReadOnlyCollection<int> ids)
+        {
+            var rows = await _context.SupervisionGuarantees.AsNoTracking().Where(g => ids.Contains(g.Id)).Select(g => new SupervisionGuaranteeDto
             {
                 Id = g.Id,
                 ContractId = g.ContractId ?? 0,
                 ContractNumber = g.Contract!.Number,
                 ContractTitle = g.Contract.Title,
+                ContractStatus = (int)g.Contract.Status,
                 ContractorName = g.Contract.Contractor.Name,
                 ProjectId = g.Contract.ProjectId,
                 ProjectCode = g.Contract.Project.Code,
@@ -44,15 +47,19 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 DecisionDate = g.DecisionDate,
                 DecisionReason = g.DecisionReason,
                 DecidedByName = g.DecidedBy == null ? null : g.DecidedBy.FullName,
-                AttachmentsCount = _context.SupervisionAttachments.Count(a => a.GuaranteeId == g.Id),
                 CreatedByName = g.CreatedBy.FullName,
                 CreatedAt = g.CreatedAt,
                 UpdatedAt = g.UpdatedAt,
                 RowVersion = g.RowVersion
-            });
+            }).ToListAsync();
 
-        public Task<SupervisionGuaranteeDto?> GetDtoAsync(int id) =>
-            Rows(_context.SupervisionGuarantees.Where(g => g.Id == id)).FirstOrDefaultAsync();
+            var files = await _context.SupervisionAttachments.Where(a => a.GuaranteeId != null && ids.Contains(a.GuaranteeId.Value)).GroupBy(a => a.GuaranteeId!.Value)
+                .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
+            foreach (var row in rows) row.AttachmentsCount = files.GetValueOrDefault(row.Id);
+            return rows;
+        }
+
+        public async Task<SupervisionGuaranteeDto?> GetDtoAsync(int id) => (await RowsAsync([id])).SingleOrDefault();
 
         public async Task<(List<SupervisionGuaranteeDto> Items, int Total)> SearchAsync(SupervisionGuaranteeFilterDto filter, int? branchLimit, DateTime today, int page, int pageSize)
         {
@@ -82,8 +89,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 : query.OrderByDescending(g => g.CreatedAt).ThenByDescending(g => g.Id);
             var ids = await ordered.Skip((page - 1) * pageSize).Take(pageSize).Select(g => g.Id).ToListAsync();
             if (ids.Count == 0) return ([], total);
-            var rows = await Rows(_context.SupervisionGuarantees.Where(g => ids.Contains(g.Id))).ToListAsync();
-            return (rows.OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
+            return ((await RowsAsync(ids)).OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
         }
 
         public Task<bool> HasFilesAsync(int id) => _context.SupervisionAttachments.AnyAsync(a => a.GuaranteeId == id);

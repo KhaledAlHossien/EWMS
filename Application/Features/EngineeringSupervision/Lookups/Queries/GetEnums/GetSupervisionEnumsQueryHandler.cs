@@ -1,5 +1,6 @@
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.CentralStudies;
+using Application.Features.EngineeringSupervision.Visits;
 using Domain.Enums.CentralStudiesBranch;
 using Domain.Enums.EngineeringSupervision;
 using MediatR;
@@ -25,17 +26,27 @@ namespace Application.Features.EngineeringSupervision.Lookups.Queries.GetEnums
                 ["documentSource"] = Values<SupervisionDocumentSource>(SupervisionRules.Name),
                 ["documentStatus"] = Values<SupervisionDocumentStatus>(SupervisionRules.Name),
                 ["committeeRole"] = Values<SupervisionCommitteeRole>(SupervisionRules.Name),
-                ["visitType"] = Values<SupervisionVisitType>(SupervisionRules.Name),
+                // ما يُختار في كل نموذج: زيارة P_03 وفحوصها، وفحوص تقرير لجنة الجودة PC_02_02
+                ["visitType"] = Values<SupervisionVisitType>(SupervisionRules.Name, v => SupervisionVisitRules.IsVisitType((int)v)),
                 ["visitState"] = Values<SupervisionVisitState>(SupervisionRules.Name),
-                ["checkResult"] = Values<SupervisionCheckResult>(SupervisionRules.Name),
+                ["checkResult"] = Values<SupervisionCheckResult>(v => SupervisionRules.Name(v), v => SupervisionVisitRules.IsCheckResult((int)v, quality: false)),
+                ["qualityCheckResult"] = Values<SupervisionCheckResult>(v => SupervisionRules.Name(v, quality: true),
+                    v => SupervisionVisitRules.IsCheckResult((int)v, quality: true)),
+                ["checkedReferences"] = Values<SupervisionCheckedReferences>(SupervisionRules.Name, v => v != SupervisionCheckedReferences.None),
                 ["findingPriority"] = Values<SupervisionFindingPriority>(SupervisionRules.Name),
                 ["findingStatus"] = Values<SupervisionFindingStatus>(SupervisionRules.Name),
                 ["followUpResult"] = Values<SupervisionFollowUpResult>(SupervisionRules.Name),
+                ["acceptanceResult"] = Values<SupervisionAcceptanceResult>(SupervisionRules.Name),
+                ["evaluationRecommendation"] = Values<SupervisionEvaluationRecommendation>(SupervisionRules.Name),
+                ["evaluationGrade"] = Values<SupervisionEvaluationGrade>(SupervisionRules.Name),
+                ["signerRole"] = Values<SupervisionSignerRole>(SupervisionRules.Name),
+                ["approvalDecision"] = Values<SupervisionApprovalDecision>(SupervisionRules.Name),
                 ["entityType"] = Values<SupervisionEntityType>(SupervisionRules.Name),
                 ["logAction"] = Values<SupervisionLogAction>(SupervisionRules.Name)
             });
 
-        private static List<SupervisionEnumValueDto> Values<T>(Func<T, string> name) where T : struct, Enum =>
-            Enum.GetValues<T>().Select(v => new SupervisionEnumValueDto(Convert.ToInt32(v), name(v))).ToList();
+        /// <param name="offered">ما يُعرض للاختيار؛ null = كل القيم</param>
+        private static List<SupervisionEnumValueDto> Values<T>(Func<T, string> name, Func<T, bool>? offered = null) where T : struct, Enum =>
+            Enum.GetValues<T>().Where(v => offered == null || offered(v)).Select(v => new SupervisionEnumValueDto(Convert.ToInt32(v), name(v))).ToList();
     }
 }

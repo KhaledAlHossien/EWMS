@@ -2,11 +2,13 @@ using Domain.Enums.Notifications;
 
 namespace Application.Features.EngineeringSupervision
 {
-    /// <summary>تنبيهات تنفيذ العقود: مدتها، ونتائج زياراتها، وموعد زيارتها التالية، وملاحظاتها المتأخرة</summary>
+    /// <summary>تنبيهات العقود: مدتها، ونتائج زياراتها، وموعد زيارتها التالية، وملاحظاتها المتأخرة، ونهاية ضمانها</summary>
     public sealed partial class SupervisionAlerts
     {
         /// <summary>موعد الزيارة التالية يُذكَّر به قبله بيوم، ليُسجَّل من يخرج إليها</summary>
         private const int NextVisitNoticeDays = 1;
+        /// <summary>نهاية الضمان يُذكَّر بها قبلها بشهر، لتُشكَّل لجنة الاستلام النهائي ويُكشف على الأعمال في موعده</summary>
+        private const int WarrantyNoticeDays = 30;
 
         private async Task<int> ContractTimeAsync(DateTime now)
         {
@@ -86,6 +88,24 @@ namespace Application.Features.EngineeringSupervision
                     $"{ContractLabel(first.ProjectCode, first.ProjectName, first.ContractNumber, first.ContractTitle)}: {references.Count} ملاحظة ({string.Join("، ", references.Take(shown))}{(references.Count > shown ? "، …" : string.Empty)}) — تحقق من معالجتها في زيارة",
                     SupervisionKit.ContractNotice, first.ContractId, now);
                 await _findings.MarkOverdueNotifiedAsync(group.Select(f => f.Id).ToList(), now);
+            }
+            return sent;
+        }
+
+        private async Task<int> WarrantiesAsync(DateTime now)
+        {
+            var sent = 0;
+            foreach (var c in await _contracts.GetWarrantyRowsAsync(now.Date.AddDays(WarrantyNoticeDays)))
+            {
+                var recipients = await _kit.FollowerOrHoldersAsync(c.FollowerUserId, c.BranchId, SupervisionPermissions.CreateAcceptance);
+                if (recipients.Count == 0) continue;
+                var left = (c.WarrantyEnd.Date - now.Date).Days;
+                var when = left < 0 ? $"انتهت مدة ضمانه منذ {SupervisionRules.DaysText(-left)}"
+                    : left == 0 ? "تنتهي مدة ضمانه اليوم" : $"تنتهي مدة ضمانه بعد {SupervisionRules.DaysText(left)}";
+                sent += await _kit.NotifyAsync(recipients, NotificationType.SupervisionWarrantyEnding, left < 0 ? "انتهى ضمان عقد" : "اقتربت نهاية ضمان عقد",
+                    $"{ContractLabel(c.ProjectCode, c.ProjectName, c.Number, c.Title)}: {when} ({c.WarrantyEnd:yyyy/MM/dd}) — تُشكَّل لجنة استلامه النهائي",
+                    SupervisionKit.ContractNotice, c.ContractId, now);
+                await _contracts.MarkWarrantyAlertAsync(c.ContractId, now);
             }
             return sent;
         }

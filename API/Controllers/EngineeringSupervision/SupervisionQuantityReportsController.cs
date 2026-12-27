@@ -17,8 +17,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace API.Controllers.EngineeringSupervision
 {
     /// <summary>
-    /// فرع الإشراف — محاضر حصر الكميات (P_04). مسودة ببنودها (كتابةً أو من Excel) أو بنسبتها المكتوبة وحدها ← صورة موقّعة ← أرشفة
-    /// (SupervisionDocuments/Archive) تدخلها في المنفَّذ من العقد.
+    /// فرع الإشراف — محاضر حصر الكميات (P_04، النوع 5): مسودة ببنودها (كتابةً أو من Excel) أو بنسبتها المكتوبة وحدها ← صورة موقّعة ←
+    /// أرشفة (SupervisionDocuments/Archive) تدخلها في المنفَّذ من العقد. ومعها الحصر الفعلي بعد انتهاء الأعمال (PC_03_02، النوع 42):
+    /// بلجنته، ويُرسل للتوقيع (SupervisionDocuments/Submit) ثم يُؤرشف.
     /// </summary>
     [ApiController]
     [Route("api/SupervisionQuantityReports")]
@@ -29,6 +30,7 @@ namespace API.Controllers.EngineeringSupervision
 
         public SupervisionQuantityReportsController(IMediator mediator) => _mediator = mediator;
 
+        /// <summary>محاضر الحصر والحصر الفعلي؛ kind=5 أو 42 لأحدهما</summary>
         [HttpGet("GetAll")]
         [Authorize(Policy = "ViewSupervisionQuantities")]
         public async Task<ActionResult<PagedResultDto<SupervisionQuantityReportDto>>> GetAll([FromQuery] SupervisionDocumentFilterDto filter)
@@ -36,7 +38,7 @@ namespace API.Controllers.EngineeringSupervision
 
         /// <summary>allItems=true لشاشة الإدخال: كل بنود العقد بما نُفّذ منها قبله (id = 0 لما لم يُكتب)</summary>
         [HttpGet("Get/{id:int}")]
-        [Authorize(Policy = "ViewSupervisionQuantities")]
+        [Authorize(Policy = "AnySupervisionDocumentRead")]
         public async Task<ActionResult<SupervisionQuantityReportDto>> Get(int id, [FromQuery] bool allItems = false)
             => Ok(await _mediator.Send(new GetSupervisionQuantityReportByIdQuery(id, allItems)));
 
@@ -46,12 +48,13 @@ namespace API.Controllers.EngineeringSupervision
         public async Task<ActionResult<SupervisionQuantitySummaryDto>> Summary(int contractId)
             => Ok(await _mediator.Send(new GetSupervisionQuantitySummaryQuery(contractId)));
 
+        /// <summary>kind=5 محضر حصر (الافتراضي)، أو 42 حصر فعلي بأعضاء لجنته لعقد انتهت أعماله</summary>
         [HttpPost("Create")]
         [Authorize(Policy = "CreateSupervisionQuantityReport")]
         public async Task<ActionResult<SupervisionQuantityReportDto>> Create([FromBody] SupervisionQuantityReportFormDto dto)
             => Ok(await _mediator.Send(new CreateSupervisionQuantityReportCommand(dto)));
 
-        /// <summary>المسودة فقط. lines القائمة كاملة، وnull = بلا تغيير</summary>
+        /// <summary>المسودة أو المرفوض. lines القائمة كاملة، وnull = بلا تغيير</summary>
         [HttpPut("Update/{id:int}")]
         [Authorize(Policy = "EditSupervisionQuantityReport")]
         public async Task<ActionResult<SupervisionQuantityReportDto>> Update(int id, [FromBody] SupervisionQuantityReportFormDto dto)
@@ -76,7 +79,7 @@ namespace API.Controllers.EngineeringSupervision
         public async Task<ActionResult<SupervisionItemsImportReportDto>> ImportLines(int id, IFormFile? file, [FromQuery] bool dryRun = true)
             => Ok(await _mediator.Send(new ImportSupervisionQuantityLinesCommand(id, await ExcelUpload.ReadAsync(file), dryRun)));
 
-        /// <summary>مسودة بلا مرفقات ولا يذكرها تقرير مطابقة مواد</summary>
+        /// <summary>مسودة بلا مرفقات ولا تقوم عليها مطابقة مواد أو كشوف</summary>
         [HttpDelete("Delete/{id:int}")]
         [Authorize(Policy = "DeleteSupervisionQuantityReport")]
         public async Task<IActionResult> Delete(int id)

@@ -1,8 +1,8 @@
 namespace Application.DTOs.Response.EngineeringSupervision
 {
     /// <summary>
-    /// رأس الوثيقة، وهو واحد لكل الأنواع: قائمة الوثائق وتفاصيل الأنواع البسيطة تعيده وحده، والزيارة ومحضر الحصر ومطابقة المواد
-    /// تعيده في حقلها document ومعه تفاصيلها.
+    /// رأس الوثيقة، وهو واحد لكل الأنواع: قائمة الوثائق وتفاصيل الأنواع البسيطة تعيده وحده، وما له تفاصيل (زيارة، حصر، مواد،
+    /// استلام، غرامة…) يعيده في حقله document ومعه تفاصيله.
     /// </summary>
     public class SupervisionDocumentDto
     {
@@ -30,20 +30,35 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public DateTime? SiteHandoverDate { get; set; }
         public string? Summary { get; set; }
 
+        /// <summary>1 مسودة، 2 بانتظار التواقيع، 3 مؤرشفة، 4 مرفوضة، 5 ملغاة</summary>
         public int Status { get; set; }
         public string StatusName { get; set; } = string.Empty;
-        /// <summary>سبب الإلغاء، أو سبب آخر إعادة إلى مسودة</summary>
+        /// <summary>سبب الإلغاء، أو آخر رفض، أو آخر إعادة إلى مسودة</summary>
         public string? StatusReason { get; set; }
 
+        /// <summary>تُرسل للتوقيع الإلكتروني (وثائق الإدارة)؛ false = ورقة تُؤرشف بصورتها الموقّعة</summary>
+        public bool IsElectronic { get; set; }
+        /// <summary>آخر إرسال للتوقيع</summary>
+        public DateTime? SubmittedAt { get; set; }
+        /// <summary>التواقيع الإلكترونية المطلوبة وما تم منها (صفر للمسودة)</summary>
+        public int SignaturesCount { get; set; }
+        public int SignedCount { get; set; }
+        /// <summary>أعضاء لجنة يوقّعون على الورق: لا حساب لهم أو لا صلاحية توقيع (تلزم صورته)</summary>
+        public int PaperSigners { get; set; }
+        /// <summary>التواقيع بخطواتها — في التفاصيل فقط، وبعد الإرسال</summary>
+        public List<SupervisionSignatureDto> Signatures { get; set; } = [];
+
         public int AttachmentsCount { get; set; }
-        /// <summary>رُفعت صورة الورقة الموقّعة (شرط الأرشفة)</summary>
+        /// <summary>رُفعت صورة الورقة الموقّعة</summary>
         public bool HasSignedScan { get; set; }
+        /// <summary>تلزمها صورة موقّعة لتُؤرشف</summary>
+        public bool NeedsScan { get; set; }
 
         /// <summary>من وقّع الورقة، أو من خرج إلى الزيارة — في التفاصيل فقط</summary>
         public List<SupervisionPersonDto> People { get; set; } = [];
-        /// <summary>أعضاء اللجنة (للنوع 1) — في التفاصيل فقط</summary>
+        /// <summary>أعضاء اللجنة (قرارات التشكيل 1 و40 و47، ولجنتا الجودة 41 والمساحة 42) — في التفاصيل فقط</summary>
         public List<SupervisionCommitteeMemberDto> Members { get; set; } = [];
-        /// <summary>تنبيهات لا تمنع: تواريخ لا تتسق، تأخر عن المدة، ملاحظات مفتوحة عند الانتهاء — في التفاصيل فقط</summary>
+        /// <summary>تنبيهات لا تمنع: تواريخ لا تتسق، تأخر عن المدة، ملاحظات مفتوحة عند الانتهاء، ما ينقص الاستلام — في التفاصيل فقط</summary>
         public List<string> Warnings { get; set; } = [];
 
         public string CreatedByName { get; set; } = string.Empty;
@@ -55,13 +70,22 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public bool IsMine { get; set; }
         /// <summary>أُدخلت نتائج الزيارة (true لغير الزيارات)</summary>
         public bool ResultsEntered { get; set; }
+        /// <summary>ملاحظات العقد المفتوحة، لما ينتظر إغلاقها (مطابقة الكشوف والاستلام النهائي)؛ صفر لغيره</summary>
+        public int OpenFindings { get; set; }
 
+        /// <summary>المسودة والمرفوضة</summary>
         public bool CanEdit { get; set; }
         public bool CanDelete { get; set; }
         public bool CanAttach { get; set; }
+        /// <summary>إرسالها للتوقيع (في القوائم: ما عدا اكتمال محتواها، وفي التفاصيل كاملاً)</summary>
+        public bool CanSubmit { get; set; }
+        /// <summary>ما ينقصها حتى تُرسل للتوقيع؛ null = جاهزة أو لا تُرسل</summary>
+        public string? SubmitBlockedReason { get; set; }
+        /// <summary>للورقة، ولوثيقة اكتملت تواقيعها ونقصتها صورتها (وما لا ينقصها شيء يُؤرشف بآخر توقيع)</summary>
         public bool CanArchive { get; set; }
-        /// <summary>ما ينقص مسودةً حتى تُؤرشف؛ null = جاهزة (أو ليست مسودة)</summary>
+        /// <summary>ما ينقصها حتى تُؤرشف؛ null = جاهزة، أو ليست مما يُؤرشف الآن</summary>
         public string? ArchiveBlockedReason { get; set; }
+        /// <summary>مؤرشفة تعود لتصحيحها، أو بانتظار التواقيع تُسحب</summary>
         public bool CanReturnToDraft { get; set; }
     }
 }

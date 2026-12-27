@@ -7,7 +7,7 @@ namespace Application.Features.EngineeringSupervision.Visits
 {
     /// <summary>
     /// يطبّق قوائم نموذج النتائج على سجلات العقد: ملاحظات فُتحت في الزيارة، ومتابعات ملاحظات سابقة، وفحوص مرتبطة بها، ثم يفحص
-    /// أن الترتيب الزمني معقول ويعيد حساب حالة الملاحظات. لا يحفظ شيئاً.
+    /// أن الترتيب الزمني معقول ويعيد حساب حالة الملاحظات. لا يحفظ شيئاً. وتقرير لجنة الجودة كشف مثلها بقوائمه نفسها.
     /// </summary>
     public sealed class SupervisionVisitResultsWriter
     {
@@ -31,6 +31,13 @@ namespace Application.Features.EngineeringSupervision.Visits
 
         private bool IsOwn(SupervisionFinding finding) => finding.OpenedInDocumentId == _document.Id;
 
+        private static bool IsQuality(SupervisionDocument document) => document.Kind == SupervisionDocumentKind.QualityReport;
+
+        /// <summary>«الزيارة P03-26-0004»، أو «تقرير الجودة PC0202-26-0001»</summary>
+        private static string Label(SupervisionDocument document) => $"{(IsQuality(document) ? "تقرير الجودة" : "الزيارة")} {document.Number}";
+
+        private string This => IsQuality(_document) ? "هذا التقرير" : "هذه الزيارة";
+
         /// <summary>ملاحظات الزيارة نفسها: يُعدَّل الموجود، ويُضاف الجديد بالمرجع التالي، ويُحذف ما غاب ما لم تتابعه زيارة أخرى</summary>
         /// <returns>الملاحظات بترتيب النموذج (لربط الفحوص بها)</returns>
         public List<SupervisionFinding> SaveFindings(IReadOnlyList<SupervisionVisitFindingFormDto> forms)
@@ -46,7 +53,7 @@ namespace Application.Features.EngineeringSupervision.Visits
                 if (form.Id is int id and > 0)
                 {
                     if (!own.TryGetValue(id, out finding) || !seen.Add(id))
-                        throw new KeyNotFoundException($"{place}: غير موجودة في هذه الزيارة — أعد تحميل الصفحة ثم أعد المحاولة");
+                        throw new KeyNotFoundException($"{place}: غير موجودة في {This} — أعد تحميل الصفحة ثم أعد المحاولة");
                 }
                 else
                 {
@@ -87,7 +94,7 @@ namespace Application.Features.EngineeringSupervision.Visits
         public static void EnsureNotFollowed(SupervisionFinding finding)
         {
             if (finding.FollowUps.FirstOrDefault(f => f.DocumentId != finding.OpenedInDocumentId) is { } followUp)
-                throw new InvalidOperationException($"الملاحظة {finding.RefNumber} تابعتها الزيارة {followUp.Document.Number} — لا تُحذف");
+                throw new InvalidOperationException($"الملاحظة {finding.RefNumber} تابعتها {Label(followUp.Document)} — لا تُحذف");
         }
 
         /// <summary>متابعة واحدة لكل ملاحظة سابقة في الزيارة؛ وما غاب عن القائمة تُرفع متابعته</summary>
@@ -99,8 +106,8 @@ namespace Application.Features.EngineeringSupervision.Visits
                 var (form, place) = (forms[n], $"المتابعة {n + 1}");
                 var finding = _findings.FirstOrDefault(f => f.Id != 0 && f.Id == form.FindingId)
                     ?? throw new KeyNotFoundException($"{place}: الملاحظة غير موجودة على هذا العقد");
-                if (IsOwn(finding)) throw new InvalidOperationException($"{place}: الملاحظة {finding.RefNumber} فُتحت في هذه الزيارة — تُتابَع في زيارة لاحقة");
-                if (!seen.Add(finding.Id)) throw new InvalidOperationException($"{place}: الملاحظة {finding.RefNumber} مكررة — تُتابَع مرة واحدة في الزيارة");
+                if (IsOwn(finding)) throw new InvalidOperationException($"{place}: الملاحظة {finding.RefNumber} فُتحت في {This} — تُتابَع في زيارة لاحقة");
+                if (!seen.Add(finding.Id)) throw new InvalidOperationException($"{place}: الملاحظة {finding.RefNumber} مكررة — تُتابَع مرة واحدة في {This}");
 
                 var followUp = finding.FollowUps.FirstOrDefault(f => f.DocumentId == _document.Id);
                 if (followUp == null)
@@ -163,19 +170,19 @@ namespace Application.Features.EngineeringSupervision.Visits
                 if (IsOwn(finding))
                 {
                     if (finding.FollowUps.FirstOrDefault(f => SupervisionFindingRules.VisitedAt(f.Document) < visitedAt) is { } earlier)
-                        throw new InvalidOperationException($"الزيارة {earlier.Document.Number} تابعت الملاحظة {finding.RefNumber} في {SupervisionFindingRules.VisitedAt(earlier.Document):yyyy/MM/dd HH:mm} — لا تكون هذه الزيارة بعدها");
+                        throw new InvalidOperationException($"{Label(earlier.Document)} تابعت الملاحظة {finding.RefNumber} في {SupervisionFindingRules.VisitedAt(earlier.Document):yyyy/MM/dd HH:mm} — لا يكون تاريخ {This} بعدها");
                     continue;
                 }
                 var mine = finding.FollowUps.FirstOrDefault(f => f.DocumentId == _document.Id);
                 if (mine == null) continue;
                 if (SupervisionFindingRules.VisitedAt(finding.OpenedIn) > visitedAt)
-                    throw new InvalidOperationException($"الملاحظة {finding.RefNumber} فُتحت في زيارة لاحقة ({SupervisionFindingRules.VisitedAt(finding.OpenedIn):yyyy/MM/dd}) — لا تُتابَع في زيارة أقدم منها");
+                    throw new InvalidOperationException($"الملاحظة {finding.RefNumber} فُتحت في زيارة لاحقة ({SupervisionFindingRules.VisitedAt(finding.OpenedIn):yyyy/MM/dd}) — لا تُتابَع في كشف أقدم منها");
                 var others = finding.FollowUps.Where(f => f != mine).ToList();
                 if (others.FirstOrDefault(f => f.Result == SupervisionFollowUpResult.Closed) is { } closing
                     && SupervisionFindingRules.VisitedAt(closing.Document) <= visitedAt)
-                    throw new InvalidOperationException($"الملاحظة {finding.RefNumber} أُغلقت في الزيارة {closing.Document.Number} — إن عادت المشكلة فافتح ملاحظة جديدة");
+                    throw new InvalidOperationException($"الملاحظة {finding.RefNumber} أُغلقت في {Label(closing.Document)} — إن عادت المشكلة فافتح ملاحظة جديدة");
                 if (mine.Result == SupervisionFollowUpResult.Closed && others.Any(f => SupervisionFindingRules.VisitedAt(f.Document) > visitedAt))
-                    throw new InvalidOperationException($"الملاحظة {finding.RefNumber} تابعتها زيارة لاحقة — لا تُغلق من زيارة أقدم منها");
+                    throw new InvalidOperationException($"الملاحظة {finding.RefNumber} تابعتها زيارة لاحقة — لا تُغلق من كشف أقدم منها");
             }
         }
 
@@ -195,10 +202,10 @@ namespace Application.Features.EngineeringSupervision.Visits
             {
                 if (refs.Count > 0) lines.Add($"{label}: {Refs(refs)}");
             }
-            Line("ملاحظات الزيارة", _findings.Where(IsOwn).Select(f => f.RefNumber).ToList());
+            Line(IsQuality(_document) ? "ملاحظات التقرير" : "ملاحظات الزيارة", _findings.Where(IsOwn).Select(f => f.RefNumber).ToList());
             Line("أغلقت الملاحظات", mine.Where(m => m.Result == SupervisionFollowUpResult.Closed).Select(m => m.RefNumber).ToList());
             Line("متابعة مطلوبة", mine.Where(m => m.Result == SupervisionFollowUpResult.Continues).Select(m => m.RefNumber).ToList());
-            if (_document.Visit!.Checks.Count(c => c.Result == SupervisionCheckResult.NonConforming) is > 0 and var nonConforming)
+            if (_document.Visit!.Checks.Count(c => SupervisionVisitRules.IsNonConforming(c.Result)) is > 0 and var nonConforming)
                 lines.Add($"فحوص غير مطابقة: {nonConforming}");
             return string.Join("\n", lines);
         }

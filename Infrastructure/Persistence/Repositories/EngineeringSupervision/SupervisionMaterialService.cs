@@ -14,14 +14,13 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public Task<SupervisionMaterialReport?> GetWithLinesAsync(int documentId) =>
             _context.SupervisionMaterialReports.Include(r => r.Lines.OrderBy(l => l.SortOrder)).FirstOrDefaultAsync(r => r.DocumentId == documentId);
 
-        private IQueryable<SupervisionDocument> EndOfWorks => _context.SupervisionDocuments
-            .Where(d => d.Kind == SupervisionDocumentKind.EndOfWorks && d.Status == SupervisionDocumentStatus.Archived);
-
-        public async Task<Dictionary<int, SupervisionMaterialReportDto>> GetDtosAsync(IReadOnlyCollection<int> ids) =>
-            (await _context.SupervisionMaterialReports.AsNoTracking().Where(r => ids.Contains(r.DocumentId))
+        public async Task<Dictionary<int, SupervisionMaterialReportDto>> GetDtosAsync(IReadOnlyCollection<int> ids)
+        {
+            var rows = await _context.SupervisionMaterialReports.AsNoTracking().Where(r => ids.Contains(r.DocumentId))
                 .Select(r => new
                 {
                     r.DocumentId,
+                    ContractId = r.Document.ContractId!.Value,
                     Dto = new SupervisionMaterialReportDto
                     {
                         WarehouseName = r.WarehouseName,
@@ -33,16 +32,29 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                         ControlReportDate = r.ControlReportDate,
                         QuantityReportId = r.QuantityReportId,
                         QuantityReportNumber = r.QuantityReport == null ? null : r.QuantityReport.Document.PaperNumber ?? r.QuantityReport.Document.Number,
-                        QuantityReportDate = r.QuantityReport == null ? null : r.QuantityReport.Document.DocumentDate,
-                        EndOfWorksNumber = EndOfWorks.Where(d => d.ContractId == r.Document.ContractId).Select(d => d.PaperNumber ?? d.Number).FirstOrDefault(),
-                        EndOfWorksDate = EndOfWorks.Where(d => d.ContractId == r.Document.ContractId).Select(d => (DateTime?)d.DocumentDate).FirstOrDefault(),
-                        LinesCount = r.Lines.Count,
-                        DifferencesCount = r.Lines.Count(l => l.WithdrawnQuantity - l.ExecutedQuantity - l.ReturnedQuantity != 0),
-                        DifferencesValue = r.Lines.Sum(l => Math.Round((l.WithdrawnQuantity - l.ExecutedQuantity - l.ReturnedQuantity) * (l.UnitPrice ?? 0), 2))
+                        QuantityReportDate = r.QuantityReport == null ? null : r.QuantityReport.Document.DocumentDate
                     }
                 })
-                .ToListAsync())
-            .ToDictionary(r => r.DocumentId, r => r.Dto);
+                .ToListAsync();
+
+            var ended = await MilestonesAsync(rows.Select(r => r.ContractId), SupervisionDocumentKind.EndOfWorks);
+            var totals = await _context.SupervisionMaterialLines.Where(l => ids.Contains(l.ReportId)).GroupBy(l => l.ReportId)
+                .Select(g => new
+                {
+                    g.Key,
+                    Lines = g.Count(),
+                    Differences = g.Count(l => l.WithdrawnQuantity - l.ExecutedQuantity - l.ReturnedQuantity != 0),
+                    Value = g.Sum(l => Math.Round((l.WithdrawnQuantity - l.ExecutedQuantity - l.ReturnedQuantity) * (l.UnitPrice ?? 0), 2))
+                })
+                .ToDictionaryAsync(g => g.Key);
+            foreach (var row in rows)
+            {
+                if (ended.TryGetValue(row.ContractId, out var end)) (row.Dto.EndOfWorksNumber, row.Dto.EndOfWorksDate) = (end.Number, end.Date);
+                if (totals.TryGetValue(row.DocumentId, out var total))
+                    (row.Dto.LinesCount, row.Dto.DifferencesCount, row.Dto.DifferencesValue) = (total.Lines, total.Differences, total.Value);
+            }
+            return rows.ToDictionary(r => r.DocumentId, r => r.Dto);
+        }
 
         public Task<List<SupervisionMaterialLineDto>> GetLinesAsync(int documentId) =>
             _context.SupervisionMaterialLines.AsNoTracking().Where(l => l.ReportId == documentId).OrderBy(l => l.SortOrder)

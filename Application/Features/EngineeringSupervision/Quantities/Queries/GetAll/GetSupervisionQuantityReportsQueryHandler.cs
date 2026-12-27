@@ -1,7 +1,7 @@
 using Application.DTOs.Response.Common;
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Documents;
 using Application.Interfaces.EngineeringSupervision;
-using Domain.Enums.EngineeringSupervision;
 using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Quantities.Queries.GetAll
@@ -24,7 +24,7 @@ namespace Application.Features.EngineeringSupervision.Quantities.Queries.GetAll
             var viewer = await _kit.ViewerAsync();
             var (page, pageSize) = SupervisionRules.NormalizePaging(request.Filter.Page, request.Filter.PageSize);
             var (headers, total) = await _service.SearchAsync(request.Filter, SupervisionRules.BranchLimit(viewer),
-                [SupervisionDocumentKind.QuantityReport], viewer.Id, page, pageSize);
+                SupervisionDocumentRules.QuantityKinds, viewer.Id, page, pageSize);
             return new PagedResultDto<SupervisionQuantityReportDto>
             {
                 Items = await _support.ListAsync(headers, viewer), TotalCount = total, Page = page, PageSize = pageSize

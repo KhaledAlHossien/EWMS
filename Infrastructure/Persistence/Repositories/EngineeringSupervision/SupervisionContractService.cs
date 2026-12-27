@@ -20,8 +20,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             return query.FirstOrDefaultAsync(c => c.Id == id);
         }
 
-        private IQueryable<SupervisionContractDto> Rows(IQueryable<SupervisionContract> query) =>
-            query.AsNoTracking().Select(c => new SupervisionContractDto
+        /// <summary>الأسطر وحدها، ثم كل عدد ومجموع باستعلام صغير (للسبب المكتوب في SupervisionDocumentService.GetDtosAsync)</summary>
+        private async Task<List<SupervisionContractDto>> RowsAsync(IReadOnlyCollection<int> ids)
+        {
+            var rows = await _context.SupervisionContracts.AsNoTracking().Where(c => ids.Contains(c.Id)).Select(c => new SupervisionContractDto
             {
                 Id = c.Id,
                 ProjectId = c.ProjectId,
@@ -59,25 +61,41 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     WarrantyMonths = c.WarrantyMonths
                 },
                 PaymentTerms = c.PaymentTerms,
-                ItemsCount = c.Items.Count,
-                ItemsTotal = c.Items.Any() ? c.Items.Sum(i => Math.Round(i.Quantity * i.UnitPrice, 2)) : null,
-                GuaranteesCount = c.Guarantees.Count,
-                AttachmentsCount = _context.SupervisionAttachments.Count(a => a.ContractId == c.Id),
-                DocumentsCount = _context.SupervisionDocuments.Count(d => d.ContractId == c.Id),
-                DraftDocumentsCount = _context.SupervisionDocuments.Count(d => d.ContractId == c.Id && d.Status == SupervisionDocumentStatus.Draft),
-                FinalGuaranteeHeld = c.Guarantees
-                    .Where(g => g.Kind == SupervisionGuaranteeKind.Final && g.Status == SupervisionGuaranteeStatus.Held && g.Currency == c.Currency)
-                    .Sum(g => g.Amount),
-                FinalGuaranteeExempt = c.Guarantees.Any(g => g.Kind == SupervisionGuaranteeKind.Final
-                    && g.Status == SupervisionGuaranteeStatus.Held && g.Form == SupervisionGuaranteeForm.Exemption),
                 CreatedByName = c.CreatedBy.FullName,
                 CreatedAt = c.CreatedAt,
                 UpdatedAt = c.UpdatedAt,
                 RowVersion = c.RowVersion
-            });
+            }).ToListAsync();
+            if (rows.Count == 0) return rows;
 
-        public Task<SupervisionContractDto?> GetDtoAsync(int id) =>
-            Rows(_context.SupervisionContracts.Where(c => c.Id == id)).FirstOrDefaultAsync();
+            var items = await _context.SupervisionContractItems.Where(i => ids.Contains(i.ContractId)).GroupBy(i => i.ContractId)
+                .Select(g => new { g.Key, Count = g.Count(), Total = g.Sum(i => Math.Round(i.Quantity * i.UnitPrice, 2)) }).ToDictionaryAsync(g => g.Key);
+            var guarantees = (await _context.SupervisionGuarantees.AsNoTracking().Where(g => g.ContractId != null && ids.Contains(g.ContractId.Value))
+                .Select(g => new { ContractId = g.ContractId!.Value, g.Kind, g.Status, g.Form, g.Currency, g.Amount }).ToListAsync()).ToLookup(g => g.ContractId);
+            var documents = await _context.SupervisionDocuments.Where(d => d.ContractId != null && ids.Contains(d.ContractId.Value)).GroupBy(d => d.ContractId!.Value)
+                .Select(g => new
+                {
+                    g.Key,
+                    Count = g.Count(),
+                    Drafts = g.Count(d => d.Status != SupervisionDocumentStatus.Archived && d.Status != SupervisionDocumentStatus.Cancelled)
+                }).ToDictionaryAsync(g => g.Key);
+            var files = await _context.SupervisionAttachments.Where(a => a.ContractId != null && ids.Contains(a.ContractId.Value)).GroupBy(a => a.ContractId!.Value)
+                .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
+
+            foreach (var row in rows)
+            {
+                if (items.TryGetValue(row.Id, out var priced)) (row.ItemsCount, row.ItemsTotal) = (priced.Count, priced.Total);
+                if (documents.TryGetValue(row.Id, out var papers)) (row.DocumentsCount, row.DraftDocumentsCount) = (papers.Count, papers.Drafts);
+                row.AttachmentsCount = files.GetValueOrDefault(row.Id);
+                row.GuaranteesCount = guarantees[row.Id].Count();
+                var held = guarantees[row.Id].Where(g => g.Kind == SupervisionGuaranteeKind.Final && g.Status == SupervisionGuaranteeStatus.Held).ToList();
+                row.FinalGuaranteeHeld = held.Where(g => (int)g.Currency == row.Currency).Sum(g => g.Amount);
+                row.FinalGuaranteeExempt = held.Any(g => g.Form == SupervisionGuaranteeForm.Exemption);
+            }
+            return rows;
+        }
+
+        public async Task<SupervisionContractDto?> GetDtoAsync(int id) => (await RowsAsync([id])).SingleOrDefault();
 
         public async Task<(List<SupervisionContractDto> Items, int Total)> SearchAsync(SupervisionContractFilterDto filter, int? branchLimit, int page, int pageSize)
         {
@@ -105,8 +123,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             var ids = await query.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
                 .Skip((page - 1) * pageSize).Take(pageSize).Select(c => c.Id).ToListAsync();
             if (ids.Count == 0) return ([], total);
-            var rows = await Rows(_context.SupervisionContracts.Where(c => ids.Contains(c.Id))).ToListAsync();
-            return (rows.OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
+            return ((await RowsAsync(ids)).OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
         }
 
         public async Task<List<SupervisionContractItemDto>> GetItemsAsync(int contractId) =>
@@ -148,6 +165,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public async Task<HashSet<int>> GetUsedItemIdsAsync(int contractId) =>
         [
             .. await _context.SupervisionQuantityLines.Where(l => l.ContractItem.ContractId == contractId).Select(l => l.ContractItemId).Distinct().ToListAsync(),
+            .. await _context.SupervisionPriceMatchLines.Where(l => l.ContractItem.ContractId == contractId).Select(l => l.ContractItemId).Distinct().ToListAsync(),
             .. await _context.SupervisionVisitChecks.Where(c => c.ContractItem!.ContractId == contractId).Select(c => c.ContractItemId!.Value).Distinct().ToListAsync(),
             .. await _context.SupervisionFindings.Where(f => f.ContractItem!.ContractId == contractId).Select(f => f.ContractItemId!.Value).Distinct().ToListAsync()
         ];
@@ -194,5 +212,23 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         public Task MarkTimeAlertAsync(int contractId, int level) =>
             MarkAsync(_context.SupervisionContracts.Where(c => c.Id == contractId), c => c.TimeAlertPercent = level);
+
+        public async Task<List<SupervisionWarrantyRow>> GetWarrantyRowsAsync(DateTime until)
+        {
+            var day = until.Date;
+            return (await _context.SupervisionContracts.AsNoTracking()
+                .Where(c => c.Status == SupervisionContractStatus.ProvisionallyAccepted && c.WarrantyEnd != null && c.WarrantyEnd <= day && c.WarrantyAlertAt == null
+                    && (c.Project.Status == SupervisionProjectStatus.Running || c.Project.Status == SupervisionProjectStatus.Suspended)
+                    // بدأت خطوات استلامه النهائي فلا تذكير بها
+                    && !_context.SupervisionDocuments.Any(d => d.ContractId == c.Id && d.Kind == SupervisionDocumentKind.FinalCommittee
+                        && d.Status != SupervisionDocumentStatus.Rejected && d.Status != SupervisionDocumentStatus.Cancelled))
+                .Select(c => new { c.Id, c.Number, c.Title, c.WarrantyEnd, c.Project.BranchId, c.Project.FollowerUserId, c.Project.Code, c.Project.Name })
+                .ToListAsync())
+            .Select(c => new SupervisionWarrantyRow(c.Id, c.Number, c.Title, c.WarrantyEnd!.Value, c.BranchId, c.FollowerUserId, c.Code, c.Name))
+            .ToList();
+        }
+
+        public Task MarkWarrantyAlertAsync(int contractId, DateTime at) =>
+            MarkAsync(_context.SupervisionContracts.Where(c => c.Id == contractId), c => c.WarrantyAlertAt = at);
     }
 }
