@@ -11,6 +11,7 @@ namespace Application.Features.EngineeringSupervision
     /// - مشروع جارٍ انقطع تحديثه مدة الإعدادات (30 يوماً): مرة لكل انقطاع، فالعمل ميداني ويُدخل بعد العودة.
     /// - العقود (SupervisionAlerts.Contracts.cs): مدة العقد عند 25% و50% و75% وقرب نهايتها وانتهائها، ونتائج زيارة لم تُدخل بعد
     ///   مهلتها، وموعد الزيارة التالية، وملاحظات فات موعد معالجتها، وقرب نهاية الضمان. مرة لكل منها.
+    /// - عمليات التعاقد (SupervisionAlerts.Tenders.cs): موعد فض بلا لجنة، وفتح تأخر، ومهلة انتهت.
     /// من لا مستقبِل له لا يُعلَّم مُرسلاً، فيصل حين يوجد متابع أو صاحب صلاحية.
     /// </summary>
     public sealed partial class SupervisionAlerts
@@ -20,23 +21,25 @@ namespace Application.Features.EngineeringSupervision
         private readonly ISupervisionContractService _contracts;
         private readonly ISupervisionVisitService _visits;
         private readonly ISupervisionFindingService _findings;
+        private readonly ISupervisionTenderService _tenders;
         private readonly SupervisionKit _kit;
 
         public SupervisionAlerts(ISupervisionGuaranteeService guarantees, ISupervisionProjectService projects, ISupervisionContractService contracts,
-            ISupervisionVisitService visits, ISupervisionFindingService findings, SupervisionKit kit)
+            ISupervisionVisitService visits, ISupervisionFindingService findings, ISupervisionTenderService tenders, SupervisionKit kit)
         {
             _guarantees = guarantees;
             _projects = projects;
             _contracts = contracts;
             _visits = visits;
             _findings = findings;
+            _tenders = tenders;
             _kit = kit;
         }
 
         public async Task<int> RunAsync(DateTime now) =>
             await GuaranteesAsync(now) + await StaleProjectsAsync(now)
             + await ContractTimeAsync(now) + await VisitResultsAsync(now) + await NextVisitsAsync(now) + await OverdueFindingsAsync(now)
-            + await WarrantiesAsync(now);
+            + await WarrantiesAsync(now) + await TendersAsync(now);
 
         private async Task<int> GuaranteesAsync(DateTime now)
         {

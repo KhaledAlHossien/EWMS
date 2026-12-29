@@ -14,6 +14,9 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int ContractorId { get; set; }
         public string ContractorName { get; set; } = string.Empty;
         public string? ContractorCompany { get; set; }
+        /// <summary>عملية التعاقد التي أُنشئ من ترسيتها (مقاوله منها فلا يتغير)؛ null = أُضيف مباشرة</summary>
+        public int? TenderId { get; set; }
+        public string? TenderNumber { get; set; }
 
         public string? Number { get; set; }
         public string Title { get; set; } = string.Empty;

@@ -17,18 +17,17 @@ namespace Application.Features.EngineeringSupervision.Approvals.Commands.Decide
     /// </summary>
     public class DecideSupervisionApprovalCommandHandler : IRequestHandler<DecideSupervisionApprovalCommand, SupervisionDocumentDto>
     {
-        private const int MaxAttempts = 15;
-
         private readonly ISupervisionApprovalService _approvals;
         private readonly ISupervisionDocumentService _service;
         private readonly IUserSignatureService _signatures;
         private readonly SupervisionDocumentSupport _documents;
         private readonly SupervisionApprovalSupport _support;
         private readonly SupervisionDocumentArchiver _archiver;
+        private readonly ISupervisionRetry _retry;
         private readonly SupervisionKit _kit;
 
         public DecideSupervisionApprovalCommandHandler(ISupervisionApprovalService approvals, ISupervisionDocumentService service, IUserSignatureService signatures,
-            SupervisionDocumentSupport documents, SupervisionApprovalSupport support, SupervisionDocumentArchiver archiver, SupervisionKit kit)
+            SupervisionDocumentSupport documents, SupervisionApprovalSupport support, SupervisionDocumentArchiver archiver, ISupervisionRetry retry, SupervisionKit kit)
         {
             _approvals = approvals;
             _service = service;
@@ -36,24 +35,14 @@ namespace Application.Features.EngineeringSupervision.Approvals.Commands.Decide
             _documents = documents;
             _support = support;
             _archiver = archiver;
+            _retry = retry;
             _kit = kit;
         }
 
         public async Task<SupervisionDocumentDto> Handle(DecideSupervisionApprovalCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            for (var attempt = 1; ; attempt++)
-            {
-                try
-                {
-                    return await DecideAsync(request, viewer);
-                }
-                catch (SupervisionConflictException) when (attempt < MaxAttempts)
-                {
-                    _service.Forget();
-                    await Task.Delay(Random.Shared.Next(10, 40) * attempt, ct);
-                }
-            }
+            return await _retry.RunAsync(() => DecideAsync(request, viewer), ct);
         }
 
         private async Task<SupervisionDocumentDto> DecideAsync(DecideSupervisionApprovalCommand request, Viewer viewer)
@@ -61,7 +50,7 @@ namespace Application.Features.EngineeringSupervision.Approvals.Commands.Decide
             var documentId = await _approvals.GetDocumentIdAsync(request.Id)
                 ?? throw new KeyNotFoundException("هذا التوقيع لم يعد مطلوباً: سُحبت الوثيقة أو أُعيد إرسالها — أعد تحميل الصفحة");
             var document = await _documents.LoadAsync(documentId, viewer);
-            SupervisionRules.EnsureOpen(document.Project);
+            SupervisionDocumentSupport.EnsureOpen(document);
             var row = Row(document, request.Id, viewer);
             var capacity = SupervisionSigningRules.Capacity(row.Kind, row.Role, row.Title);
             if (request.Dto.DeductionAmount != null && !SupervisionSigningRules.IsClearance(document.Kind, row.Role))
@@ -138,9 +127,10 @@ namespace Application.Features.EngineeringSupervision.Approvals.Commands.Decide
         /// <summary>من أعدّها، وإلا من يعدّل نوعها إن أُوقف حسابه</summary>
         private async Task NotifyPreparerAsync(SupervisionDocument document, Viewer viewer, DateTime now, string title, string message)
         {
-            var recipients = await _kit.FollowerOrHoldersAsync(document.CreatedByUserId, document.Project.BranchId, SupervisionDocumentRules.PermissionsOf(document.Kind).Edit);
+            var recipients = await _kit.FollowerOrHoldersAsync(document.CreatedByUserId, document.BranchId, SupervisionDocumentRules.PermissionsOf(document.Kind).Edit);
             await _kit.NotifyAsync(recipients.Where(id => id != viewer.Id), NotificationType.SupervisionDocumentDecided, title,
-                $"{document.Project.Code} — {SupervisionDocumentSupport.Label(document)}: {message}", SupervisionKit.DocumentNotice, document.Id, now);
+                $"{document.Project?.Code ?? SupervisionDocumentSupport.ProjectText(document)} — {SupervisionDocumentSupport.Label(document)}: {message}",
+                SupervisionKit.DocumentNotice, document.Id, now);
         }
     }
 }

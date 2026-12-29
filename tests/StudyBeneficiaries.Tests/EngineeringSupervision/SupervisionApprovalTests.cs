@@ -264,7 +264,7 @@ public sealed class SupervisionApprovalTests : IDisposable
         var sent = await _w.Submit(letter.Document.Id);
         await _w.As(Head, new TerminateSupervisionContractCommand(sent.Contract!.Id, new SupervisionReasonDto { Reason = "خلاف مع المقاول" }));
         Assert.True((await _w.Header(sent.Id)).Signatures[0].CanDecide);   // غرامة عقد مفسوخ تبقى مستحقة
-        await _w.As(Head, new ChangeSupervisionProjectStatusCommand(sent.ProjectId, new SupervisionProjectStatusFormDto { Status = 4, Reason = "أُلغي المشروع" }));
+        await _w.As(Head, new ChangeSupervisionProjectStatusCommand(sent.ProjectId!.Value, new SupervisionProjectStatusFormDto { Status = 4, Reason = "أُلغي المشروع" }));
         await Assert.ThrowsAsync<InvalidOperationException>(() => _w.Decide(sent.Signatures[0].Id, SignerOf(Role.Contracts)));
         Assert.All((await _w.Header(sent.Id)).Signatures, s => Assert.False(s.CanDecide));
         Assert.False((await _w.Header(sent.Id)).CanReturnToDraft);
@@ -274,7 +274,7 @@ public sealed class SupervisionApprovalTests : IDisposable
     public async Task Paper_documents_are_not_sent_and_electronic_ones_are_not_edited_from_the_documents_page()
     {
         var (letter, _) = await Penalty();
-        var project = letter.Document.ProjectId;
+        var project = letter.Document.ProjectId!.Value;
         var minutes = await _w.AddDocument(DocumentForm(project, SupervisionDocumentKind.MeetingMinutes));
         Assert.Equal((false, false), (minutes.IsElectronic, minutes.CanSubmit));
         Assert.Contains("بصورتها الموقّعة", await Refused<InvalidOperationException>(() => _w.Submit(minutes.Id)), StringComparison.Ordinal);

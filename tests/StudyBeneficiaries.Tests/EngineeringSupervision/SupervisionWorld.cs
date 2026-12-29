@@ -337,6 +337,8 @@ internal sealed partial class SupervisionWorld : IDisposable
 
         public Task<int> NextAsync(SupervisionDocumentKind kind, int year) =>
             Task.FromResult(_last[(kind, year)] = _last.GetValueOrDefault((kind, year)) + 1);
+
+        public Task<int> NextTenderAsync(int year) => NextAsync(0, year);
     }
 
     private sealed class SilentPublisher : IDataChangePublisher

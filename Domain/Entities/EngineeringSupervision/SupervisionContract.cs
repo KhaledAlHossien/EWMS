@@ -17,6 +17,10 @@ namespace Domain.Entities.EngineeringSupervision
         public int ContractorId { get; set; }
         public SupervisionContractor Contractor { get; set; } = null!;
 
+        /// <summary>عملية التعاقد التي رست عليه (عقد واحد سارٍ لكل عملية)؛ فارغ = عقد أُضيف مباشرة</summary>
+        public int? TenderId { get; set; }
+        public SupervisionTender? Tender { get; set; }
+
         /// <summary>رقم العقد الرسمي — فريد، ويلزم عند التوقيع</summary>
         public string? Number { get; set; }
         /// <summary>موضوع العقد</summary>
@@ -73,5 +77,7 @@ namespace Domain.Entities.EngineeringSupervision
 
         public List<SupervisionContractItem> Items { get; set; } = [];
         public List<SupervisionGuarantee> Guarantees { get; set; } = [];
+        /// <summary>بطاقة التحقق قبل التوقيع</summary>
+        public List<SupervisionChecklistAnswer> Answers { get; set; } = [];
     }
 }

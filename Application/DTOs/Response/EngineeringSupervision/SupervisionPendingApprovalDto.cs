@@ -19,13 +19,18 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public string DocumentNumber { get; set; } = string.Empty;
         public DateTime DocumentDate { get; set; }
 
-        public int ProjectId { get; set; }
-        public string ProjectCode { get; set; } = string.Empty;
-        public string ProjectName { get; set; } = string.Empty;
+        /// <summary>فارغة لقراري لجنتي الفض</summary>
+        public int? ProjectId { get; set; }
+        public string? ProjectCode { get; set; }
+        public string? ProjectName { get; set; }
         public int? ContractId { get; set; }
         public string? ContractNumber { get; set; }
         public string? ContractTitle { get; set; }
         public string? ContractorName { get; set; }
+        /// <summary>لوثائق التعاقد</summary>
+        public int? TenderId { get; set; }
+        public string? TenderNumber { get; set; }
+        public string? TenderTitle { get; set; }
 
         /// <summary>ينتظر منذ: آخر توقيع قبله، وإلا الإرسال</summary>
         public DateTime WaitingSince { get; set; }

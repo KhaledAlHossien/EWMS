@@ -82,6 +82,14 @@ namespace Application
             services.AddScoped<Application.Features.EngineeringSupervision.Evaluations.SupervisionEvaluationSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.FollowUp.SupervisionFollowUpSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.Attachments.SupervisionAttachmentSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Tenders.SupervisionTenderSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Tenders.SupervisionTenderEffects>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Tenders.SupervisionTenderNotices>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Bids.SupervisionBidSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.TenderSessions.SupervisionTenderSessionSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.TenderAwards.SupervisionTenderAwardSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Complaints.SupervisionComplaintSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Contracts.SupervisionContractChecklistSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.SupervisionAlerts>();
 
             // بقية الميزات: الدوال المشتركة بين عملياتها — صنف «Support» لكل ميزة بالنمط نفسه

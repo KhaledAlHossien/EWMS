@@ -2,8 +2,9 @@ namespace Application.DTOs.Request.EngineeringSupervision
 {
     public class SupervisionGuaranteeFormDto
     {
-        /// <summary>عند الإضافة فقط</summary>
-        public int ContractId { get; set; }
+        /// <summary>عند الإضافة فقط، أحدهما: عقد، أو عرض في عملية تعاقد (تأمينه أولي)</summary>
+        public int? ContractId { get; set; }
+        public int? BidId { get; set; }
         /// <summary>1 أولي، 2 نهائي</summary>
         public int Kind { get; set; }
         /// <summary>1 كفالة مصرفية، 2 شيك مصدق، 3 نقدي، 4 إعفاء</summary>

@@ -1,6 +1,7 @@
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.Approvals;
+using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -15,11 +16,13 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         public Task<SupervisionDocument?> GetByIdAsync(int id) =>
             _context.SupervisionDocuments
-                .Include(d => d.Project).Include(d => d.Contract!.Contractor)
+                .Include(d => d.Branch).Include(d => d.Project).Include(d => d.Contract!.Contractor)
                 .Include(d => d.Approvals).Include(d => d.Members)
                 .Include(d => d.Visit).Include(d => d.QuantityReport).Include(d => d.MaterialReport)
                 .Include(d => d.Acceptance!.CommitteeDocument.Members).Include(d => d.PriceMatch)
                 .Include(d => d.InvestmentHandover).Include(d => d.Penalty).Include(d => d.Evaluation)
+                .Include(d => d.Tender!.Project).Include(d => d.Session!.CommitteeDocument.Members).Include(d => d.Session!.RecommendedBid!.Contractor)
+                .Include(d => d.Award!.Session.CommitteeDocument.Members).Include(d => d.Award!.Session.Document.Members).Include(d => d.Award!.Bid.Contractor)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(d => d.Id == id);
 
@@ -35,17 +38,21 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             var rows = await _context.SupervisionDocuments.AsNoTracking().Where(d => ids.Contains(d.Id)).Select(d => new
             {
                 CommitteeId = d.Kind == SupervisionDocumentKind.QualityReport || d.Kind == SupervisionDocumentKind.QuantitySurvey ? d.Id
-                    : d.Acceptance == null ? (int?)null : d.Acceptance.CommitteeDocumentId,
+                    : d.Acceptance != null ? d.Acceptance.CommitteeDocumentId
+                    : d.Session != null ? d.Session.CommitteeDocumentId
+                    : d.Award != null ? d.Award.Session.CommitteeDocumentId : (int?)null,
+                // متممو جلسة الفض مكتوبون على محضرها، ومعهم أعضاء قرار تشكيل لجنتها
+                SessionId = d.Session != null ? d.Id : d.Award != null ? d.Award.SessionDocumentId : (int?)null,
                 NeedsClosedFindings = d.Kind == SupervisionDocumentKind.PriceMatch
                     || (d.Kind == SupervisionDocumentKind.FinalAcceptance && d.Acceptance!.Result != SupervisionAcceptanceResult.Rejected),
                 Dto = new SupervisionDocumentDto
                 {
                     Id = d.Id,
                     ProjectId = d.ProjectId,
-                    ProjectCode = d.Project.Code,
-                    ProjectName = d.Project.Name,
-                    ProjectStatus = (int)d.Project.Status,
-                    BranchId = d.Project.BranchId,
+                    ProjectCode = d.Project == null ? null : d.Project.Code,
+                    ProjectName = d.Project == null ? null : d.Project.Name,
+                    ProjectStatus = d.Project == null ? null : (int?)d.Project.Status,
+                    BranchId = d.BranchId,
                     Contract = d.Contract == null ? null : new SupervisionDocumentContractDto
                     {
                         Id = d.Contract.Id,
@@ -61,6 +68,18 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                         WarrantyStart = d.Contract.WarrantyStart,
                         WarrantyEnd = d.Contract.WarrantyEnd
                     },
+                    Tender = d.Tender == null ? null : new SupervisionDocumentTenderDto
+                    {
+                        Id = d.Tender.Id,
+                        Number = d.Tender.Number,
+                        Title = d.Tender.Title,
+                        Path = (int)d.Tender.Path,
+                        Status = (int)d.Tender.Status,
+                        Phase = d.Session == null ? null : (int?)d.Session.Phase,
+                        WinnerStatus = d.Award == null ? null : (int?)d.Award.Bid.Status,
+                        ReserveStatus = d.Award == null || d.Award.ReserveBid == null ? null : (int?)d.Award.ReserveBid.Status,
+                        AwardDeadline = d.Tender.AwardDeadline
+                    },
                     Kind = (int)d.Kind,
                     Source = (int)d.Source,
                     Number = d.Number,
@@ -68,6 +87,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     DocumentDate = d.DocumentDate,
                     EffectiveDate = d.EffectiveDate,
                     SiteHandoverDate = d.SiteHandoverDate,
+                    ValidUntil = d.ValidUntil,
                     Summary = d.Summary,
                     Status = (int)d.Status,
                     StatusReason = d.StatusReason,
@@ -85,11 +105,14 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 .Select(a => new { a.DocumentId, a.Kind, a.Decision, a.UserId }).ToListAsync()).ToLookup(a => a.DocumentId);
             var files = (await _context.SupervisionAttachments.AsNoTracking().Where(a => a.DocumentId != null && ids.Contains(a.DocumentId.Value))
                 .Select(a => new { DocumentId = a.DocumentId!.Value, a.Kind }).ToListAsync()).ToLookup(a => a.DocumentId, a => a.Kind);
-            // من يوقّع في النظام يُعرف عند الإرسال: أعضاء اللجنة (المكتوبون عليها أو في قرار تشكيلها) عدا من أُنشئ له سطر
-            var sent = rows.Where(r => r.CommitteeId != null && r.Dto.Status != (int)SupervisionDocumentStatus.Draft).ToDictionary(r => r.Dto.Id, r => r.CommitteeId!.Value);
-            var committees = sent.Values.Distinct().ToList();
-            var members = committees.Count == 0 ? [] : await _context.SupervisionCommitteeMembers.Where(m => committees.Contains(m.DocumentId))
+            // من يوقّع في النظام يُعرف عند الإرسال: أعضاء اللجنة (المكتوبون عليها أو في قرار تشكيلها) عدا من أُنشئ له سطر. ومنظم الجلسات مراقب لا يوقّع
+            var sent = rows.Where(r => r.CommitteeId != null && r.Dto.Status != (int)SupervisionDocumentStatus.Draft)
+                .ToDictionary(r => r.Dto.Id, r => (Committee: r.CommitteeId!.Value, Session: r.SessionId ?? 0));
+            var committees = sent.Values.SelectMany(s => new[] { s.Committee, s.Session }).Where(id => id != 0).Distinct().ToList();
+            var members = committees.Count == 0 ? [] : await _context.SupervisionCommitteeMembers
+                .Where(m => committees.Contains(m.DocumentId) && m.Role != SupervisionCommitteeRole.Organizer)
                 .GroupBy(m => m.DocumentId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
+            await AddTenderFactsAsync(rows.Where(r => r.Dto.Tender != null).Select(r => r.Dto).ToList());
             var contracts = rows.Where(r => r.NeedsClosedFindings).Select(r => r.Dto.Contract!.Id).Distinct().ToList();
             var findings = contracts.Count == 0 ? [] : await _context.SupervisionFindings
                 .Where(f => contracts.Contains(f.ContractId) && f.Status == SupervisionFindingStatus.Open)
@@ -101,8 +124,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 dto.SignaturesCount = signers.Count(a => a.Kind != SupervisionApprovalKind.PaperName);
                 dto.SignedCount = signers.Count(a => a.Decision is SupervisionApprovalDecision.Approved or SupervisionApprovalDecision.ApprovedWithNotes);
                 dto.IsMine = signers.Any(a => a.UserId == viewerId);
-                if (sent.TryGetValue(dto.Id, out var committee))
-                    dto.PaperSigners = members.GetValueOrDefault(committee) - signers.Count(a => a.Kind == SupervisionApprovalKind.Membership);
+                if (sent.TryGetValue(dto.Id, out var by))
+                    dto.PaperSigners = members.GetValueOrDefault(by.Committee) + members.GetValueOrDefault(by.Session)
+                        - signers.Count(a => a.Kind == SupervisionApprovalKind.Membership);
                 dto.AttachmentsCount = files[dto.Id].Count();
                 dto.HasSignedScan = files[dto.Id].Contains(SupervisionAttachmentKind.SignedDocument);
                 if (row.NeedsClosedFindings) dto.OpenFindings = findings.GetValueOrDefault(dto.Contract!.Id);
@@ -110,14 +134,37 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             return rows.ToDictionary(r => r.Dto.Id, r => r.Dto);
         }
 
+        /// <summary>أُدخل سعر في عمليتها؛ ومهلة الفائز لآخر إخطار مؤرشف وحده (ما قبله لترسية انسحب فائزها)</summary>
+        private async Task AddTenderFactsAsync(List<SupervisionDocumentDto> documents)
+        {
+            if (documents.Count == 0) return;
+            var ids = documents.Select(d => d.Tender!.Id).Distinct().ToList();
+            var priced = (await _context.SupervisionBids.Where(b => ids.Contains(b.TenderId) && b.Price != null).Select(b => b.TenderId).Distinct().ToListAsync()).ToHashSet();
+            var (notice, archived) = ((int)SupervisionDocumentKind.AwardNotice, (int)SupervisionDocumentStatus.Archived);
+            var latest = documents.All(d => d.Kind != notice || d.Status != archived) ? [] : await _context.SupervisionDocuments
+                .Where(d => d.TenderId != null && ids.Contains(d.TenderId.Value) && d.Kind == SupervisionDocumentKind.AwardNotice && d.Status == SupervisionDocumentStatus.Archived)
+                .GroupBy(d => d.TenderId!.Value).Select(g => new { g.Key, Id = g.Max(d => d.Id) }).ToDictionaryAsync(g => g.Key, g => g.Id);
+            foreach (var document in documents)
+            {
+                document.Tender!.HasPrices = priced.Contains(document.Tender.Id);
+                if (document.Kind == notice && document.Status == archived && latest.GetValueOrDefault(document.Tender.Id) != document.Id) document.Tender.AwardDeadline = null;
+            }
+        }
+
         public async Task<(List<SupervisionDocumentDto> Items, int Total)> SearchAsync(SupervisionDocumentFilterDto filter, int? branchLimit,
             IReadOnlyCollection<SupervisionDocumentKind> kinds, int viewerId, int page, int pageSize)
         {
             var query = _context.SupervisionDocuments.Where(d => kinds.Contains(d.Kind));
-            if (branchLimit != null) query = query.Where(d => d.Project.BranchId == branchLimit);
-            if (filter.BranchId is int branchId) query = query.Where(d => d.Project.BranchId == branchId);
+            if (branchLimit != null) query = query.Where(d => d.BranchId == branchLimit);
+            if (filter.BranchId is int branchId) query = query.Where(d => d.BranchId == branchId);
             if (filter.ProjectId is int projectId) query = query.Where(d => d.ProjectId == projectId);
             if (filter.ContractId is int contractId) query = query.Where(d => d.ContractId == contractId);
+            if (filter.TenderId is int tenderId) query = query.Where(d => d.TenderId == tenderId);
+            if (filter.ValidNow)
+            {
+                var today = DateTime.Today;
+                query = query.Where(d => d.Status == SupervisionDocumentStatus.Archived && (d.ValidUntil == null || d.ValidUntil >= today));
+            }
             if (filter.Kind is int kind) query = query.Where(d => (int)d.Kind == kind);
             if (filter.Status is int status) query = query.Where(d => (int)d.Status == status);
             if (filter.Source is int source) query = query.Where(d => (int)d.Source == source);
@@ -134,7 +181,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             {
                 var text = filter.Search.Trim();
                 query = query.Where(d => d.Number.Contains(text) || (d.PaperNumber != null && d.PaperNumber.Contains(text))
-                    || (d.Summary != null && d.Summary.Contains(text)) || d.Project.Code.Contains(text) || d.Project.Name.Contains(text));
+                    || (d.Summary != null && d.Summary.Contains(text)) || d.Project!.Code.Contains(text) || d.Project.Name.Contains(text)
+                    || d.Tender!.Number.Contains(text) || d.Tender.Title.Contains(text));
             }
 
             var total = await query.CountAsync();
@@ -162,7 +210,33 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             .Select(m => new SupervisionCommitteeMemberDto { UserId = m.UserId, Name = m.Name ?? string.Empty, Role = (int)m.Role, JobTitle = m.JobTitle })
             .ToList();
 
-        public Task<SupervisionDocumentContent> GetContentAsync(int id) =>
+        public async Task<SupervisionDocumentContent> GetContentAsync(int id)
+        {
+            var content = await CountsAsync(id);
+            var session = await _context.SupervisionTenderSessions.AsNoTracking().Where(s => s.DocumentId == id).Select(s => new
+            {
+                s.Phase,
+                s.Document.Tender!.Path,
+                s.Document.TenderId,
+                AllDeclared = s.CountMatches && s.NoBanned && s.NoKinship,
+                RecommendedStatus = s.RecommendedBid == null ? null : (SupervisionBidStatus?)s.RecommendedBid.Status,
+                s.IsUnanimous
+            }).FirstOrDefaultAsync();
+            if (session == null)
+                return content with
+                {
+                    Award = await _context.SupervisionTenderAwards.AsNoTracking().Where(a => a.DocumentId == id)
+                        .Select(a => new SupervisionAwardContent(a.BidId == a.Session.RecommendedBidId, a.Value, a.Bid.Price)).FirstOrDefaultAsync()
+                };
+            var bids = await _context.SupervisionBids.AsNoTracking().Where(b => b.TenderId == session.TenderId).Select(b => new { b.Status, Priced = b.Price != null }).ToListAsync();
+            return content with
+            {
+                Session = new SupervisionSessionContent(session.Phase, bids.Count(b => SupervisionTenderRules.IsUnfinished(session.Path, session.Phase, b.Status, b.Priced)),
+                    session.AllDeclared, session.RecommendedStatus, session.IsUnanimous)
+            };
+        }
+
+        private Task<SupervisionDocumentContent> CountsAsync(int id) =>
             _context.SupervisionDocuments.AsNoTracking().Where(d => d.Id == id).Select(d => new SupervisionDocumentContent(
                 _context.SupervisionVisitChecks.Count(c => c.VisitId == d.Id) + _context.SupervisionFindings.Count(f => f.OpenedInDocumentId == d.Id)
                     + _context.SupervisionFindingFollowUps.Count(f => f.DocumentId == d.Id),
@@ -172,8 +246,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 d.Evaluation == null ? 0 : _context.SupervisionEvaluationCriteria.Count(c => c.IsActive
                     && !_context.SupervisionEvaluationScores.Any(s => s.EvaluationId == d.Id && s.CriterionId == c.Id)),
                 (d.Acceptance == null || d.Acceptance.CommitteeDocument.Status == SupervisionDocumentStatus.Archived)
-                    && (d.PriceMatch == null || d.PriceMatch.QuantityReport.Document.Status == SupervisionDocumentStatus.Archived),
-                d.Summary != null)).FirstAsync();
+                    && (d.PriceMatch == null || d.PriceMatch.QuantityReport.Document.Status == SupervisionDocumentStatus.Archived)
+                    && (d.Session == null || d.Session.CommitteeDocument.Status == SupervisionDocumentStatus.Archived)
+                    && (d.Award == null || d.Award.Session.Document.Status == SupervisionDocumentStatus.Archived),
+                d.Summary != null, null)).FirstAsync();
 
         public Task<bool> HasAttachmentsAsync(int id) => _context.SupervisionAttachments.AnyAsync(a => a.DocumentId == id);
 
@@ -209,6 +285,13 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     live.Where(d => d.Acceptance != null && d.Acceptance.CommitteeDocumentId == id),
                 SupervisionDocumentKind.QuantityReport or SupervisionDocumentKind.QuantitySurvey =>
                     live.Where(d => d.PriceMatch != null && d.PriceMatch.QuantityReportId == id),
+                // التعاقد: القرار تقوم عليه محاضر لجنته، والمحضر ما بعده في العملية نفسها، والترسية إخطارها
+                SupervisionDocumentKind.TechnicalOpeningCommittee or SupervisionDocumentKind.FinancialOpeningCommittee =>
+                    live.Where(d => d.Session != null && d.Session.CommitteeDocumentId == id),
+                SupervisionDocumentKind.TenderSession when document.Session!.Phase == SupervisionTenderPhase.Financial =>
+                    live.Where(d => d.Award != null && d.Award.SessionDocumentId == id),
+                SupervisionDocumentKind.TenderSession => live.Where(d => d.TenderId == document.TenderId && d.Session != null && d.Session.Phase > document.Session.Phase),
+                SupervisionDocumentKind.TenderAward => live.Where(d => d.TenderId == document.TenderId && d.Kind == SupervisionDocumentKind.AwardNotice && d.Id > id),
                 _ => null
             };
             return built == null ? null : await built.OrderBy(d => d.Id).Select(d => new SupervisionDependantRow(d.Kind, d.Number)).FirstOrDefaultAsync();
@@ -217,7 +300,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public Task<List<SupervisionDependantRow>> GetUsingAsync(int id) =>
             _context.SupervisionDocuments.AsNoTracking()
                 .Where(d => (d.Acceptance != null && d.Acceptance.CommitteeDocumentId == id) || (d.PriceMatch != null && d.PriceMatch.QuantityReportId == id)
-                    || (d.MaterialReport != null && d.MaterialReport.QuantityReportId == id))
+                    || (d.MaterialReport != null && d.MaterialReport.QuantityReportId == id)
+                    || (d.Session != null && d.Session.CommitteeDocumentId == id) || (d.Award != null && d.Award.SessionDocumentId == id))
                 .OrderBy(d => d.Id).Select(d => new SupervisionDependantRow(d.Kind, d.Number)).ToListAsync();
 
         public async Task AddAsync(SupervisionDocument document)
@@ -238,7 +322,5 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             _context.SupervisionDocuments.Remove(document);
             await SaveChangesAsync();
         }
-
-        public void Forget() => _context.ChangeTracker.Clear();
     }
 }

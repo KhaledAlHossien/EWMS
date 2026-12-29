@@ -4,8 +4,8 @@ using Domain.Enums.EngineeringSupervision;
 namespace Domain.Entities.EngineeringSupervision
 {
     /// <summary>
-    /// تأمين أو كفالة: محجوزة حتى يُقرَّر الإفراج عنها أو مصادرتها. مالك واحد (قيد CHECK): العقد اليوم، والعرض للتأمين
-    /// الأولي في المرحلة 4 — ولذلك ContractId قابل للفراغ.
+    /// تأمين أو كفالة: محجوزة حتى يُقرَّر الإفراج عنها أو مصادرتها. مالك واحد (قيد CHECK): عقد، أو عرض في عملية تعاقد
+    /// (وتأمينه أولي دائماً).
     /// </summary>
     public class SupervisionGuarantee
     {
@@ -13,6 +13,8 @@ namespace Domain.Entities.EngineeringSupervision
 
         public int? ContractId { get; set; }
         public SupervisionContract? Contract { get; set; }
+        public int? BidId { get; set; }
+        public SupervisionBid? Bid { get; set; }
 
         public SupervisionGuaranteeKind Kind { get; set; }
         public SupervisionGuaranteeForm Form { get; set; }

@@ -12,6 +12,7 @@ namespace Application.Features.EngineeringSupervision.Settings.Commands.Update
             RuleFor(x => x.Dto.GuaranteeFirstAlertDays).InclusiveBetween(1, 365).WithMessage("التنبيه الأول لانتهاء الكفالة بين 1 و365 يوماً");
             RuleFor(x => x.Dto.GuaranteeSecondAlertDays).InclusiveBetween(0, 364).WithMessage("التنبيه الثاني لانتهاء الكفالة بين 0 و364 يوماً")
                 .LessThan(x => x.Dto.GuaranteeFirstAlertDays).WithMessage("التنبيه الثاني أقرب إلى الانتهاء من الأول (أيام أقل)");
+            RuleFor(x => x.Dto.Contracting!).SetValidator(new SupervisionContractingSettingsValidator()).When(x => x.Dto.Contracting != null);
         }
     }
 }

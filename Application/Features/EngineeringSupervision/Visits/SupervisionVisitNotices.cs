@@ -1,5 +1,6 @@
 using Application.Common;
 using Application.Features.EngineeringSupervision.Contracts;
+using Application.Features.EngineeringSupervision.Documents;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.Notifications;
 
@@ -36,6 +37,6 @@ namespace Application.Features.EngineeringSupervision.Visits
         private static string When(SupervisionDocument document) => document.Visit!.PlannedAt.ToString("yyyy/MM/dd HH:mm");
 
         private static string Label(SupervisionDocument document) =>
-            $"{document.Project.Code} — {document.Project.Name}: الزيارة {document.Number} للعقد {SupervisionContractSupport.Label(document.Contract!)}";
+            $"{SupervisionDocumentSupport.ProjectText(document)}: الزيارة {document.Number} للعقد {SupervisionContractSupport.Label(document.Contract!)}";
     }
 }

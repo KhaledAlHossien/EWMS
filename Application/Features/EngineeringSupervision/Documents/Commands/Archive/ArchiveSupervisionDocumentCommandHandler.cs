@@ -28,7 +28,7 @@ namespace Application.Features.EngineeringSupervision.Documents.Commands.Archive
         {
             var viewer = await _kit.ViewerAsync();
             var document = await _support.LoadAsync(request.Id, viewer);
-            SupervisionRules.EnsureOpen(document.Project);
+            SupervisionDocumentSupport.EnsureOpen(document);
             SupervisionDocumentSupport.EnsureCanArchive(document, viewer);
             if (SupervisionDocumentRules.ArchiveProblem(await _support.FactsAsync(document)) is string problem) throw new InvalidOperationException(problem);
 

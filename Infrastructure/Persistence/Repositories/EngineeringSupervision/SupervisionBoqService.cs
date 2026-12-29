@@ -29,7 +29,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     : null,
                 ImportedByName = b.ImportedBy.FullName,
                 ImportedAt = b.ImportedAt,
-                InUse = _context.SupervisionContractItems.Any(i => i.BoqItem!.BoqId == b.Id)
+                InUse = _context.SupervisionContractItems.Any(i => i.BoqItem!.BoqId == b.Id) || _context.SupervisionTenderItems.Any(i => i.BoqItem.BoqId == b.Id)
             });
 
         public async Task<List<SupervisionBoqDto>> GetForProjectAsync(int projectId) =>
@@ -75,7 +75,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             await transaction.CommitAsync();
         }
 
-        public Task<bool> InUseAsync(int id) => _context.SupervisionContractItems.AnyAsync(i => i.BoqItem!.BoqId == id);
+        public async Task<bool> InUseAsync(int id) =>
+            await _context.SupervisionContractItems.AnyAsync(i => i.BoqItem!.BoqId == id) || await _context.SupervisionTenderItems.AnyAsync(i => i.BoqItem.BoqId == id);
 
         public async Task DeleteAsync(SupervisionBoq boq)
         {

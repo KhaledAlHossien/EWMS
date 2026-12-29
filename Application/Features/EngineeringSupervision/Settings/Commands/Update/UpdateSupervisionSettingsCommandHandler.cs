@@ -33,12 +33,14 @@ namespace Application.Features.EngineeringSupervision.Settings.Commands.Update
             if (saved != null && dto.RowVersion is not { Length: > 0 })
                 throw new InvalidOperationException("حفظ مستخدم آخر إعدادات الفرع بعد أن فتحت الصفحة — أعد تحميلها ثم أعد المحاولة");
 
-            var changes = Changes(settings, dto);
+            var contracting = dto.Contracting ?? SupervisionSettingsSupport.Contracting(settings);
+            var changes = Changes(settings, dto, contracting);
             SupervisionRules.CopyTerms(dto.Terms, settings);
             settings.StaleProjectDays = dto.StaleProjectDays;
             settings.VisitEntryDays = dto.VisitEntryDays;
             settings.GuaranteeFirstAlertDays = dto.GuaranteeFirstAlertDays;
             settings.GuaranteeSecondAlertDays = dto.GuaranteeSecondAlertDays;
+            SupervisionSettingsSupport.Apply(contracting, settings);
             settings.UpdatedByUserId = viewer.Id;
             settings.UpdatedAt = DateTime.Now;
             await _service.SaveAsync(settings, isNew: saved == null, dto.RowVersion);
@@ -49,7 +51,7 @@ namespace Application.Features.EngineeringSupervision.Settings.Commands.Update
             return await _support.ToDtoAsync(fresh!, isSaved: true, viewer);
         }
 
-        private static SupervisionChanges Changes(SupervisionSettings before, SupervisionSettingsFormDto after) => new SupervisionChanges()
+        private static SupervisionChanges Changes(SupervisionSettings before, SupervisionSettingsFormDto after, SupervisionContractingSettingsDto contracting) => new SupervisionChanges()
             .Add("الغرامة اليومية %", before.DailyPenaltyPercent, after.Terms.DailyPenaltyPercent)
             .Add("تتضاعف كل (يوم)", before.PenaltyDoublesEveryDays, after.Terms.PenaltyDoublesEveryDays)
             .Add("سقف الغرامة %", before.PenaltyCapPercent, after.Terms.PenaltyCapPercent)
@@ -61,6 +63,13 @@ namespace Application.Features.EngineeringSupervision.Settings.Commands.Update
             .Add("تنبيه مشروع بلا تحديث (يوم)", before.StaleProjectDays, after.StaleProjectDays)
             .Add("مهلة إدخال الزيارة (يوم)", before.VisitEntryDays, after.VisitEntryDays)
             .Add("تنبيه الكفالة الأول (يوم)", before.GuaranteeFirstAlertDays, after.GuaranteeFirstAlertDays)
-            .Add("تنبيه الكفالة الثاني (يوم)", before.GuaranteeSecondAlertDays, after.GuaranteeSecondAlertDays);
+            .Add("تنبيه الكفالة الثاني (يوم)", before.GuaranteeSecondAlertDays, after.GuaranteeSecondAlertDays)
+            .Add("أقل مدة إعلان (يوم)", before.MinAnnouncementDays, contracting.MinAnnouncementDays)
+            .Add("مدة الالتزام بالعرض (يوم)", before.OfferValidityDays, contracting.OfferValidityDays)
+            .Add("نجاح الوثائق", before.DocsPassScore, contracting.DocsPassScore)
+            .Add("النجاح الفني", before.TechnicalPassScore, contracting.TechnicalPassScore)
+            .Add("وزن الفني %", before.TechnicalWeightPercent, contracting.TechnicalWeightPercent)
+            .Add("مهلة الاعتراض (يوم)", before.ObjectionDays, contracting.ObjectionDays)
+            .Add("مدة لجنة الفض (شهر)", before.CommitteeValidityMonths, contracting.CommitteeValidityMonths);
     }
 }

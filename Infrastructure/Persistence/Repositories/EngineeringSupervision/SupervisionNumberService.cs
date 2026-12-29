@@ -29,13 +29,20 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             SELECT @n AS [Value];
             """;
 
+        /// <summary>عمليات التعاقد ليست وثيقة: عدّادها على نوع 0 الذي لا وثيقة له</summary>
+        private const int Tenders = 0;
+
         private readonly DataContext _context;
 
         public SupervisionNumberService(DataContext context) => _context = context;
 
-        public async Task<int> NextAsync(SupervisionDocumentKind kind, int year) =>
+        public Task<int> NextAsync(SupervisionDocumentKind kind, int year) => NextAsync((int)kind, year);
+
+        public Task<int> NextTenderAsync(int year) => NextAsync(Tenders, year);
+
+        private async Task<int> NextAsync(int kind, int year) =>
             (await _context.Database
-                .SqlQueryRaw<int>(Sql, new SqlParameter("@kind", (int)kind), new SqlParameter("@year", year))
+                .SqlQueryRaw<int>(Sql, new SqlParameter("@kind", kind), new SqlParameter("@year", year))
                 .ToListAsync())
             .Single();
     }

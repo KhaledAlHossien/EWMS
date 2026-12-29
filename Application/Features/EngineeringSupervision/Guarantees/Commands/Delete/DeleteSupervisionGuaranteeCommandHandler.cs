@@ -23,7 +23,7 @@ namespace Application.Features.EngineeringSupervision.Guarantees.Commands.Delete
             var viewer = await _kit.ViewerAsync();
             var guarantee = await _support.LoadHeldAsync(request.Id, viewer);
             if (await _service.HasFilesAsync(guarantee.Id)) throw new InvalidOperationException("للتأمين مرفقات — احذفها أولاً");
-            var (project, label) = (guarantee.Contract!.Project, SupervisionGuaranteeSupport.Label(guarantee));
+            var (project, label) = (SupervisionGuaranteeSupport.ProjectOf(guarantee), SupervisionGuaranteeSupport.Label(guarantee));
             await _service.DeleteAsync(guarantee);
             await _kit.LogAsync(project, SupervisionEntityType.Guarantee, request.Id, SupervisionLogAction.Deleted, $"حذف {label}");
             return Unit.Value;

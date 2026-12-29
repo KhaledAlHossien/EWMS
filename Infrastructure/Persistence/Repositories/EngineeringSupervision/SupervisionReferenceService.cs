@@ -20,12 +20,16 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             || await _context.SupervisionVisits.AnyAsync(x => x.EnteredByUserId == userId)
             || await _context.SupervisionApprovals.AnyAsync(x => x.UserId == userId)
             || await _context.SupervisionCommitteeMembers.AnyAsync(x => x.UserId == userId)
+            || await _context.SupervisionTenders.AnyAsync(x => x.CreatedByUserId == userId)
+            || await _context.SupervisionBids.AnyAsync(x => x.ReceivedByUserId == userId)
+            || await _context.SupervisionComplaints.AnyAsync(x => x.CreatedByUserId == userId || x.DecidedByUserId == userId)
             || await _context.SupervisionSettings.AnyAsync(x => x.UpdatedByUserId == userId)
             || await _context.SupervisionAttachments.AnyAsync(x => x.UploadedByUserId == userId)
             || await _context.SupervisionActivityLogs.AnyAsync(x => x.UserId == userId);
 
         public async Task<bool> ExistsForBranchAsync(int branchId) =>
             await _context.SupervisionProjects.AnyAsync(x => x.BranchId == branchId)
+            || await _context.SupervisionDocuments.AnyAsync(x => x.BranchId == branchId)
             || await _context.SupervisionExecutingBranches.AnyAsync(x => x.BranchId == branchId)
             || await _context.SupervisionSettings.AnyAsync(x => x.BranchId == branchId)
             || await _context.SupervisionActivityLogs.AnyAsync(x => x.BranchId == branchId);

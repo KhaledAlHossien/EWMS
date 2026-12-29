@@ -1,4 +1,5 @@
 using Domain.Entities.Identity;
+using Domain.Entities.Organization;
 using Domain.Enums.EngineeringSupervision;
 
 namespace Domain.Entities.EngineeringSupervision
@@ -12,12 +13,21 @@ namespace Domain.Entities.EngineeringSupervision
     {
         public int Id { get; set; }
 
-        public int ProjectId { get; set; }
-        public SupervisionProject Project { get; set; } = null!;
+        /// <summary>فرع الإشراف: من المشروع، وللجنتي الفض فرع من شكّلهما</summary>
+        public int BranchId { get; set; }
+        public Branch Branch { get; set; } = null!;
+
+        /// <summary>فارغ لقراري لجنتي الفض وحدهما: يغطيان كل عمليات الفرع (قيد CHECK)</summary>
+        public int? ProjectId { get; set; }
+        public SupervisionProject? Project { get; set; }
 
         /// <summary>اختياري لوثائق المشروع كله (استلام الموقع من المالك، لجنة التنفيذ، الكتب)، وإلزامي للباقي (قيد CHECK)</summary>
         public int? ContractId { get; set; }
         public SupervisionContract? Contract { get; set; }
+
+        /// <summary>عملية التعاقد: إلزامية لمحضر الجلسة وكتاب الترسية وإخطارها (قيد CHECK)</summary>
+        public int? TenderId { get; set; }
+        public SupervisionTender? Tender { get; set; }
 
         public SupervisionDocumentKind Kind { get; set; }
         public SupervisionDocumentSource Source { get; set; }
@@ -32,6 +42,8 @@ namespace Domain.Entities.EngineeringSupervision
         public DateTime? EffectiveDate { get; set; }
         /// <summary>تاريخ تسليم الموقع في P_02</summary>
         public DateTime? SiteHandoverDate { get; set; }
+        /// <summary>آخر يوم تعمل فيه لجنة الفض، أو مهلة الفائز في إخطار الترسية</summary>
+        public DateTime? ValidUntil { get; set; }
 
         public SupervisionDocumentStatus Status { get; set; }
         /// <summary>سبب الإلغاء، أو آخر رفض، أو آخر إعادة إلى مسودة</summary>
@@ -57,5 +69,7 @@ namespace Domain.Entities.EngineeringSupervision
         public SupervisionInvestmentHandover? InvestmentHandover { get; set; }
         public SupervisionPenalty? Penalty { get; set; }
         public SupervisionEvaluation? Evaluation { get; set; }
+        public SupervisionTenderSession? Session { get; set; }
+        public SupervisionTenderAward? Award { get; set; }
     }
 }

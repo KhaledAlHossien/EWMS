@@ -2906,6 +2906,9 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BidId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Caption")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -2949,6 +2952,9 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<int?>("TenderId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("datetime2");
 
@@ -2956,6 +2962,8 @@ namespace Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BidId");
 
                     b.HasIndex("ContractId");
 
@@ -2972,13 +2980,156 @@ namespace Infrastructure.Migrations
                     b.HasIndex("StorageKey")
                         .IsUnique();
 
+                    b.HasIndex("TenderId");
+
                     b.HasIndex("UploadedByUserId");
 
                     b.ToTable("SupervisionAttachments", t =>
                         {
                             t.HasCheckConstraint("CK_SupervisionAttachments_Finding", "[FindingId] IS NULL OR [DocumentId] IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_SupervisionAttachments_OneOwner", "(CASE WHEN [ProjectId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ContractId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ContractorId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [GuaranteeId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DocumentId] IS NULL THEN 0 ELSE 1 END) = 1");
+                            t.HasCheckConstraint("CK_SupervisionAttachments_OneOwner", "(CASE WHEN [ProjectId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ContractId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ContractorId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [GuaranteeId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [DocumentId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [TenderId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [BidId] IS NULL THEN 0 ELSE 1 END) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionBid", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContractorId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeliveredBy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal?>("DocsScore")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("decimal(7,2)");
+
+                    b.Property<int?>("DurationDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExclusionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("OfferNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ReceivedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("TechnicalScore")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("decimal(7,2)");
+
+                    b.Property<int>("TenderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractorId");
+
+                    b.HasIndex("ReceivedByUserId");
+
+                    b.HasIndex("TenderId", "ContractorId")
+                        .IsUnique();
+
+                    b.HasIndex("TenderId", "Sequence")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "TenderId" }, "IX_SupervisionBids_Awarded")
+                        .IsUnique()
+                        .HasFilter("[Status] = 6");
+
+                    b.ToTable("SupervisionBids", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionBids_Outcome", "([Status] NOT IN (3, 5, 9) OR [ExclusionReason] IS NOT NULL) AND ([Status] <> 6 OR [Price] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SupervisionBids_Values", "([Price] IS NULL OR [Price] > 0) AND ([DurationDays] IS NULL OR [DurationDays] > 0) AND ([DocsScore] IS NULL OR [DocsScore] >= 0) AND ([TechnicalScore] IS NULL OR [TechnicalScore] >= 0) AND [Sequence] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionBidPrice", b =>
+                {
+                    b.Property<int>("BidId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BoqItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("BidId", "BoqItemId");
+
+                    b.HasIndex("BoqItemId");
+
+                    b.ToTable("SupervisionBidPrices", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionBidPrices_Price", "[UnitPrice] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionBidScore", b =>
+                {
+                    b.Property<int>("BidId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CriterionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("Score")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("BidId", "CriterionId");
+
+                    b.HasIndex("CriterionId");
+
+                    b.ToTable("SupervisionBidScores", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionBidScores_Score", "[Score] >= 0");
                         });
                 });
 
@@ -3079,6 +3230,232 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionChecklistAnswer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BidId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ContractId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("BidId", "ItemId")
+                        .IsUnique()
+                        .HasFilter("[BidId] IS NOT NULL");
+
+                    b.HasIndex("ContractId", "ItemId")
+                        .IsUnique()
+                        .HasFilter("[ContractId] IS NOT NULL");
+
+                    b.ToTable("SupervisionChecklistAnswers", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionChecklistAnswers_OneOwner", "(CASE WHEN [BidId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [ContractId] IS NULL THEN 0 ELSE 1 END) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionChecklistItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("List")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("List", "Text")
+                        .IsUnique();
+
+                    b.ToTable("SupervisionChecklistItems");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            IsActive = true,
+                            List = 1,
+                            SortOrder = 1,
+                            Text = "صورة لا حكم عليه لم تتجاوز 3 أشهر"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            IsActive = true,
+                            List = 1,
+                            SortOrder = 2,
+                            Text = "صورة هوية"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            IsActive = true,
+                            List = 1,
+                            SortOrder = 3,
+                            Text = "سجل تجاري أو صناعي"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            IsActive = true,
+                            List = 1,
+                            SortOrder = 4,
+                            Text = "عضوية مقاولين"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            IsActive = true,
+                            List = 1,
+                            SortOrder = 5,
+                            Text = "ملاءة مالية متناسبة مع المشروع"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            IsActive = true,
+                            List = 1,
+                            SortOrder = 6,
+                            Text = "تقييم سابق للمقاول"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            IsActive = true,
+                            List = 1,
+                            SortOrder = 7,
+                            Text = "عمل سابق مع إدارة الإنشاءات"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            IsActive = true,
+                            List = 1,
+                            SortOrder = 8,
+                            Text = "عمل سابق مشابه (تُحدد الجهة)"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            IsActive = true,
+                            List = 1,
+                            SortOrder = 9,
+                            Text = "كادر فني هندسي"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 1,
+                            Text = "أمر التنفيذ"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 2,
+                            Text = "مخططات المشروع"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 3,
+                            Text = "بنود الأعمال"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 4,
+                            Text = "المواصفات الفنية"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 5,
+                            Text = "دفتر الشروط"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 6,
+                            Text = "بطاقة التحقق من متطلبات المقاول"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 7,
+                            Text = "الشروط المالية والحقوقية"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 8,
+                            Text = "التدقيق من الاستشاري"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 9,
+                            Text = "محضر اعتماد المقاول"
+                        },
+                        new
+                        {
+                            Id = 19,
+                            IsActive = true,
+                            List = 2,
+                            SortOrder = 10,
+                            Text = "البرنامج الزمني الأولي"
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionCommitteeMember", b =>
                 {
                     b.Property<int>("Id")
@@ -3116,6 +3493,69 @@ namespace Infrastructure.Migrations
                     b.ToTable("SupervisionCommitteeMembers", t =>
                         {
                             t.HasCheckConstraint("CK_SupervisionCommitteeMembers_OnePerson", "(CASE WHEN [UserId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [PersonName] IS NULL THEN 0 ELSE 1 END) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionComplaint", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContractorId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("DecidedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Decision")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("FiledAt")
+                        .HasColumnType("date");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("TenderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractorId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("DecidedByUserId");
+
+                    b.HasIndex("TenderId", "Decision");
+
+                    b.ToTable("SupervisionComplaints", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionComplaints_Decision", "[Decision] = 1 OR ([DecisionNote] IS NOT NULL AND [DecidedAt] IS NOT NULL AND [DecidedByUserId] IS NOT NULL)");
                         });
                 });
 
@@ -3211,6 +3651,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<int?>("TenderId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("TimeAlertPercent")
                         .HasColumnType("int");
 
@@ -3251,6 +3694,10 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Number")
                         .IsUnique()
                         .HasFilter("[Number] IS NOT NULL");
+
+                    b.HasIndex("TenderId")
+                        .IsUnique()
+                        .HasFilter("[TenderId] IS NOT NULL AND [Status] <> 9");
 
                     b.HasIndex("ProjectId", "Status");
 
@@ -3438,6 +3885,9 @@ namespace Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ContractId")
                         .HasColumnType("int");
 
@@ -3465,7 +3915,7 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<int>("ProjectId")
+                    b.Property<int?>("ProjectId")
                         .HasColumnType("int");
 
                     b.Property<byte[]>("RowVersion")
@@ -3494,8 +3944,14 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int?>("TenderId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ValidUntil")
+                        .HasColumnType("date");
 
                     b.HasKey("Id");
 
@@ -3503,6 +3959,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("Number")
                         .IsUnique();
+
+                    b.HasIndex("TenderId");
+
+                    b.HasIndex("BranchId", "Kind", "DocumentDate");
 
                     b.HasIndex("ContractId", "Kind", "DocumentDate");
 
@@ -3518,9 +3978,11 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("SupervisionDocuments", t =>
                         {
-                            t.HasCheckConstraint("CK_SupervisionDocuments_Contract", "[Kind] IN (1, 2, 9, 10, 11, 12) OR [ContractId] IS NOT NULL");
+                            t.HasCheckConstraint("CK_SupervisionDocuments_Contract", "[Kind] IN (1, 2, 9, 10, 11, 12, 60, 61, 62, 63, 64) OR [ContractId] IS NOT NULL");
 
                             t.HasCheckConstraint("CK_SupervisionDocuments_Effective", "[Status] <> 3 OR [Kind] NOT IN (3, 8) OR [EffectiveDate] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_SupervisionDocuments_Owner", "([Kind] IN (60, 61) OR [ProjectId] IS NOT NULL) AND ([Kind] NOT IN (62, 63, 64) OR [TenderId] IS NOT NULL) AND ([Kind] NOT IN (60, 61, 64) OR [ValidUntil] IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_SupervisionDocuments_Reason", "[Status] NOT IN (4, 5) OR [StatusReason] IS NOT NULL");
                         });
@@ -4045,6 +4507,9 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<int?>("BidId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ContractId")
                         .HasColumnType("int");
 
@@ -4103,6 +4568,8 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BidId");
+
                     b.HasIndex("ContractId");
 
                     b.HasIndex("CreatedByUserId");
@@ -4117,7 +4584,7 @@ namespace Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_SupervisionGuarantees_Decision", "[Status] = 1 OR [DecisionDate] IS NOT NULL");
 
-                            t.HasCheckConstraint("CK_SupervisionGuarantees_OneOwner", "(CASE WHEN [ContractId] IS NULL THEN 0 ELSE 1 END) = 1");
+                            t.HasCheckConstraint("CK_SupervisionGuarantees_OneOwner", "(CASE WHEN [ContractId] IS NULL THEN 0 ELSE 1 END) + (CASE WHEN [BidId] IS NULL THEN 0 ELSE 1 END) = 1 AND ([BidId] IS NULL OR [Kind] = 1)");
                         });
                 });
 
@@ -4628,9 +5095,16 @@ namespace Infrastructure.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<int>("CommitteeValidityMonths")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("DailyPenaltyPercent")
                         .HasPrecision(7, 4)
                         .HasColumnType("decimal(7,4)");
+
+                    b.Property<decimal>("DocsPassScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<decimal>("FinalGuaranteePercent")
                         .HasPrecision(5, 2)
@@ -4643,6 +5117,15 @@ namespace Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.Property<int?>("MaxDelayDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinAnnouncementDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ObjectionDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OfferValidityDays")
                         .HasColumnType("int");
 
                     b.Property<decimal>("PenaltyCapPercent")
@@ -4665,6 +5148,14 @@ namespace Infrastructure.Migrations
                     b.Property<int>("StaleProjectDays")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("TechnicalPassScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("TechnicalWeightPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -4683,10 +5174,353 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("SupervisionSettings", null, t =>
                         {
+                            t.HasCheckConstraint("CK_SupervisionSettings_Contracting", "[MinAnnouncementDays] >= 0 AND [OfferValidityDays] >= 0 AND [ObjectionDays] >= 0 AND [CommitteeValidityMonths] > 0 AND [DocsPassScore] >= 0 AND [TechnicalPassScore] >= 0 AND [TechnicalWeightPercent] BETWEEN 0 AND 100");
+
                             t.HasCheckConstraint("CK_SupervisionSettings_Days", "[WarrantyMonths] >= 0 AND [StaleProjectDays] > 0 AND [VisitEntryDays] > 0 AND [GuaranteeFirstAlertDays] > [GuaranteeSecondAlertDays] AND [GuaranteeSecondAlertDays] >= 0");
 
                             t.HasCheckConstraint("CK_SupervisionSettings_Percents", "[DailyPenaltyPercent] BETWEEN 0 AND 100 AND [PenaltyCapPercent] BETWEEN 0 AND 100 AND [FinalGuaranteePercent] BETWEEN 0 AND 100 AND [RetentionPercent] BETWEEN 0 AND 100 AND [ChangeLimitPercent] BETWEEN 0 AND 100");
                         });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTender", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AnnouncementNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("AwardDeadline")
+                        .HasColumnType("date");
+
+                    b.Property<string>("BudgetLine")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("ChangeLimitPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime?>("ClosesAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ClosingReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("CommitteeAlertAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Currency")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DailyPenaltyPercent")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("decimal(7,4)");
+
+                    b.Property<DateTime?>("DeadlineAlertAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("DocsPassScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal?>("EstimatedValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("FinalGuaranteePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("InitialGuaranteeAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Justification")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("MaxDelayDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxDurationDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("ObjectionEndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<int>("OfferValidityDays")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("OpeningAlertAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("OpensAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Path")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PaymentTerms")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal>("PenaltyCapPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int?>("PenaltyDoublesEveryDays")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PreviousTenderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReceivingPlace")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("RequestingParty")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ReservationNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal?>("ReservedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("RetentionPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<decimal?>("SecretValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ShortPeriodReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("TechnicalPassScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal?>("TechnicalWeightPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WarrantyMonths")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("PreviousTenderId")
+                        .IsUnique()
+                        .HasFilter("[PreviousTenderId] IS NOT NULL");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("ProjectId", "Status");
+
+                    b.ToTable("SupervisionTenders", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionTenders_Closing", "[Status] NOT IN (10, 11) OR [ClosingReason] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_SupervisionTenders_Percents", "[DailyPenaltyPercent] BETWEEN 0 AND 100 AND [PenaltyCapPercent] BETWEEN 0 AND 100 AND [FinalGuaranteePercent] BETWEEN 0 AND 100 AND [RetentionPercent] BETWEEN 0 AND 100 AND [ChangeLimitPercent] BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("CK_SupervisionTenders_Period", "([Status] NOT BETWEEN 3 AND 9 OR ([OpensAt] IS NOT NULL AND [ClosesAt] IS NOT NULL)) AND ([ClosesAt] IS NULL OR [ClosesAt] > [OpensAt])");
+
+                            t.HasCheckConstraint("CK_SupervisionTenders_Values", "[MaxDurationDays] > 0 AND [OfferValidityDays] >= 0 AND [WarrantyMonths] >= 0 AND [InitialGuaranteeAmount] >= 0 AND [DocsPassScore] >= 0 AND [Attempt] > 0 AND ([TechnicalPassScore] IS NULL OR [TechnicalPassScore] >= 0) AND ([TechnicalWeightPercent] IS NULL OR [TechnicalWeightPercent] BETWEEN 0 AND 100) AND ([ReservedAmount] IS NULL OR [ReservedAmount] >= 0) AND ([EstimatedValue] IS NULL OR [EstimatedValue] > 0) AND ([SecretValue] IS NULL OR [SecretValue] > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTenderAward", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BidId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DurationDays")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ReserveBidId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SessionDocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasIndex("BidId");
+
+                    b.HasIndex("ReserveBidId");
+
+                    b.HasIndex("SessionDocumentId");
+
+                    b.ToTable("SupervisionTenderAwards", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionTenderAwards_Values", "[Value] > 0 AND [DurationDays] > 0 AND ([ReserveBidId] IS NULL OR [ReserveBidId] <> [BidId])");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTenderCriterion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsMandatory")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("MaxScore")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("Phase")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenderId", "Phase", "SortOrder");
+
+                    b.ToTable("SupervisionTenderCriteria", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionTenderCriteria_Values", "[MaxScore] > 0 AND [Phase] IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTenderItem", b =>
+                {
+                    b.Property<int>("TenderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BoqItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.HasKey("TenderId", "BoqItemId");
+
+                    b.HasIndex("BoqItemId");
+
+                    b.ToTable("SupervisionTenderItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_SupervisionTenderItems_Quantity", "[Quantity] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTenderSession", b =>
+                {
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CommitteeDocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("CountMatches")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("HeldAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("IsUnanimous")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NoBanned")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NoKinship")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ObserverName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("Phase")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Place")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("RecommendedBidId")
+                        .HasColumnType("int");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasIndex("CommitteeDocumentId");
+
+                    b.HasIndex("RecommendedBidId");
+
+                    b.ToTable("SupervisionTenderSessions");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionVisit", b =>
@@ -7747,6 +8581,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionAttachment", b =>
                 {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBid", "Bid")
+                        .WithMany()
+                        .HasForeignKey("BidId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContract", "Contract")
                         .WithMany()
                         .HasForeignKey("ContractId")
@@ -7777,11 +8616,18 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTender", "Tender")
+                        .WithMany()
+                        .HasForeignKey("TenderId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Domain.Entities.Identity.User", "UploadedBy")
                         .WithMany()
                         .HasForeignKey("UploadedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Bid");
 
                     b.Navigation("Contract");
 
@@ -7795,7 +8641,74 @@ namespace Infrastructure.Migrations
 
                     b.Navigation("Project");
 
+                    b.Navigation("Tender");
+
                     b.Navigation("UploadedBy");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionBid", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContractor", "Contractor")
+                        .WithMany()
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Identity.User", "ReceivedBy")
+                        .WithMany()
+                        .HasForeignKey("ReceivedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTender", "Tender")
+                        .WithMany("Bids")
+                        .HasForeignKey("TenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Contractor");
+
+                    b.Navigation("ReceivedBy");
+
+                    b.Navigation("Tender");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionBidPrice", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBid", "Bid")
+                        .WithMany("Prices")
+                        .HasForeignKey("BidId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBoqItem", "BoqItem")
+                        .WithMany()
+                        .HasForeignKey("BoqItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bid");
+
+                    b.Navigation("BoqItem");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionBidScore", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBid", "Bid")
+                        .WithMany("Scores")
+                        .HasForeignKey("BidId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTenderCriterion", "Criterion")
+                        .WithMany()
+                        .HasForeignKey("CriterionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bid");
+
+                    b.Navigation("Criterion");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionBoq", b =>
@@ -7828,6 +8741,31 @@ namespace Infrastructure.Migrations
                     b.Navigation("Boq");
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionChecklistAnswer", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBid", "Bid")
+                        .WithMany("Answers")
+                        .HasForeignKey("BidId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContract", "Contract")
+                        .WithMany("Answers")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionChecklistItem", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bid");
+
+                    b.Navigation("Contract");
+
+                    b.Navigation("Item");
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionCommitteeMember", b =>
                 {
                     b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
@@ -7844,6 +8782,40 @@ namespace Infrastructure.Migrations
                     b.Navigation("Document");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionComplaint", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContractor", "Contractor")
+                        .WithMany()
+                        .HasForeignKey("ContractorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Identity.User", "DecidedBy")
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTender", "Tender")
+                        .WithMany()
+                        .HasForeignKey("TenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Contractor");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("DecidedBy");
+
+                    b.Navigation("Tender");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionContract", b =>
@@ -7866,11 +8838,18 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTender", "Tender")
+                        .WithMany()
+                        .HasForeignKey("TenderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Contractor");
 
                     b.Navigation("CreatedBy");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Tender");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionContractItem", b =>
@@ -7904,6 +8883,12 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionDocument", b =>
                 {
+                    b.HasOne("Domain.Entities.Organization.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContract", "Contract")
                         .WithMany()
                         .HasForeignKey("ContractId")
@@ -7918,14 +8903,22 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionProject", "Project")
                         .WithMany()
                         .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTender", "Tender")
+                        .WithMany()
+                        .HasForeignKey("TenderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Branch");
 
                     b.Navigation("Contract");
 
                     b.Navigation("CreatedBy");
 
                     b.Navigation("Project");
+
+                    b.Navigation("Tender");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionEvaluation", b =>
@@ -8023,6 +9016,11 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionGuarantee", b =>
                 {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBid", "Bid")
+                        .WithMany("Guarantees")
+                        .HasForeignKey("BidId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionContract", "Contract")
                         .WithMany("Guarantees")
                         .HasForeignKey("ContractId")
@@ -8038,6 +9036,8 @@ namespace Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("DecidedByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Bid");
 
                     b.Navigation("Contract");
 
@@ -8243,6 +9243,122 @@ namespace Infrastructure.Migrations
                     b.Navigation("Branch");
 
                     b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTender", b =>
+                {
+                    b.HasOne("Domain.Entities.Identity.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTender", "PreviousTender")
+                        .WithMany()
+                        .HasForeignKey("PreviousTenderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionProject", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("PreviousTender");
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTenderAward", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBid", "Bid")
+                        .WithMany()
+                        .HasForeignKey("BidId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
+                        .WithOne("Award")
+                        .HasForeignKey("Domain.Entities.EngineeringSupervision.SupervisionTenderAward", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBid", "ReserveBid")
+                        .WithMany()
+                        .HasForeignKey("ReserveBidId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTenderSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bid");
+
+                    b.Navigation("Document");
+
+                    b.Navigation("ReserveBid");
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTenderCriterion", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTender", "Tender")
+                        .WithMany("Criteria")
+                        .HasForeignKey("TenderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tender");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTenderItem", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBoqItem", "BoqItem")
+                        .WithMany()
+                        .HasForeignKey("BoqItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionTender", "Tender")
+                        .WithMany("Items")
+                        .HasForeignKey("TenderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BoqItem");
+
+                    b.Navigation("Tender");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTenderSession", b =>
+                {
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "CommitteeDocument")
+                        .WithMany()
+                        .HasForeignKey("CommitteeDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionDocument", "Document")
+                        .WithOne("Session")
+                        .HasForeignKey("Domain.Entities.EngineeringSupervision.SupervisionTenderSession", "DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.EngineeringSupervision.SupervisionBid", "RecommendedBid")
+                        .WithMany()
+                        .HasForeignKey("RecommendedBidId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CommitteeDocument");
+
+                    b.Navigation("Document");
+
+                    b.Navigation("RecommendedBid");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionVisit", b =>
@@ -9018,6 +10134,17 @@ namespace Infrastructure.Migrations
                     b.Navigation("Staff");
                 });
 
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionBid", b =>
+                {
+                    b.Navigation("Answers");
+
+                    b.Navigation("Guarantees");
+
+                    b.Navigation("Prices");
+
+                    b.Navigation("Scores");
+                });
+
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionBoq", b =>
                 {
                     b.Navigation("Items");
@@ -9025,6 +10152,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionContract", b =>
                 {
+                    b.Navigation("Answers");
+
                     b.Navigation("Guarantees");
 
                     b.Navigation("Items");
@@ -9035,6 +10164,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("Acceptance");
 
                     b.Navigation("Approvals");
+
+                    b.Navigation("Award");
 
                     b.Navigation("Evaluation");
 
@@ -9049,6 +10180,8 @@ namespace Infrastructure.Migrations
                     b.Navigation("PriceMatch");
 
                     b.Navigation("QuantityReport");
+
+                    b.Navigation("Session");
 
                     b.Navigation("Visit");
                 });
@@ -9083,6 +10216,15 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionQuantityReport", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionTender", b =>
+                {
+                    b.Navigation("Bids");
+
+                    b.Navigation("Criteria");
+
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Domain.Entities.EngineeringSupervision.SupervisionVisit", b =>

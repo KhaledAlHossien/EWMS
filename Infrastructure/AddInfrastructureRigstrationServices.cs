@@ -179,6 +179,13 @@ namespace Infrastructure
             services.AddScoped<ISupervisionInvestmentHandoverService, SupervisionInvestmentHandoverService>();
             services.AddScoped<ISupervisionEvaluationService, SupervisionEvaluationService>();
             services.AddScoped<ISupervisionFollowUpService, SupervisionFollowUpService>();
+            services.AddScoped<ISupervisionRetry, SupervisionRetry>();
+            services.AddScoped<ISupervisionTenderService, SupervisionTenderService>();
+            services.AddScoped<ISupervisionBidService, SupervisionBidService>();
+            services.AddScoped<ISupervisionChecklistService, SupervisionChecklistService>();
+            services.AddScoped<ISupervisionTenderSessionService, SupervisionTenderSessionService>();
+            services.AddScoped<ISupervisionTenderAwardService, SupervisionTenderAwardService>();
+            services.AddScoped<ISupervisionComplaintService, SupervisionComplaintService>();
             services.AddScoped<ISupervisionAttachmentService, SupervisionAttachmentService>();
             services.AddScoped<ISupervisionActivityLogService, SupervisionActivityLogService>();
             services.AddScoped<ISupervisionLookupService, SupervisionLookupService>();

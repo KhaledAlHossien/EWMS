@@ -1,3 +1,4 @@
+using Application.Features.EngineeringSupervision.Tenders;
 using Domain.Enums.EngineeringSupervision;
 
 namespace Application.Features.EngineeringSupervision.Documents
@@ -7,7 +8,8 @@ namespace Application.Features.EngineeringSupervision.Documents
     /// <param name="PendingSignatures">تواقيع إلكترونية لم تُستكمل</param>
     /// <param name="PaperSigners">أعضاء لجنة يوقّعون على الورق (لا حساب لهم أو لا صلاحية توقيع)</param>
     /// <param name="OpenFindings">ملاحظات العقد المفتوحة (للأنواع التي تنتظر إغلاقها، وصفر لغيرها)</param>
+    /// <param name="Tender">عملية التعاقد، لمحضر الجلسة وكتاب الترسية وإخطارها</param>
     public sealed record SupervisionDocumentFacts(SupervisionDocumentKind Kind, SupervisionDocumentStatus Status, bool HasScan, bool ResultsEntered,
         DateTime? EffectiveDate, SupervisionContractStatus? ContractStatus, DateTime? CommencementDate, DateTime? ActualEndDate,
-        int PendingSignatures, int PaperSigners, int OpenFindings);
+        int PendingSignatures, int PaperSigners, int OpenFindings, SupervisionTenderFacts? Tender = null);
 }
