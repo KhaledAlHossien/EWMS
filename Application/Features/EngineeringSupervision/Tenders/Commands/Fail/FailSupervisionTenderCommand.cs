@@ -4,5 +4,5 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Tenders.Commands.Fail
 {
-    public record FailSupervisionTenderCommand(int Id, SupervisionReasonDto Dto) : IRequest<SupervisionTenderDto>;
+    public record FailSupervisionTenderCommand(int Id, SupervisionTenderCloseDto Dto) : IRequest<SupervisionTenderDto>;
 }

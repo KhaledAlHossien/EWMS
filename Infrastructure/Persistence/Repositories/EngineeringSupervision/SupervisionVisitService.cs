@@ -27,17 +27,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             if (filter.UserId is int userId) query = query.Where(d => d.Approvals.Any(a => a.UserId == userId));
             if (filter.From is DateTime from) query = query.Where(d => d.DocumentDate >= from.Date);
             if (filter.To is DateTime to) query = query.Where(d => d.DocumentDate <= to.Date);
-            // الحالات كما تحسبها SupervisionVisitRules.StateOf
-            if (filter.State is int state)
-                query = (SupervisionVisitState)state switch
-                {
-                    SupervisionVisitState.Planned => query.Where(d => d.Status == SupervisionDocumentStatus.Draft && d.Visit!.EnteredAt == null && d.Visit.PlannedAt > now),
-                    SupervisionVisitState.AwaitingResults => query.Where(d => d.Status == SupervisionDocumentStatus.Draft && d.Visit!.EnteredAt == null && d.Visit.PlannedAt <= now),
-                    SupervisionVisitState.AwaitingArchive => query.Where(d => d.Status == SupervisionDocumentStatus.Draft && d.Visit!.EnteredAt != null),
-                    SupervisionVisitState.Archived => query.Where(d => d.Status == SupervisionDocumentStatus.Archived),
-                    SupervisionVisitState.Cancelled => query.Where(d => d.Status == SupervisionDocumentStatus.Cancelled),
-                    _ => query.Where(d => false)
-                };
+            if (filter.State is int state) query = InState(query, (SupervisionVisitState)state, now);
             if (!string.IsNullOrWhiteSpace(filter.Search))
             {
                 var text = filter.Search.Trim();
@@ -51,6 +41,17 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 .Skip((page - 1) * pageSize).Take(pageSize).Select(d => d.Id).ToListAsync();
             return (ids, total);
         }
+
+        /// <summary>الحالات كما تحسبها SupervisionVisitRules.StateOf (وللتقرير أيضاً)</summary>
+        public static IQueryable<SupervisionDocument> InState(IQueryable<SupervisionDocument> query, SupervisionVisitState state, DateTime now) => state switch
+        {
+            SupervisionVisitState.Planned => query.Where(d => d.Status == SupervisionDocumentStatus.Draft && d.Visit!.EnteredAt == null && d.Visit.PlannedAt > now),
+            SupervisionVisitState.AwaitingResults => query.Where(d => d.Status == SupervisionDocumentStatus.Draft && d.Visit!.EnteredAt == null && d.Visit.PlannedAt <= now),
+            SupervisionVisitState.AwaitingArchive => query.Where(d => d.Status == SupervisionDocumentStatus.Draft && d.Visit!.EnteredAt != null),
+            SupervisionVisitState.Archived => query.Where(d => d.Status == SupervisionDocumentStatus.Archived),
+            SupervisionVisitState.Cancelled => query.Where(d => d.Status == SupervisionDocumentStatus.Cancelled),
+            _ => query.Where(d => false)
+        };
 
         public async Task<Dictionary<int, SupervisionVisitDto>> GetDtosAsync(IReadOnlyCollection<int> ids) =>
             (await _context.SupervisionVisits.AsNoTracking().Where(v => ids.Contains(v.DocumentId))

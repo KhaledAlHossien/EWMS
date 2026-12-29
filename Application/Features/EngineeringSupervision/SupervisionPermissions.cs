@@ -128,6 +128,9 @@ namespace Application.Features.EngineeringSupervision
         public const string SignAsContracts = "SignSupervisionAsContracts";
         public const string SignAsMember = "SignSupervisionAsMember";
 
+        public const string ViewContractingDashboard = "ViewSupervisionContractingDashboard";
+        public const string ViewIndicators = "ViewSupervisionIndicators";
+
         public const string ViewActivityLog = "ViewSupervisionActivityLog";
     }
 }

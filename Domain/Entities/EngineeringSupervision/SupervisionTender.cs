@@ -7,7 +7,7 @@ namespace Domain.Entities.EngineeringSupervision
     /// عملية تعاقد لمشروع: من الطلب إلى الترسية بمساراتها الثلاثة، وتنتهي بعقد أو بفشل أو إلغاء. شروطها تُنسخ من إعدادات الفرع
     /// ثم تصير شروط الإعلان، ومنها تُنسخ إلى العقد. ما أُعلن لا يتغير: التعديل للمسودة وحدها.
     /// </summary>
-    public class SupervisionTender : ISupervisionTerms
+    public class SupervisionTender : ISupervisionTerms, ISupervisionStatusDated
     {
         public int Id { get; set; }
 
@@ -20,6 +20,8 @@ namespace Domain.Entities.EngineeringSupervision
         public string Title { get; set; } = string.Empty;
         public SupervisionTenderPath Path { get; set; }
         public SupervisionTenderStatus Status { get; set; }
+        /// <summary>منذ متى هي في حالتها (يكتبه المستودع)</summary>
+        public DateTime StatusSince { get; set; }
 
         /// <summary>الجهة الطالبة</summary>
         public string RequestingParty { get; set; } = string.Empty;
@@ -78,6 +80,7 @@ namespace Domain.Entities.EngineeringSupervision
         public int Attempt { get; set; } = 1;
         /// <summary>سبب الفشل أو الإلغاء (إلزامي معهما — قيد CHECK)</summary>
         public string? ClosingReason { get; set; }
+        public SupervisionTenderClosingCause? ClosingCause { get; set; }
 
         /// <summary>تنبيهات العامل، مرة لكل منها: لا لجنة سارية والاستلام ينتهي قريباً، انتهى الاستلام ولم يبدأ الفض، مضت مهلة الفائز</summary>
         public DateTime? CommitteeAlertAt { get; set; }

@@ -204,6 +204,18 @@
             new("ExportStudyDeliveredReport",   "سحب تقرير المشاريع المسلّمة ومدة كل خطوة (مشاريع فرعه لمن يرى المشروع كاملاً، وإلا المشاريع التي يديرها)"),
             new("ExportStudyTaskLoadReport",    "سحب تقرير حِمل مهام المشاريع لكل قسم أو مكتب أو موظف (مشاريع فرعه لمن يرى المشروع كاملاً، والمشاريع التي يديرها، ومهام قسمه لمن يرى مهام قسمه)"),
             new("ExportStudyDrawingsReport",    "سحب تقرير سجل مخططات المشاريع ونسخها واعتماداتها (دراسات فرعه)"),
+            new("ExportSupervisionIndicatorsReport",  "سحب تقرير مؤشرات التعاقد في فترة مقارنةً بسابقتها؛ والتوفير عن التقدير والسعر السري لمن يراهما (مشاريع فرعه)"),
+            new("ExportSupervisionStalledReport",     "سحب تقرير المعاملات المتعثرة: عند من تقف ومنذ متى (مشاريع فرعه)"),
+            new("ExportSupervisionTendersReport",     "سحب تقرير عمليات التعاقد وترسيتها؛ والكلفة التقديرية والسعر السري لمن يراهما (مشاريع فرعه)"),
+            new("ExportSupervisionBidsReport",        "سحب تقرير عروض المتقدمين ودرجاتهم وأسعارهم بعد الفض المالي (مشاريع فرعه)"),
+            new("ExportSupervisionContractsReport",   "سحب تقرير العقود وقيمها ومواعيدها وتأخرها؛ ونسبة الإنجاز والزيارات والملاحظات لمن يرى مصادرها (مشاريع فرعه)"),
+            new("ExportSupervisionGuaranteesReport",  "سحب تقرير التأمينات والكفالات ومواعيد انتهائها وقراراتها (مشاريع فرعه)"),
+            new("ExportSupervisionContractorsReport", "سحب تقرير المقاولين بلا أرقامهم الوطنية وهواتفهم (السجل مشترك، وأرقام عروضهم وعقودهم من فرعه)؛ والغرامات والتقييم لمن يراهما"),
+            new("ExportSupervisionPenaltiesReport",   "سحب تقرير كتب غرامات التأخير والعقود المتأخرة بلا كتاب (مشاريع فرعه)"),
+            new("ExportSupervisionDocumentsReport",   "سحب تقرير سجل وثائق الإشراف: الأنواع التي يملك عرضها وحدها (مشاريع فرعه)"),
+            new("ExportSupervisionProjectsReport",    "سحب تقرير حالة مشاريع الإشراف وقيم عقودها؛ ونسبة الإنجاز والزيارات والملاحظات لمن يرى مصادرها (مشاريع فرعه)"),
+            new("ExportSupervisionVisitsReport",      "سحب تقرير الزيارات الميدانية وفرقها ونتائجها (مشاريع فرعه)"),
+            new("ExportSupervisionFindingsReport",    "سحب تقرير ملاحظات الإشراف ومعالجتها (مشاريع فرعه)"),
             new("ViewReportLog",              "عرض سجل سحب التقارير (سحوبات موظفي فرعه، والمؤسسة كلها لنظرة المؤسسة)"),
 
             // ════════ فرع الدراسات المركزية (حدّ كل صلاحية = دراسات فرعه، والمؤسسة كلها لنظرة المؤسسة، ما لم يُذكر غيره) ════════
@@ -424,6 +436,10 @@
             new("SignSupervisionAsProjectManagement", "توقيع مخالصة إدارة المشاريع في محضر الاستلام المؤقت (مشاريع فرعه)"),
             new("SignSupervisionAsMember",            "عرض قرارات اللجان التي هو عضو فيها ومحاضرها، وتوقيعها على سطره وحده؛ ومن لا يملكها من الأعضاء يوقّع على الورق وتُرفع صورته (مشاريع فرعه)"),
 
+            // المتابعة: لوحة كما هي الآن، ومؤشرات في فترة. تجمع ما في كل السجلات، فلا تحتاج صلاحيات عرضها
+            new("ViewSupervisionContractingDashboard", "عرض لوحة قسم التعاقد: أين تقف العمليات والعقود وعند من، والمواعيد القادمة، والتأمينات المحجوزة ومبالغها (مشاريع فرعه)"),
+            new("ViewSupervisionIndicators", "عرض مؤشرات قسم التعاقد في فترة مقارنةً بسابقتها: الطرح والعقود وقيمها والمقاولون والتأمينات والأداء؛ والتوفير عن التقدير والسعر السري لمن يراهما (مشاريع فرعه)"),
+
             new("ViewSupervisionActivityLog", "عرض سجل نشاط الإشراف: من فعل ماذا ومتى (مشاريع فرعه، وسجل المقاولين لمن يراه)"),
         ];
 
@@ -478,7 +494,10 @@
                 "ExportStudyRequestsReport", "ExportStalledStudiesReport", "ExportStudyProjectsReport", "ExportStudyLateStagesReport",
                 "ExportStudySignaturesReport", "ExportStudyCostsReport",
                 "ExportStudyAssignmentDeadlinesReport", "ExportStudyBuildingsReport", "ExportStudyResourcesReport", "ExportStudyRecommendationsReport",
-                "ExportStudyDiwanReport", "ExportStudyQualityReport", "ExportStudyDeliveredReport", "ExportStudyTaskLoadReport", "ExportStudyDrawingsReport"],
+                "ExportStudyDiwanReport", "ExportStudyQualityReport", "ExportStudyDeliveredReport", "ExportStudyTaskLoadReport", "ExportStudyDrawingsReport",
+                "ExportSupervisionIndicatorsReport", "ExportSupervisionStalledReport", "ExportSupervisionTendersReport", "ExportSupervisionBidsReport",
+                "ExportSupervisionContractsReport", "ExportSupervisionGuaranteesReport", "ExportSupervisionContractorsReport", "ExportSupervisionPenaltiesReport",
+                "ExportSupervisionDocumentsReport", "ExportSupervisionProjectsReport", "ExportSupervisionVisitsReport", "ExportSupervisionFindingsReport"],
             // فرع الدراسات: التوقيع بأي صفة، والقراءة المشتركة (المرفقات والتواقيع والسجل) لمن يرى أي مستند
             ["AnyStudySign"] = ["SignStudyAsFollowingDepartment", "SignStudyAsPlanning", "SignStudyAsBranchHead",
                 "SignStudyAsSendingDepartment", "SignStudyAsDesignManagement", "SignStudyAsQualityControl", "SignStudyAsProjectManagement",

@@ -125,6 +125,19 @@ namespace Infrastructure
             services.AddScoped<IReport, Infrastructure.Reports.CentralStudies.StudyQualityReport>();
             services.AddScoped<IReport, Infrastructure.Reports.CentralStudies.StudyDrawingsReport>();
             services.AddScoped<IReport, Infrastructure.Reports.CentralStudies.StudyDeliveredProjectsReport>();
+            // الإشراف الهندسي: التعاقد، ثم التنفيذ
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionIndicatorsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionStalledReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionTendersReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionBidsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionContractorsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionGuaranteesReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionProjectsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionContractsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionPenaltiesReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionVisitsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionFindingsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionDocumentsReport>();
 
             // الصيانة
             services.AddScoped<IDeviceTypeService, DeviceTypeService>();
@@ -185,6 +198,8 @@ namespace Infrastructure
             services.AddScoped<ISupervisionChecklistService, SupervisionChecklistService>();
             services.AddScoped<ISupervisionTenderSessionService, SupervisionTenderSessionService>();
             services.AddScoped<ISupervisionTenderAwardService, SupervisionTenderAwardService>();
+            services.AddScoped<ISupervisionDashboardService, SupervisionDashboardService>();
+            services.AddScoped<ISupervisionIndicatorService, SupervisionIndicatorService>();
             services.AddScoped<ISupervisionComplaintService, SupervisionComplaintService>();
             services.AddScoped<ISupervisionAttachmentService, SupervisionAttachmentService>();
             services.AddScoped<ISupervisionActivityLogService, SupervisionActivityLogService>();

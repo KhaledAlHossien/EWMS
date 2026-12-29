@@ -52,6 +52,11 @@ namespace Application.DTOs.Response.EngineeringSupervision
         /// <summary>مهلة الفائز لاستكمال التعاقد</summary>
         public DateTime? AwardDeadline { get; set; }
         public string? ClosingReason { get; set; }
+        /// <summary>تصنيف سبب الفشل أو الإلغاء للمؤشرات</summary>
+        public int? ClosingCause { get; set; }
+        public string? ClosingCauseName { get; set; }
+        /// <summary>منذ متى هي في حالتها</summary>
+        public DateTime StatusSince { get; set; }
 
         /// <summary>ترتيب الطرح (2 = أُعيد طرحها مرة)، والعملية التي أُعيد طرحها بهذه، والتي أعادت طرح هذه</summary>
         public int Attempt { get; set; }

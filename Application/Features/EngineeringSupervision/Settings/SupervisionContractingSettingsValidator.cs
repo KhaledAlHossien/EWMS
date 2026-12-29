@@ -14,6 +14,7 @@ namespace Application.Features.EngineeringSupervision.Settings
             RuleFor(x => x.TechnicalWeightPercent).InclusiveBetween(0, 100).PrecisionScale(5, 2, true).WithMessage("وزن العلامة الفنية بين 0 و100 بمنزلتين عشريتين على الأكثر");
             RuleFor(x => x.ObjectionDays).InclusiveBetween(0, 90).WithMessage("مهلة الاعتراض بين 0 و90 يوماً (0 = بلا مهلة)");
             RuleFor(x => x.CommitteeValidityMonths).InclusiveBetween(1, 60).WithMessage("مدة عمل لجنة الفض بين شهر و60 شهراً");
+            RuleFor(x => x.StepTargetDays).InclusiveBetween(1, 90).WithMessage("مهلة إنجاز الخطوة بين يوم و90 يوماً");
         }
     }
 }

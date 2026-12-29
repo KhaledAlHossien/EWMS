@@ -17,5 +17,7 @@ namespace Application.DTOs.Request.EngineeringSupervision
         public int ObjectionDays { get; set; }
         /// <summary>مدة عمل لجنتي الفض بالأشهر منذ قرار تشكيلهما</summary>
         public int CommitteeValidityMonths { get; set; }
+        /// <summary>مهلة إنجاز كل خطوة في التعاقد بالأيام، وما زاد عليها متعثر في لوحة التعاقد. فارغة عند الحفظ = تبقى كما هي</summary>
+        public int? StepTargetDays { get; set; }
     }
 }

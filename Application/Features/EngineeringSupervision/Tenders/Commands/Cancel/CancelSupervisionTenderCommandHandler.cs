@@ -25,6 +25,7 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.Cancel
             if (!SupervisionTenderRules.CanCancel(tender.Status)) throw new InvalidOperationException($"عملية التعاقد {SupervisionRules.Name(tender.Status)} — انتهى أمرها");
             await _support.EnsureNothingInSigningAsync(tender.Id);
             await _support.EnsureNoContractAsync(tender.Id, "إلغاء العملية");
+            tender.ClosingCause = (SupervisionTenderClosingCause?)request.Dto.Cause ?? SupervisionTenderClosingCause.Other;
             tender.Status = SupervisionTenderStatus.Cancelled;
             tender.ClosingReason = request.Dto.Reason.Trim();
             var dto = await _support.SaveAsync(tender, request.Dto.RowVersion, viewer, SupervisionLogAction.Cancelled, "ألغى", $"السبب: {tender.ClosingReason}");

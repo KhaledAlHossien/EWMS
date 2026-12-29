@@ -319,6 +319,47 @@ namespace Application.Features.EngineeringSupervision
             _ => v.ToString()
         };
 
+        public static string Name(SupervisionWaitingStep v) => v switch
+        {
+            SupervisionWaitingStep.Approval => "اعتماد الطلب",
+            SupervisionWaitingStep.Announcement => "الإعلان",
+            SupervisionWaitingStep.Opening => "بدء فتح العروض",
+            SupervisionWaitingStep.Evaluation => "تقييم العروض ومحضر الجلسة",
+            SupervisionWaitingStep.Complaints => "البت في التظلمات",
+            SupervisionWaitingStep.FinancialOpening => "فتح المغلف المالي",
+            SupervisionWaitingStep.Award => "كتاب الترسية",
+            SupervisionWaitingStep.Notice => "إخطار الفائز",
+            SupervisionWaitingStep.ContractCreation => "إنشاء العقد",
+            SupervisionWaitingStep.ContractSigning => "توقيع العقد",
+            SupervisionWaitingStep.Certification => "تصديق العقد",
+            SupervisionWaitingStep.Commencement => "أمر المباشرة",
+            SupervisionWaitingStep.Preparation => "إكمال الوثيقة وإرسالها",
+            SupervisionWaitingStep.Signature => "التوقيع",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionDeadlineKind v) => v switch
+        {
+            SupervisionDeadlineKind.BidsOpening => "نهاية التقديم وفتح المظاريف",
+            SupervisionDeadlineKind.ObjectionEnd => "نهاية مهلة الاعتراض",
+            SupervisionDeadlineKind.WinnerDeadline => "مهلة الفائز لاستكمال التعاقد",
+            SupervisionDeadlineKind.OffersValidity => "نهاية التزام العارضين بعروضهم",
+            SupervisionDeadlineKind.CommitteeValidity => "نهاية مدة لجنة الفض",
+            SupervisionDeadlineKind.GuaranteeExpiry => "انتهاء كفالة",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionTenderClosingCause v) => v switch
+        {
+            SupervisionTenderClosingCause.NoBids => "لم يصل عرض",
+            SupervisionTenderClosingCause.SingleBid => "عرض وحيد",
+            SupervisionTenderClosingCause.AllExcluded => "لم ينجح أي عرض",
+            SupervisionTenderClosingCause.PricesTooHigh => "الأسعار أعلى من المقبول",
+            SupervisionTenderClosingCause.NotNeeded => "المصلحة العامة أو انتفاء الحاجة",
+            SupervisionTenderClosingCause.Other => "سبب آخر",
+            _ => v.ToString()
+        };
+
         public static string Name(SupervisionComplaintDecision v) => v switch
         {
             SupervisionComplaintDecision.Pending => "قيد الدراسة",
