@@ -3651,6 +3651,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("StatusSince")
+                        .HasColumnType("datetime2");
+
                     b.Property<int?>("TenderId")
                         .HasColumnType("int");
 
@@ -5148,6 +5151,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("StaleProjectDays")
                         .HasColumnType("int");
 
+                    b.Property<int>("StepTargetDays")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("TechnicalPassScore")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
@@ -5174,7 +5180,7 @@ namespace Infrastructure.Migrations
 
                     b.ToTable("SupervisionSettings", null, t =>
                         {
-                            t.HasCheckConstraint("CK_SupervisionSettings_Contracting", "[MinAnnouncementDays] >= 0 AND [OfferValidityDays] >= 0 AND [ObjectionDays] >= 0 AND [CommitteeValidityMonths] > 0 AND [DocsPassScore] >= 0 AND [TechnicalPassScore] >= 0 AND [TechnicalWeightPercent] BETWEEN 0 AND 100");
+                            t.HasCheckConstraint("CK_SupervisionSettings_Contracting", "[MinAnnouncementDays] >= 0 AND [OfferValidityDays] >= 0 AND [ObjectionDays] >= 0 AND [CommitteeValidityMonths] > 0 AND [StepTargetDays] > 0 AND [DocsPassScore] >= 0 AND [TechnicalPassScore] >= 0 AND [TechnicalWeightPercent] BETWEEN 0 AND 100");
 
                             t.HasCheckConstraint("CK_SupervisionSettings_Days", "[WarrantyMonths] >= 0 AND [StaleProjectDays] > 0 AND [VisitEntryDays] > 0 AND [GuaranteeFirstAlertDays] > [GuaranteeSecondAlertDays] AND [GuaranteeSecondAlertDays] >= 0");
 
@@ -5210,6 +5216,9 @@ namespace Infrastructure.Migrations
 
                     b.Property<DateTime?>("ClosesAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("ClosingCause")
+                        .HasColumnType("int");
 
                     b.Property<string>("ClosingReason")
                         .HasMaxLength(1000)
@@ -5334,6 +5343,9 @@ namespace Infrastructure.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<DateTime>("StatusSince")
+                        .HasColumnType("datetime2");
 
                     b.Property<decimal?>("TechnicalPassScore")
                         .HasPrecision(5, 2)

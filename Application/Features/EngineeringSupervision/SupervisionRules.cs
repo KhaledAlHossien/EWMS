@@ -261,7 +261,8 @@ namespace Application.Features.EngineeringSupervision
             TechnicalPassScore = 70m,
             TechnicalWeightPercent = 60m,
             ObjectionDays = 0,
-            CommitteeValidityMonths = 3
+            CommitteeValidityMonths = 3,
+            StepTargetDays = 7
         };
     }
 }

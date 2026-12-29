@@ -29,7 +29,8 @@ namespace Application.Features.EngineeringSupervision.Settings
             TechnicalPassScore = settings.TechnicalPassScore,
             TechnicalWeightPercent = settings.TechnicalWeightPercent,
             ObjectionDays = settings.ObjectionDays,
-            CommitteeValidityMonths = settings.CommitteeValidityMonths
+            CommitteeValidityMonths = settings.CommitteeValidityMonths,
+            StepTargetDays = settings.StepTargetDays
         };
 
         public static void Apply(SupervisionContractingSettingsDto dto, SupervisionSettings settings)
@@ -41,6 +42,7 @@ namespace Application.Features.EngineeringSupervision.Settings
             settings.TechnicalWeightPercent = dto.TechnicalWeightPercent;
             settings.ObjectionDays = dto.ObjectionDays;
             settings.CommitteeValidityMonths = dto.CommitteeValidityMonths;
+            settings.StepTargetDays = dto.StepTargetDays ?? settings.StepTargetDays;
         }
 
         public async Task<SupervisionSettingsDto> ToDtoAsync(SupervisionSettings settings, bool isSaved, Viewer viewer)

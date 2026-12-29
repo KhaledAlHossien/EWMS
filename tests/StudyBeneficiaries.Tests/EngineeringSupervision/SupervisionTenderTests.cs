@@ -47,7 +47,7 @@ public sealed class SupervisionTenderTests : IDisposable
     private List<string> Notes(int user, NotificationType type = NotificationType.SupervisionTenderStep) =>
         _w.NotesOf(user).Where(n => n.Type == type).Select(n => n.Title).ToList();
 
-    private static SupervisionReasonDto Reason(string text = "لا عروض مقبولة") => new() { Reason = text };
+    private static SupervisionTenderCloseDto Reason(string text = "لا عروض مقبولة") => new() { Reason = text };
 
     [Fact]
     public async Task A_draft_takes_the_branch_settings_and_their_cards_then_is_edited_until_approved()

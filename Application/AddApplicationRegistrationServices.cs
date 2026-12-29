@@ -85,6 +85,9 @@ namespace Application
             services.AddScoped<Application.Features.EngineeringSupervision.Tenders.SupervisionTenderSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.Tenders.SupervisionTenderEffects>();
             services.AddScoped<Application.Features.EngineeringSupervision.Tenders.SupervisionTenderNotices>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Dashboards.SupervisionDashboardSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Dashboards.SupervisionWaitingSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Indicators.SupervisionIndicatorSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.Bids.SupervisionBidSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.TenderSessions.SupervisionTenderSessionSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.TenderAwards.SupervisionTenderAwardSupport>();

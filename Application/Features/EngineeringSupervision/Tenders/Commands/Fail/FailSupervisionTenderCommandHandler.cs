@@ -24,6 +24,7 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.Fail
             var tender = await _support.LoadOpenAsync(request.Id, viewer);
             if (!SupervisionTenderRules.CanFail(tender.Status)) throw new InvalidOperationException($"عملية التعاقد {SupervisionRules.Name(tender.Status)} — يُعلن الفشل بعد الإعلان وقبل الترسية");
             await _support.EnsureNothingInSigningAsync(tender.Id);
+            tender.ClosingCause = (SupervisionTenderClosingCause?)request.Dto.Cause ?? SupervisionTenderRules.FailureCause(tender);
             tender.Status = SupervisionTenderStatus.Failed;
             tender.ClosingReason = request.Dto.Reason.Trim();
             var dto = await _support.SaveAsync(tender, request.Dto.RowVersion, viewer, SupervisionLogAction.Closed, "أعلن فشل", $"السبب: {tender.ClosingReason}");

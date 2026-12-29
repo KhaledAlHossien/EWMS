@@ -68,6 +68,21 @@ namespace Application.Features.EngineeringSupervision.Tenders
         /// <summary>تُلغى ما لم ينتهِ أمرها؛ والمرساة بلا عقد قائم (يفحصه المعالج)</summary>
         public static bool CanCancel(SupervisionTenderStatus status) => !IsClosed(status);
 
+        /// <summary>
+        /// تصنيف سبب الفشل حين لا يختاره المستخدم: من عدد العروض وحده. الأسعار لا تُستنتج، فتصنيفها يكشف التقدير والسعر السري
+        /// </summary>
+        /// <param name="tender">العملية بعروضها قبل أن تتغير حالتها</param>
+        public static SupervisionTenderClosingCause FailureCause(SupervisionTender tender)
+        {
+            if (tender.Bids.All(b => b.Status == SupervisionBidStatus.Withdrawn)) return SupervisionTenderClosingCause.NoBids;
+            return tender.Bids.Count(b => StillCompeting(tender.Status, b.Status)) switch
+            {
+                0 => SupervisionTenderClosingCause.AllExcluded,
+                1 => SupervisionTenderClosingCause.SingleBid,
+                _ => SupervisionTenderClosingCause.Other
+            };
+        }
+
         public static bool CanRetender(SupervisionTenderStatus status) =>
             status is SupervisionTenderStatus.Failed or SupervisionTenderStatus.Cancelled;
 

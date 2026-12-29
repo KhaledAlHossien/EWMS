@@ -23,6 +23,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public string? Scope { get; set; }
         public int Status { get; set; }
         public string StatusName { get; set; } = string.Empty;
+        /// <summary>منذ متى هو في حالته</summary>
+        public DateTime StatusSince { get; set; }
         /// <summary>سبب الفسخ أو الإلغاء</summary>
         public string? ClosingReason { get; set; }
 

@@ -78,6 +78,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 ObjectionEndsOn = t.ObjectionEndsOn,
                 AwardDeadline = t.AwardDeadline,
                 ClosingReason = t.ClosingReason,
+                ClosingCause = (int?)t.ClosingCause,
+                StatusSince = t.StatusSince,
                 Attempt = t.Attempt,
                 PreviousTenderId = t.PreviousTenderId,
                 PreviousTenderNumber = t.PreviousTender == null ? null : t.PreviousTender.Number,
