@@ -9,6 +9,8 @@ namespace Application.DTOs.Request.EngineeringSupervision
         public int VisitEntryDays { get; set; }
         public int GuaranteeFirstAlertDays { get; set; }
         public int GuaranteeSecondAlertDays { get; set; }
+        /// <summary>قيم التعاقد؛ فارغة = تبقى كما هي</summary>
+        public SupervisionContractingSettingsDto? Contracting { get; set; }
         /// <summary>فارغ في أول حفظ (isSaved = false)</summary>
         public byte[]? RowVersion { get; set; }
     }

@@ -3,6 +3,7 @@ using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.Approvals;
 using Application.Features.EngineeringSupervision.Contracts;
+using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
 using Application.Interfaces.Identity;
 using Domain.Entities.EngineeringSupervision;
@@ -41,7 +42,7 @@ namespace Application.Features.EngineeringSupervision.Documents
         {
             var document = await _service.GetByIdAsync(id);
             if (document == null || (kinds.Length > 0 && !kinds.Contains(document.Kind))) throw NotFound(kinds);
-            SupervisionRules.EnsureInScope(viewer, document.Project.BranchId);
+            SupervisionRules.EnsureInScope(viewer, document.BranchId);
             if (!SupervisionDocumentRules.CanView(document.Kind, IsMine(document, viewer), SupervisionSigningRules.IsSigner(document, viewer), viewer))
                 throw new UnauthorizedAccessException("لا تملك صلاحية عرض هذا النوع من الوثائق");
             return document;
@@ -53,7 +54,7 @@ namespace Application.Features.EngineeringSupervision.Documents
         public async Task<SupervisionDocument> LoadEditableAsync(int id, Viewer viewer, params SupervisionDocumentKind[] kinds)
         {
             var document = await LoadAsync(id, viewer, kinds);
-            SupervisionRules.EnsureOpen(document.Project);
+            EnsureOpen(document);
             if (!SupervisionDocumentRules.IsEditable(document.Status))
                 throw new InvalidOperationException(document.Status switch
                 {
@@ -63,6 +64,12 @@ namespace Application.Features.EngineeringSupervision.Documents
                 });
             if (document.Status == SupervisionDocumentStatus.Rejected) ToDraft(document);
             return document;
+        }
+
+        /// <summary>مشروعها مفتوح (وقرارا لجنتي الفض لا مشروع لهما)</summary>
+        public static void EnsureOpen(SupervisionDocument document)
+        {
+            if (document.Project is { } project) SupervisionRules.EnsureOpen(project);
         }
 
         /// <summary>المسودة بلا تواقيع: من وقّع قبلها يبقى في سجل النشاط، وترسل من جديد إلى الجميع</summary>
@@ -84,6 +91,8 @@ namespace Application.Features.EngineeringSupervision.Documents
             SupervisionDocumentKind.InvestmentHandover => "محضر التسليم للاستثمار غير موجود",
             SupervisionDocumentKind.PenaltyLetter => "كتاب الغرامة غير موجود",
             SupervisionDocumentKind.ContractorEvaluation => "بطاقة التقييم غير موجودة",
+            SupervisionDocumentKind.TenderSession => "محضر الجلسة غير موجود",
+            SupervisionDocumentKind.TenderAward => "كتاب الترسية غير موجود",
             _ => "الوثيقة غير موجودة"
         });
 
@@ -138,13 +147,27 @@ namespace Application.Features.EngineeringSupervision.Documents
         // ════════════════════ الإنشاء ════════════════════
 
         /// <summary>رأس مسودة بلا رقم؛ الرقم يُؤخذ أخيراً (NumberAsync) كي لا يضيع مع نموذج مرفوض</summary>
-        public static SupervisionDocument New(SupervisionDocumentKind kind, SupervisionProject project, SupervisionContract? contract, Viewer viewer) => new()
+        public static SupervisionDocument New(SupervisionDocumentKind kind, SupervisionProject project, SupervisionContract? contract, Viewer viewer)
+        {
+            var document = New(kind, project.BranchId, viewer);
+            (document.ProjectId, document.Project) = (project.Id, project);
+            (document.ContractId, document.Contract) = (contract?.Id, contract);
+            return document;
+        }
+
+        /// <summary>وثيقة عملية تعاقد: محضر جلسة أو كتاب ترسية أو إخطارها</summary>
+        public static SupervisionDocument New(SupervisionDocumentKind kind, SupervisionTender tender, Viewer viewer)
+        {
+            var document = New(kind, tender.Project, null, viewer);
+            (document.TenderId, document.Tender) = (tender.Id, tender);
+            return document;
+        }
+
+        /// <summary>وثيقة للفرع بلا مشروع: قرارا لجنتي الفض</summary>
+        public static SupervisionDocument New(SupervisionDocumentKind kind, int branchId, Viewer viewer) => new()
         {
             Kind = kind,
-            ProjectId = project.Id,
-            Project = project,
-            ContractId = contract?.Id,
-            Contract = contract,
+            BranchId = branchId,
             Source = SupervisionDocumentSource.Administration,
             Status = SupervisionDocumentStatus.Draft,
             CreatedByUserId = viewer.Id,
@@ -178,7 +201,7 @@ namespace Application.Features.EngineeringSupervision.Documents
         {
             if (people == null || SupervisionSigningRules.IsElectronic(document.Kind)) return;
             var known = document.Approvals.Where(a => a.UserId != null).Select(a => a.UserId!.Value).ToHashSet();
-            await EnsureEmployeesAsync(people.Select(p => p.UserId), known, document.Project.BranchId);
+            await EnsureEmployeesAsync(people.Select(p => p.UserId), known, document.BranchId);
             document.Approvals.Clear();
             document.Approvals.AddRange(people.Select((p, i) => new SupervisionApproval
             {
@@ -189,13 +212,13 @@ namespace Application.Features.EngineeringSupervision.Documents
             }));
         }
 
-        /// <summary>لجنة بأعضائها ورئيسها؛ null = بلا تغيير (وللجديدة يلزمون)</summary>
+        /// <summary>لجنة بأعضائها ورئيسها؛ null = بلا تغيير (وللجديدة يلزمون، إلا المتممين في جلسة فض)</summary>
         public async Task SetMembersAsync(SupervisionDocument document, IReadOnlyList<SupervisionCommitteeMemberFormDto>? members)
         {
-            if (members == null && document.Members.Count > 0) return;
-            if (SupervisionDocumentRules.MembersProblem(members) is string problem) throw new InvalidOperationException(problem);
+            if (members == null && (document.Members.Count > 0 || document.Kind == SupervisionDocumentKind.TenderSession)) return;
+            if (SupervisionDocumentRules.MembersProblem(document.Kind, members) is string problem) throw new InvalidOperationException(problem);
             var known = document.Members.Where(m => m.UserId != null).Select(m => m.UserId!.Value).ToHashSet();
-            await EnsureEmployeesAsync(members!.Select(m => m.UserId), known, document.Project.BranchId);
+            await EnsureEmployeesAsync(members!.Select(m => m.UserId), known, document.BranchId);
             document.Members.Clear();
             document.Members.AddRange(members!.Select((m, i) => new SupervisionCommitteeMember
             {
@@ -223,11 +246,18 @@ namespace Application.Features.EngineeringSupervision.Documents
         /// <summary>«محضر حصر الكميات P04-26-0003»</summary>
         public static string Label(SupervisionDocument document) => $"{SupervisionRules.Name(document.Kind)} {document.Number}";
 
+        /// <summary>«الكود — اسم المشروع» في الإشعارات، ولقراري لجنتي الفض «تعاقد الفرع»</summary>
+        public static string ProjectText(SupervisionDocument document) =>
+            document.Project is { } project ? $"{project.Code} — {project.Name}" : "تعاقد الفرع";
+
         public Task LogAsync(SupervisionDocument document, SupervisionLogAction action, string verb, string? details = null) =>
-            _kit.LogAsync(document.Project, SupervisionEntityType.Document, document.Id, action, $"{verb} {Label(document)}",
-                document.Contract is { } contract
-                    ? string.Join("\n", new[] { $"العقد: {SupervisionContractSupport.Label(contract)}", details }.Where(x => !string.IsNullOrEmpty(x)))
-                    : details);
+            _kit.LogAsync(document.BranchId, document.ProjectId, SupervisionEntityType.Document, document.Id, action, $"{verb} {Label(document)}",
+                string.Join("\n", new[]
+                {
+                    document.Contract is { } contract ? $"العقد: {SupervisionContractSupport.Label(contract)}" : null,
+                    document.Tender is { } tender ? $"عملية التعاقد: {SupervisionTenderRules.Label(tender)}" : null,
+                    details
+                }.Where(x => !string.IsNullOrEmpty(x))));
 
         // ════════════════════ الـ DTO ════════════════════
 
@@ -251,7 +281,10 @@ namespace Application.Features.EngineeringSupervision.Documents
 
         private static SupervisionDocumentFacts FactsOf(SupervisionDocumentDto dto) => new((SupervisionDocumentKind)dto.Kind, (SupervisionDocumentStatus)dto.Status,
             dto.HasSignedScan, dto.ResultsEntered, dto.EffectiveDate, (SupervisionContractStatus?)dto.Contract?.Status, dto.Contract?.CommencementDate,
-            dto.Contract?.ActualEndDate, dto.SignaturesCount - dto.SignedCount, dto.PaperSigners, dto.OpenFindings);
+            dto.Contract?.ActualEndDate, dto.SignaturesCount - dto.SignedCount, dto.PaperSigners, dto.OpenFindings,
+            dto.Tender is not { } tender ? null : new SupervisionTenderFacts((SupervisionTenderPath)tender.Path, (SupervisionTenderStatus)tender.Status,
+                (SupervisionTenderPhase?)tender.Phase, tender.HasPrices, (SupervisionBidStatus?)tender.WinnerStatus, (SupervisionBidStatus?)tender.ReserveStatus,
+                tender.AwardDeadline));
 
         /// <summary>الأسماء والأعلام (القائمة والتفاصيل)</summary>
         public static SupervisionDocumentDto Complete(SupervisionDocumentDto dto, Viewer viewer)
@@ -271,7 +304,14 @@ namespace Application.Features.EngineeringSupervision.Documents
                 contract.PlannedEndDate = SupervisionRules.PlannedEnd(contract.CommencementDate, contract.DurationDays);
             }
 
-            var open = SupervisionRules.IsOpen((SupervisionProjectStatus)dto.ProjectStatus) && SupervisionRules.InScope(viewer, dto.BranchId);
+            if (dto.Tender is { } tender)
+            {
+                tender.PathName = SupervisionRules.Name((SupervisionTenderPath)tender.Path);
+                tender.StatusName = SupervisionRules.Name((SupervisionTenderStatus)tender.Status);
+                tender.PhaseName = tender.Phase is int phase ? SupervisionRules.Name((SupervisionTenderPhase)phase) : null;
+            }
+
+            var open = IsOpen(dto) && SupervisionRules.InScope(viewer, dto.BranchId);
             var editable = SupervisionDocumentRules.IsEditable(status);
             dto.CanEdit = editable && open && viewer.Has(permissions.Edit);
             dto.CanDelete = editable && open && dto.AttachmentsCount == 0 && viewer.Has(permissions.Delete);
@@ -288,6 +328,9 @@ namespace Application.Features.EngineeringSupervision.Documents
             dto.CanReturnToDraft = (archives || withdraws) && SupervisionDocumentRules.ReturnProblem(facts) == null;
             return dto;
         }
+
+        /// <summary>مشروعها مفتوح، أو لا مشروع لها</summary>
+        public static bool IsOpen(SupervisionDocumentDto dto) => dto.ProjectStatus is not int project || SupervisionRules.IsOpen((SupervisionProjectStatus)project);
 
         /// <summary>رأس الوثيقة كاملاً: من عليها وأعضاء لجنتها وتواقيعها وما ينقصها وتنبيهاتها</summary>
         public async Task<SupervisionDocumentDto> HeaderAsync(int id, Viewer viewer)
@@ -323,8 +366,10 @@ namespace Application.Features.EngineeringSupervision.Documents
         private async Task<List<string>> WarningsAsync(SupervisionDocumentDto dto)
         {
             List<string> warnings = [];
-            if (dto.Contract is not { } contract || dto.Status == (int)SupervisionDocumentStatus.Cancelled) return warnings;
             var kind = (SupervisionDocumentKind)dto.Kind;
+            if (SupervisionDocumentRules.IsOpeningCommittee(kind) && dto.ValidUntil < DateTime.Today)
+                warnings.Add($"انتهت مدة عمل اللجنة في {dto.ValidUntil:yyyy/MM/dd} — تُشكَّل لجنة جديدة للجلسات القادمة");
+            if (dto.Contract is not { } contract || dto.Status == (int)SupervisionDocumentStatus.Cancelled) return warnings;
             if (SupervisionDocumentRules.NeedsContract(kind) && contract.ContractDate is DateTime signed && dto.DocumentDate < signed)
                 warnings.Add($"تاريخ الوثيقة قبل توقيع العقد ({signed:yyyy/MM/dd})");
             if (!SupervisionDocumentRules.IsGeneral(kind) && contract.Status == (int)SupervisionContractStatus.Terminated)

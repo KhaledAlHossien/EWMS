@@ -5,16 +5,19 @@ using Application.Features.Maintenance;
 namespace Application.Features.EngineeringSupervision
 {
     /// <summary>
-    /// يعرف بند العقد الذي يقصده سطر من ملف Excel (الكميات والكشوف): بمعرّفه في القالب، وإلا بكوده، وعند تكرار الكود بالوصف.
+    /// يعرف البند الذي يقصده سطر من ملف Excel (الكميات والكشوف وأسعار العروض): بمعرّفه في القالب، وإلا بكوده، وعند تكرار الكود بالوصف.
     /// </summary>
     public sealed class SupervisionItemMatcher
     {
         private readonly Dictionary<int, SupervisionContractItemDto> _byId;
         private readonly ILookup<string, SupervisionContractItemDto> _byCode;
         private readonly HashSet<int> _seen = [];
+        private readonly string _source;
 
-        public SupervisionItemMatcher(IReadOnlyCollection<SupervisionContractItemDto> items)
+        /// <param name="source">ما تُطابَق معه البنود، في الرسائل</param>
+        public SupervisionItemMatcher(IReadOnlyCollection<SupervisionContractItemDto> items, string source = "العقد")
         {
+            _source = source;
             _byId = items.ToDictionary(i => i.Id);
             _byCode = items.ToLookup(i => i.Code, StringComparer.OrdinalIgnoreCase);
         }
@@ -28,7 +31,7 @@ namespace Application.Features.EngineeringSupervision
             if (item == null) return null;
             if (!_seen.Add(item.Id)) errors.Add("البند مكرر في الملف");
             if (unit.Length > 0 && MaintenanceClients.NormalizeName(unit) != MaintenanceClients.NormalizeName(item.Unit))
-                warnings.Add($"الوحدة في الملف «{SupervisionItemRules.Short(unit, 30)}» ووحدة العقد «{item.Unit}»");
+                warnings.Add($"الوحدة في الملف «{SupervisionItemRules.Short(unit, 30)}» ووحدة البند «{item.Unit}»");
             return item;
         }
 
@@ -59,11 +62,11 @@ namespace Application.Features.EngineeringSupervision
             {
                 var text = MaintenanceClients.NormalizeName(description);
                 same = same.Where(i => MaintenanceClients.NormalizeName(i.Description) == text).ToList();
-                if (same.Count != 1) errors.Add("الكود مكرر في العقد ولم يحسمه الوصف — نزّل القالب من النظام (فيه معرّف كل بند)");
+                if (same.Count != 1) errors.Add($"الكود مكرر في {_source} ولم يحسمه الوصف — نزّل القالب من النظام واملأه كما هو");
             }
             else if (same.Count == 0)
             {
-                errors.Add("البند غير موجود في العقد");
+                errors.Add($"البند غير موجود في {_source}");
             }
             return same.Count == 1 ? same[0] : null;
         }

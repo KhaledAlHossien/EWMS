@@ -7,13 +7,16 @@ namespace Application.DTOs.Response.EngineeringSupervision
     public class SupervisionDocumentDto
     {
         public int Id { get; set; }
-        public int ProjectId { get; set; }
-        public string ProjectCode { get; set; } = string.Empty;
-        public string ProjectName { get; set; } = string.Empty;
-        public int ProjectStatus { get; set; }
+        /// <summary>بيانات المشروع فارغة لقراري لجنتي الفض (60 و61): يغطيان كل عمليات الفرع</summary>
+        public int? ProjectId { get; set; }
+        public string? ProjectCode { get; set; }
+        public string? ProjectName { get; set; }
+        public int? ProjectStatus { get; set; }
         public int BranchId { get; set; }
-        /// <summary>null = وثيقة تخص المشروع كله</summary>
+        /// <summary>null = وثيقة تخص المشروع كله، أو عملية تعاقد</summary>
         public SupervisionDocumentContractDto? Contract { get; set; }
+        /// <summary>عملية التعاقد: لمحضر الجلسة وكتاب الترسية وإخطارها</summary>
+        public SupervisionDocumentTenderDto? Tender { get; set; }
 
         public int Kind { get; set; }
         public string KindName { get; set; } = string.Empty;
@@ -28,6 +31,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public DateTime DocumentDate { get; set; }
         public DateTime? EffectiveDate { get; set; }
         public DateTime? SiteHandoverDate { get; set; }
+        /// <summary>آخر يوم تعمل فيه لجنة الفض، أو مهلة الفائز في إخطار الترسية</summary>
+        public DateTime? ValidUntil { get; set; }
         public string? Summary { get; set; }
 
         /// <summary>1 مسودة، 2 بانتظار التواقيع، 3 مؤرشفة، 4 مرفوضة، 5 ملغاة</summary>
@@ -56,7 +61,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
 
         /// <summary>من وقّع الورقة، أو من خرج إلى الزيارة — في التفاصيل فقط</summary>
         public List<SupervisionPersonDto> People { get; set; } = [];
-        /// <summary>أعضاء اللجنة (قرارات التشكيل 1 و40 و47، ولجنتا الجودة 41 والمساحة 42) — في التفاصيل فقط</summary>
+        /// <summary>أعضاء اللجنة (قرارات التشكيل 1 و40 و47 و60 و61، ولجنتا الجودة 41 والمساحة 42، والمتممون في الجلسة 62) — في التفاصيل فقط</summary>
         public List<SupervisionCommitteeMemberDto> Members { get; set; } = [];
         /// <summary>تنبيهات لا تمنع: تواريخ لا تتسق، تأخر عن المدة، ملاحظات مفتوحة عند الانتهاء، ما ينقص الاستلام — في التفاصيل فقط</summary>
         public List<string> Warnings { get; set; } = [];

@@ -52,6 +52,8 @@ namespace Application.Features.EngineeringSupervision.Attachments.Commands.Uploa
                 ContractorId = owner.Type == SupervisionEntityType.Contractor ? owner.Id : null,
                 GuaranteeId = owner.Type == SupervisionEntityType.Guarantee ? owner.Id : null,
                 DocumentId = owner.Type == SupervisionEntityType.Document ? owner.Id : null,
+                TenderId = owner.Type == SupervisionEntityType.Tender ? owner.Id : null,
+                BidId = owner.Type == SupervisionEntityType.Bid ? owner.Id : null,
                 FindingId = findingId,
                 Kind = (SupervisionAttachmentKind)request.Kind,
                 Caption = SupervisionRules.Clean(request.Caption),

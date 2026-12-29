@@ -8,8 +8,13 @@ namespace Application.Features.EngineeringSupervision.Documents
     public class SupervisionGeneralDocumentSupport
     {
         private readonly SupervisionDocumentSupport _support;
+        private readonly SupervisionKit _kit;
 
-        public SupervisionGeneralDocumentSupport(SupervisionDocumentSupport support) => _support = support;
+        public SupervisionGeneralDocumentSupport(SupervisionDocumentSupport support, SupervisionKit kit)
+        {
+            _support = support;
+            _kit = kit;
+        }
 
         public async Task ApplyAsync(SupervisionDocumentFormDto dto, SupervisionDocument document)
         {
@@ -20,8 +25,17 @@ namespace Application.Features.EngineeringSupervision.Documents
             // حقل لا يخص النوع يُهمل ولا يُحفظ
             document.EffectiveDate = SupervisionDocumentRules.IsMilestone(kind) ? dto.EffectiveDate?.Date : null;
             document.SiteHandoverDate = kind is SupervisionDocumentKind.SiteReceipt or SupervisionDocumentKind.Commencement ? dto.SiteHandoverDate?.Date : null;
+            document.ValidUntil = await ValidUntilAsync(dto, document);
             await _support.SetPeopleAsync(document, dto.People);
             if (SupervisionDocumentRules.IsCommittee(kind)) await _support.SetMembersAsync(document, dto.Members);
+        }
+
+        /// <summary>مهلة الفائز في الإخطار، ومدة عمل لجنة الفض: كما كُتبت، وإلا من إعدادات الفرع</summary>
+        private async Task<DateTime?> ValidUntilAsync(SupervisionDocumentFormDto dto, SupervisionDocument document)
+        {
+            if (document.Kind == SupervisionDocumentKind.AwardNotice) return dto.ValidUntil?.Date;
+            if (!SupervisionDocumentRules.IsOpeningCommittee(document.Kind)) return null;
+            return dto.ValidUntil?.Date ?? dto.DocumentDate.Date.AddMonths((await _kit.SettingsAsync(document.BranchId)).CommitteeValidityMonths);
         }
 
         /// <summary>التعديل والحذف من صفحة الوثائق للأنواع العامة وحدها</summary>

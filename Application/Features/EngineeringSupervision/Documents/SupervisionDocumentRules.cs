@@ -16,15 +16,24 @@ namespace Application.Features.EngineeringSupervision.Documents
         public const string SourceMissing = "حدّد مصدر الوثيقة: من الإدارة أو وارد من الفرع التنفيذي";
 
         /// <summary>أنواع برأسها فقط (وأعضاء لجنتها) تُدار من صفحة الوثائق؛ ولما له تفاصيل صفحته</summary>
-        public static bool IsGeneral(SupervisionDocumentKind kind) => IsCommittee(kind) || IsMilestone(kind) || NeedsSummary(kind) || kind == SupervisionDocumentKind.SiteReceipt;
+        public static bool IsGeneral(SupervisionDocumentKind kind) => IsCommittee(kind) || IsMilestone(kind) || NeedsSummary(kind)
+            || kind is SupervisionDocumentKind.SiteReceipt or SupervisionDocumentKind.AwardNotice;
 
         /// <summary>قرار تشكيل لجنة: رئيس واحد وأعضاء</summary>
-        public static bool IsCommittee(SupervisionDocumentKind kind) =>
-            kind is SupervisionDocumentKind.ExecutionCommittee or SupervisionDocumentKind.ProvisionalCommittee or SupervisionDocumentKind.FinalCommittee;
+        public static bool IsCommittee(SupervisionDocumentKind kind) => IsOpeningCommittee(kind)
+            || kind is SupervisionDocumentKind.ExecutionCommittee or SupervisionDocumentKind.ProvisionalCommittee or SupervisionDocumentKind.FinalCommittee;
 
-        /// <summary>أعضاء اللجنة يُكتبون عليها: قرارات التشكيل، ولجنتا الجودة والمساحة (لا قرار يشكّلهما في نماذجهم)</summary>
+        /// <summary>لجنة فض العروض، الفنية أو المالية: لكل عمليات الفرع حتى تنتهي مدتها، فلا مشروع لقرارها</summary>
+        public static bool IsOpeningCommittee(SupervisionDocumentKind kind) =>
+            kind is SupervisionDocumentKind.TechnicalOpeningCommittee or SupervisionDocumentKind.FinancialOpeningCommittee;
+
+        /// <summary>تخص عملية تعاقد بعينها (قيد CHECK)</summary>
+        public static bool NeedsTender(SupervisionDocumentKind kind) =>
+            kind is SupervisionDocumentKind.TenderSession or SupervisionDocumentKind.TenderAward or SupervisionDocumentKind.AwardNotice;
+
+        /// <summary>أعضاء يُكتبون عليها: قرارات التشكيل، ولجنتا الجودة والمساحة (لا قرار يشكّلهما في نماذجهم)، والمتممون في جلسة فض</summary>
         public static bool HasMembers(SupervisionDocumentKind kind) =>
-            IsCommittee(kind) || kind is SupervisionDocumentKind.QualityReport or SupervisionDocumentKind.QuantitySurvey;
+            IsCommittee(kind) || kind is SupervisionDocumentKind.QualityReport or SupervisionDocumentKind.QuantitySurvey or SupervisionDocumentKind.TenderSession;
 
         /// <summary>محضر حصر كميات: المرحلي أو النهائي، والحصر الفعلي للاستلام</summary>
         public static readonly SupervisionDocumentKind[] QuantityKinds = [SupervisionDocumentKind.QuantityReport, SupervisionDocumentKind.QuantitySurvey];
@@ -40,9 +49,10 @@ namespace Application.Features.EngineeringSupervision.Documents
         public static bool IsMilestone(SupervisionDocumentKind kind) =>
             kind is SupervisionDocumentKind.Commencement or SupervisionDocumentKind.EndOfWorks;
 
-        /// <summary>تخص عقداً بعينه؛ ولجنة التنفيذ واستلام الموقع من المالك وورق الأرشيف قد تخص المشروع كله (قيد CHECK)</summary>
+        /// <summary>تخص عقداً بعينه؛ ولجنة التنفيذ واستلام الموقع من المالك وورق الأرشيف قد تخص المشروع كله، ووثائق التعاقد تسبق العقد (قيد CHECK)</summary>
         public static bool NeedsContract(SupervisionDocumentKind kind) =>
-            !NeedsSummary(kind) && kind is not (SupervisionDocumentKind.ExecutionCommittee or SupervisionDocumentKind.SiteReceipt);
+            !NeedsSummary(kind) && !IsOpeningCommittee(kind) && !NeedsTender(kind)
+            && kind is not (SupervisionDocumentKind.ExecutionCommittee or SupervisionDocumentKind.SiteReceipt);
 
         /// <summary>موقّع ولو انتهى أمره؛ لا ورق ميداني لعقد لم يُوقَّع أو أُلغي قبل المباشرة</summary>
         public static bool IsSigned(SupervisionContractStatus status) =>
@@ -82,6 +92,11 @@ namespace Application.Features.EngineeringSupervision.Documents
                 SupervisionDocumentKind.MeetingMinutes => "MM",
                 SupervisionDocumentKind.PenaltyLetter => "PN",
                 SupervisionDocumentKind.ContractorEvaluation => "EV",
+                SupervisionDocumentKind.TechnicalOpeningCommittee => "TOC",
+                SupervisionDocumentKind.FinancialOpeningCommittee => "FOC",
+                SupervisionDocumentKind.TenderSession => "TS",
+                SupervisionDocumentKind.TenderAward => "TA",
+                SupervisionDocumentKind.AwardNotice => "AN",
                 _ => "DOC"
             };
             return $"{prefix}-{year % 100:D2}-{number:D4}";
@@ -107,6 +122,11 @@ namespace Application.Features.EngineeringSupervision.Documents
                 SupervisionPermissions.EditPenalty, SupervisionPermissions.DeletePenalty),
             SupervisionDocumentKind.ContractorEvaluation => new(SupervisionPermissions.ViewEvaluations, SupervisionPermissions.CreateEvaluation,
                 SupervisionPermissions.EditEvaluation, SupervisionPermissions.DeleteEvaluation),
+            // محضر الجلسة وكتاب الترسية يراهما من يرى العمليات؛ وقرارا اللجنتين والإخطار من «الوثائق» كبقية القرارات والكتب
+            SupervisionDocumentKind.TenderSession => new(SupervisionPermissions.ViewTenders, SupervisionPermissions.CreateTenderSession,
+                SupervisionPermissions.EditTenderSession, SupervisionPermissions.DeleteTenderSession),
+            SupervisionDocumentKind.TenderAward => new(SupervisionPermissions.ViewTenders, SupervisionPermissions.CreateTenderAward,
+                SupervisionPermissions.EditTenderAward, SupervisionPermissions.DeleteTenderAward),
             _ => new(SupervisionPermissions.ViewDocuments, SupervisionPermissions.CreateDocument,
                 SupervisionPermissions.EditDocument, SupervisionPermissions.DeleteDocument)
         };
@@ -131,9 +151,14 @@ namespace Application.Features.EngineeringSupervision.Documents
             if (NeedsContract(kind) && !hasContract) return "اختر العقد الذي تخصه الوثيقة";
             // خطأ في كتابة السنة لا يصل إلى مواعيد العقد؛ وما دونه يُقبل ويُنبَّه عليه
             if (dto.EffectiveDate > today.AddYears(1) || dto.SiteHandoverDate > today.AddYears(1)) return "التاريخ المكتوب بعد أكثر من سنة — راجعه";
-            if (IsCommittee(kind)) return MembersProblem(dto.Members);
+            if (IsCommittee(kind))
+                return IsOpeningCommittee(kind) && dto.ValidUntil?.Date < dto.DocumentDate.Date ? "مدة عمل اللجنة لا تنتهي قبل قرار تشكيلها" : MembersProblem(kind, dto.Members);
             switch (kind)
             {
+                case SupervisionDocumentKind.AwardNotice when dto.ValidUntil == null:
+                    return "حدّد مهلة الفائز لاستكمال التعاقد (التأمين النهائي والوثائق والتوقيع)";
+                case SupervisionDocumentKind.AwardNotice when dto.ValidUntil?.Date < dto.DocumentDate.Date:
+                    return "مهلة استكمال التعاقد لا تسبق تاريخ الإخطار";
                 case SupervisionDocumentKind.SiteReceipt when dto.SiteHandoverDate == null:
                     return "تاريخ استلام الموقع مطلوب";
                 case SupervisionDocumentKind.Commencement when dto.EffectiveDate == null:
@@ -147,13 +172,26 @@ namespace Application.Features.EngineeringSupervision.Documents
             }
         }
 
-        /// <summary>لكل لجنة أعضاء ورئيس واحد</summary>
-        public static string? MembersProblem(IReadOnlyCollection<SupervisionCommitteeMemberFormDto>? members)
+        /// <summary>
+        /// لكل لجنة أعضاء ورئيس واحد. منظم الجلسات المراقب في لجنتي الفض وحدهما، ومعه فيهما عضو على الأقل غير الرئيس؛ والمتمم
+        /// يُضاف إلى محضر الجلسة وحده (لجنتها في قرار تشكيلها)
+        /// </summary>
+        public static string? MembersProblem(SupervisionDocumentKind kind, IReadOnlyCollection<SupervisionCommitteeMemberFormDto>? members)
         {
-            var chairmen = members?.Count(m => m.Role == (int)SupervisionCommitteeRole.Chairman) ?? 0;
-            return chairmen == 1 ? null
-                : chairmen > 1 ? "للجنة رئيس واحد — صحّح أدوار الأعضاء"
-                : "أضف أعضاء اللجنة وحدّد رئيسها";
+            int Count(SupervisionCommitteeRole role) => members?.Count(m => m.Role == (int)role) ?? 0;
+            var complementary = Count(SupervisionCommitteeRole.Complementary);
+            if (kind == SupervisionDocumentKind.TenderSession)
+                return complementary == (members?.Count ?? 0) ? null : "يُضاف إلى محضر الجلسة أعضاء متممون فقط — رئيس اللجنة وأعضاؤها في قرار تشكيلها";
+            if (complementary > 0) return "العضو المتمم يُضاف إلى محضر جلسة فض بعينها";
+            if (Count(SupervisionCommitteeRole.Organizer) > (IsOpeningCommittee(kind) ? 1 : 0))
+                return IsOpeningCommittee(kind) ? "للجنة منظم جلسات واحد" : "منظم الجلسات المراقب في لجنتي فض العروض فقط";
+            return Count(SupervisionCommitteeRole.Chairman) switch
+            {
+                1 when IsOpeningCommittee(kind) && Count(SupervisionCommitteeRole.Member) == 0 => "أضف إلى رئيس اللجنة عضواً يصوّت معه على الأقل",
+                1 => null,
+                > 1 => "للجنة رئيس واحد — صحّح أدوار الأعضاء",
+                _ => "أضف أعضاء اللجنة وحدّد رئيسها"
+            };
         }
     }
 }

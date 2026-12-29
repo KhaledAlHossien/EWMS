@@ -14,7 +14,8 @@ namespace Application.Interfaces.EngineeringSupervision
         Task<List<SupervisionContractorBriefDto>> GetBriefAsync(string? search, int limit);
         /// <summary>اسم مقاول آخر له الرقم الوطني نفسه، وآخر له السجل التجاري نفسه (null = لا تكرار)</summary>
         Task<(string? ByNationalId, string? ByRegister)> FindDuplicatesAsync(string? nationalId, string? commercialRegister, int? excludeId = null);
-        Task<bool> HasContractsAsync(int id);
+        /// <summary>له عقد، أو عرض في عملية تعاقد (وتظلماته لا تكون إلا بعرض)</summary>
+        Task<bool> InUseAsync(int id);
         Task AddAsync(SupervisionContractor contractor);
         Task UpdateAsync(SupervisionContractor contractor, byte[]? expectedRowVersion = null);
         Task DeleteAsync(SupervisionContractor contractor);

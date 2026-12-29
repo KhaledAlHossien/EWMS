@@ -21,8 +21,8 @@ namespace Application.Features.EngineeringSupervision.Contractors.Commands.Delet
         {
             var viewer = await _kit.ViewerAsync();
             var entity = await _support.LoadAsync(request.Id);
-            if (await _service.HasContractsAsync(entity.Id))
-                throw new InvalidOperationException("لا يُحذف مقاول له عقود — أوقفه بسبب إن لم يعد يُتعاقد معه");
+            if (await _service.InUseAsync(entity.Id))
+                throw new InvalidOperationException("لا يُحذف مقاول له عقود أو عروض — أوقفه بسبب إن لم يعد يُتعاقد معه");
             await _service.DeleteAsync(entity);
             await _kit.LogAsync(viewer.User.BranchId, null, SupervisionEntityType.Contractor, request.Id, SupervisionLogAction.Deleted, $"حذف {entity.Name}");
             return Unit.Value;

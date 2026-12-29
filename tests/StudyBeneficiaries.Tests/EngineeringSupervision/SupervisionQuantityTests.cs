@@ -251,7 +251,7 @@ public sealed class SupervisionQuantityTests : IDisposable
         var preview = await Preview(["1.1", "أي وصف", "م³", 10, 12], ["1.2", null, "متر مكعب", 3], ["7.7", null, null, 1], [null, "بلا كود", null, 1],
             ["2", null, "عدد", 1], ["2", "بند آخر بالكود نفسه", "عدد", 2], ["1.1", null, null, 5]);
         Assert.Equal([true, true, false, false, false, true, false], preview.Rows.Select(r => r.Ok));
-        Assert.Contains("ووحدة العقد", preview.Rows[1].Message, StringComparison.Ordinal);
+        Assert.Contains("ووحدة البند", preview.Rows[1].Message, StringComparison.Ordinal);
         Assert.Contains("البند غير موجود في العقد", preview.Rows[2].Message, StringComparison.Ordinal);
         Assert.Contains("كود البند مطلوب", preview.Rows[3].Message, StringComparison.Ordinal);
         Assert.Contains("الكود مكرر في العقد", preview.Rows[4].Message, StringComparison.Ordinal);

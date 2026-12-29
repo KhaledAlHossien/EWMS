@@ -48,10 +48,13 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public DateTime LastActivityAt { get; set; }
         public bool IsStale { get; set; }
 
+        public int TendersCount { get; set; }
+        /// <summary>عمليات تعاقد لم ينتهِ أمرها (تمنع إكمال المشروع وإلغاءه)</summary>
+        public int OpenTendersCount { get; set; }
         public int ContractsCount { get; set; }
         /// <summary>عقود لم ينتهِ أمرها (تمنع إكمال المشروع وإلغاءه)</summary>
         public int OpenContractsCount { get; set; }
-        /// <summary>كفالات محجوزة لم يُقرَّر أمرها (تمنع الإكمال)</summary>
+        /// <summary>كفالات محجوزة لم يُقرَّر أمرها، ومنها تأمينات عروض التعاقد (تمنع الإكمال)</summary>
         public int HeldGuaranteesCount { get; set; }
         /// <summary>رقم نسخة جدول الكميات المعمول بها؛ null = لا جدول</summary>
         public int? CurrentBoqId { get; set; }
@@ -76,5 +79,6 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public bool CanViewStudyFiles { get; set; }
         public bool CanImportBoq { get; set; }
         public bool CanAddContract { get; set; }
+        public bool CanAddTender { get; set; }
     }
 }

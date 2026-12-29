@@ -26,6 +26,7 @@ namespace Application.Features.EngineeringSupervision.Guarantees.Commands.Update
             var before = await _support.DetailAsync(guarantee.Id, viewer);
 
             SupervisionGuaranteeSupport.Apply(request.Dto, guarantee);
+            SupervisionGuaranteeSupport.EnsureKind(guarantee);
             if (guarantee.ExpiryDate != before.ExpiryDate)
             {
                 guarantee.FirstAlertAt = null;
@@ -45,7 +46,7 @@ namespace Application.Features.EngineeringSupervision.Guarantees.Commands.Update
                 .Add("الإصدار", (DateTime?)before.IssueDate, after.IssueDate)
                 .Add("الانتهاء", before.ExpiryDate, after.ExpiryDate);
             if (changes.Any)
-                await _kit.LogAsync(guarantee.Contract!.Project, SupervisionEntityType.Guarantee, guarantee.Id, SupervisionLogAction.Edited,
+                await _kit.LogAsync(SupervisionGuaranteeSupport.ProjectOf(guarantee), SupervisionEntityType.Guarantee, guarantee.Id, SupervisionLogAction.Edited,
                     $"عدّل {SupervisionGuaranteeSupport.Label(guarantee)}", changes.Text);
             return after;
         }

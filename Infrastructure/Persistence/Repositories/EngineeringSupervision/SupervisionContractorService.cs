@@ -111,7 +111,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             return (byNationalId, byRegister);
         }
 
-        public Task<bool> HasContractsAsync(int id) => _context.SupervisionContracts.AnyAsync(c => c.ContractorId == id);
+        public async Task<bool> InUseAsync(int id) =>
+            await _context.SupervisionContracts.AnyAsync(c => c.ContractorId == id) || await _context.SupervisionBids.AnyAsync(b => b.ContractorId == id);
 
         public async Task AddAsync(SupervisionContractor contractor)
         {

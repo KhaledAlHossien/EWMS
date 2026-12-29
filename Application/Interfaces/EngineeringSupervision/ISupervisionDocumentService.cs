@@ -39,7 +39,5 @@ namespace Application.Interfaces.EngineeringSupervision
         Task AddAsync(SupervisionDocument document);
         Task UpdateAsync(SupervisionDocument document, byte[]? expectedRowVersion = null);
         Task DeleteAsync(SupervisionDocument document);
-        /// <summary>ينسى كل ما حُمّل ولم يُحفظ، لإعادة العمل على ما في القاعدة الآن (بعد SupervisionConflictException)</summary>
-        void Forget();
     }
 }

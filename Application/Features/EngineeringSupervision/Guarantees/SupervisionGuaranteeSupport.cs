@@ -1,6 +1,7 @@
 using Application.Common;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -22,7 +23,7 @@ namespace Application.Features.EngineeringSupervision.Guarantees
         public async Task<SupervisionGuarantee> LoadAsync(int id, Viewer viewer)
         {
             var guarantee = await _service.GetByIdAsync(id) ?? throw new KeyNotFoundException("التأمين غير موجود");
-            SupervisionRules.EnsureInScope(viewer, guarantee.Contract!.Project.BranchId);
+            SupervisionRules.EnsureInScope(viewer, ProjectOf(guarantee).BranchId);
             return guarantee;
         }
 
@@ -30,7 +31,7 @@ namespace Application.Features.EngineeringSupervision.Guarantees
         public async Task<SupervisionGuarantee> LoadHeldAsync(int id, Viewer viewer)
         {
             var guarantee = await LoadAsync(id, viewer);
-            SupervisionRules.EnsureOpen(guarantee.Contract!.Project);
+            SupervisionRules.EnsureOpen(ProjectOf(guarantee));
             if (guarantee.Status != SupervisionGuaranteeStatus.Held)
                 throw new InvalidOperationException($"التأمين {SupervisionRules.Name(guarantee.Status)} — تراجع عن القرار أولاً");
             return guarantee;
@@ -48,8 +49,26 @@ namespace Application.Features.EngineeringSupervision.Guarantees
             guarantee.ExpiryDate = dto.ExpiryDate?.Date;
         }
 
+        /// <summary>مشروع العقد أو مشروع عملية التعاقد</summary>
+        public static SupervisionProject ProjectOf(SupervisionGuarantee guarantee) => guarantee.Contract?.Project ?? guarantee.Bid!.Tender.Project;
+
+        /// <summary>تأمين عقد بأي نوع، وتأمين عرض أولي دائماً (قيد CHECK)</summary>
+        public static void EnsureKind(SupervisionGuarantee guarantee)
+        {
+            if (guarantee.BidId != null && guarantee.Kind != SupervisionGuaranteeKind.Initial)
+                throw new InvalidOperationException("تأمين العرض أولي — التأمين النهائي يُضاف إلى العقد بعد الترسية");
+        }
+
         public static string Label(SupervisionGuarantee guarantee) =>
-            SupervisionRules.GuaranteeLabel(guarantee.Kind, guarantee.Form, guarantee.Number, guarantee.Contract!.Contractor.Name);
+            SupervisionRules.GuaranteeLabel(guarantee.Kind, guarantee.Form, guarantee.Number, (guarantee.Contract?.Contractor ?? guarantee.Bid!.Contractor).Name);
+
+        /// <summary>ما يجعل الإفراج عنه الآن يحتاج سبباً (null = لا يحتاج)</summary>
+        public static string? ReleaseProblem(SupervisionGuarantee guarantee) =>
+            guarantee.Contract is { } contract
+                ? SupervisionRules.ReleaseNeedsReason(guarantee.Kind, contract.Status)
+                    ? $"العقد {SupervisionRules.Name(contract.Status)} ولم يُستلم نهائياً — اكتب سبب الإفراج عن تأمينه النهائي" : null
+                : SupervisionTenderRules.StillCompeting(guarantee.Bid!.Tender.Status, guarantee.Bid.Status)
+                    ? "العرض ما زال في عملية التعاقد — اكتب سبب الإفراج عن تأمينه" : null;
 
         // ════════════════════ الـ DTO ════════════════════
 
@@ -79,7 +98,9 @@ namespace Application.Features.EngineeringSupervision.Guarantees
             dto.AllowedStatuses = SupervisionRules.CanDecideGuarantees(project) && Can(SupervisionPermissions.DecideGuarantee)
                 ? SupervisionRules.NextStatuses(status).Select(s => (int)s).ToList()
                 : [];
-            dto.ReleaseNeedsReason = held && SupervisionRules.ReleaseNeedsReason((SupervisionGuaranteeKind)dto.Kind, (SupervisionContractStatus)dto.ContractStatus);
+            dto.ReleaseNeedsReason = held && (dto.ContractStatus is int contract
+                ? SupervisionRules.ReleaseNeedsReason((SupervisionGuaranteeKind)dto.Kind, (SupervisionContractStatus)contract)
+                : SupervisionTenderRules.StillCompeting((SupervisionTenderStatus)dto.TenderStatus!, (SupervisionBidStatus)dto.BidStatus!));
             return dto;
         }
     }

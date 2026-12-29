@@ -8,11 +8,13 @@ using Application.Features.EngineeringSupervision.Contracts.Commands.Create;
 using Application.Features.EngineeringSupervision.Contracts.Commands.Delete;
 using Application.Features.EngineeringSupervision.Contracts.Commands.ImportItems;
 using Application.Features.EngineeringSupervision.Contracts.Commands.ReturnToPreparation;
+using Application.Features.EngineeringSupervision.Contracts.Commands.SaveChecklist;
 using Application.Features.EngineeringSupervision.Contracts.Commands.Sign;
 using Application.Features.EngineeringSupervision.Contracts.Commands.Terminate;
 using Application.Features.EngineeringSupervision.Contracts.Commands.Update;
 using Application.Features.EngineeringSupervision.Contracts.Queries.GetAll;
 using Application.Features.EngineeringSupervision.Contracts.Queries.GetById;
+using Application.Features.EngineeringSupervision.Contracts.Queries.GetChecklist;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -64,6 +66,18 @@ namespace API.Controllers.EngineeringSupervision
         [RequestSizeLimit(ExcelUpload.MaxRequestBytes)]
         public async Task<ActionResult<SupervisionItemsImportReportDto>> ImportItems(int id, IFormFile? file, [FromQuery] bool dryRun = true)
             => Ok(await _mediator.Send(new ImportSupervisionContractItemsCommand(id, await ExcelUpload.ReadAsync(file), dryRun)));
+
+        /// <summary>بطاقة التحقق قبل توقيع العقد: تذكير لا يمنع التوقيع</summary>
+        [HttpGet("Checklist/{id:int}")]
+        [Authorize(Policy = "ViewSupervisionContracts")]
+        public async Task<ActionResult<SupervisionContractChecklistResultDto>> Checklist(int id)
+            => Ok(await _mediator.Send(new GetSupervisionContractChecklistQuery(id)));
+
+        /// <summary>إجابات البطاقة كلها، والعقد قيد الإعداد</summary>
+        [HttpPut("Checklist/{id:int}")]
+        [Authorize(Policy = "EditSupervisionContract")]
+        public async Task<ActionResult<SupervisionContractChecklistResultDto>> SaveChecklist(int id, [FromBody] SupervisionContractChecklistDto dto)
+            => Ok(await _mediator.Send(new SaveSupervisionContractChecklistCommand(id, dto)));
 
         /// <summary>تسجيل التوقيع: رقم العقد (إن لم يكن مسجّلاً) وتاريخه</summary>
         [HttpPut("Sign/{id:int}")]

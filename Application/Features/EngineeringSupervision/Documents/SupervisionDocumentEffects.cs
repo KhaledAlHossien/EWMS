@@ -1,4 +1,5 @@
 using Application.Features.EngineeringSupervision.Quantities;
+using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -7,23 +8,28 @@ namespace Application.Features.EngineeringSupervision.Documents
 {
     /// <summary>
     /// أثر الوثيقة المؤرشفة على عقدها، والتراجع عنه حين تعود مسودة: أمر المباشرة يبدأ مدة العقد، وكتاب الانتهاء ينهيها، ومحضر
-    /// الحصر يدخل في المتراكم، ومحضر الاستلام المقبول يبدأ الضمان أو ينهي العقد. الأثر يُحفظ مع الوثيقة في حفظ واحد.
+    /// الحصر يدخل في المتراكم، ومحضر الاستلام المقبول يبدأ الضمان أو ينهي العقد. الأثر يُحفظ مع الوثيقة في حفظ واحد. وأثر وثائق
+    /// التعاقد على عمليتها في SupervisionTenderEffects.
     /// </summary>
     public class SupervisionDocumentEffects
     {
         private readonly ISupervisionDocumentService _documents;
         private readonly ISupervisionQuantityService _quantities;
         private readonly ISupervisionContractService _contracts;
+        private readonly SupervisionTenderEffects _tenders;
 
-        public SupervisionDocumentEffects(ISupervisionDocumentService documents, ISupervisionQuantityService quantities, ISupervisionContractService contracts)
+        public SupervisionDocumentEffects(ISupervisionDocumentService documents, ISupervisionQuantityService quantities, ISupervisionContractService contracts,
+            SupervisionTenderEffects tenders)
         {
             _documents = documents;
             _quantities = quantities;
             _contracts = contracts;
+            _tenders = tenders;
         }
 
         public async Task ApplyAsync(SupervisionDocument document, DateTime now)
         {
+            if (document.TenderId != null) await _tenders.ApplyAsync(document, now);
             if (document.Contract is not { } contract) return;
             switch (document.Kind)
             {
@@ -63,6 +69,7 @@ namespace Application.Features.EngineeringSupervision.Documents
 
         public async Task UndoAsync(SupervisionDocument document, DateTime now)
         {
+            if (document.TenderId != null) await _tenders.UndoAsync(document, now);
             if (document.Contract is not { } contract) return;
             switch (document.Kind)
             {

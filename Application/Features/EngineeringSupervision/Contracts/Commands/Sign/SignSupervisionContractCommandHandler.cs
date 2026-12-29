@@ -1,4 +1,5 @@
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Tenders;
 using Domain.Enums.EngineeringSupervision;
 using MediatR;
 
@@ -30,6 +31,7 @@ namespace Application.Features.EngineeringSupervision.Contracts.Commands.Sign
             contract.Number = number;
             contract.ContractDate = request.Dto.ContractDate.Date;
             contract.Status = SupervisionContractStatus.AwaitingCertification;
+            SupervisionTenderRules.FollowContract(contract, DateTime.Now);
             return await _support.SaveActionAsync(contract, request.Dto.RowVersion, viewer, SupervisionLogAction.StatusChanged,
                 $"سجّل توقيع العقد {SupervisionContractSupport.Label(contract)}", $"تاريخ التوقيع: {contract.ContractDate:yyyy/MM/dd}");
         }

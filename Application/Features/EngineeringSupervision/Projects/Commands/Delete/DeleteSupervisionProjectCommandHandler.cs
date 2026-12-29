@@ -23,7 +23,7 @@ namespace Application.Features.EngineeringSupervision.Projects.Commands.Delete
             var viewer = await _kit.ViewerAsync();
             var project = await _support.LoadAsync(request.Id, viewer);
             if (await _service.HasContentAsync(project.Id))
-                throw new InvalidOperationException("للمشروع جدول كميات أو عقود أو وثائق أو مرفقات — لا يُحذف. ألغه بسبب إن توقف العمل به");
+                throw new InvalidOperationException("للمشروع جدول كميات أو عمليات تعاقد أو عقود أو وثائق أو مرفقات — لا يُحذف. ألغه بسبب إن توقف العمل به");
             await _service.DeleteAsync(project);
             await _kit.LogAsync(project.BranchId, null, SupervisionEntityType.Project, request.Id, SupervisionLogAction.Deleted,
                 $"حذف مشروع الإشراف {project.Code}", project.Name);

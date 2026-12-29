@@ -1,4 +1,5 @@
 using System.Globalization;
+using Domain.Entities.EngineeringSupervision;
 
 namespace Application.Features.EngineeringSupervision
 {
@@ -47,6 +48,17 @@ namespace Application.Features.EngineeringSupervision
             if (parts.Count > 0) _lines.Add($"{label}: {string.Join("، ", parts)}");
             return this;
         }
+
+        /// <summary>الشروط المالية والمدد: في العقد، وفي طلب التعاقد الذي يُنشأ منه</summary>
+        public SupervisionChanges AddTerms(ISupervisionTerms before, ISupervisionTerms after) =>
+            Add("الغرامة اليومية %", (decimal?)before.DailyPenaltyPercent, after.DailyPenaltyPercent)
+            .Add("مضاعفة الغرامة كل (يوم)", before.PenaltyDoublesEveryDays, after.PenaltyDoublesEveryDays)
+            .Add("سقف الغرامة %", (decimal?)before.PenaltyCapPercent, after.PenaltyCapPercent)
+            .Add("أقصى تأخير (يوم)", before.MaxDelayDays, after.MaxDelayDays)
+            .Add("التأمين النهائي %", (decimal?)before.FinalGuaranteePercent, after.FinalGuaranteePercent)
+            .Add("المحتجز %", (decimal?)before.RetentionPercent, after.RetentionPercent)
+            .Add("حد أوامر التغيير %", (decimal?)before.ChangeLimitPercent, after.ChangeLimitPercent)
+            .Add("الضمان (شهر)", (int?)before.WarrantyMonths, after.WarrantyMonths);
 
         public static string Number(decimal? value) => value?.ToString("#,##0.######", CultureInfo.InvariantCulture) ?? string.Empty;
 

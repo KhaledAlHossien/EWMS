@@ -5,6 +5,7 @@ using Application.Features.EngineeringSupervision.Contracts;
 using Application.Features.EngineeringSupervision.Documents;
 using Application.Features.EngineeringSupervision.Guarantees;
 using Application.Features.EngineeringSupervision.Projects;
+using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -25,11 +26,12 @@ namespace Application.Features.EngineeringSupervision.Attachments
         private readonly SupervisionContractorSupport _contractors;
         private readonly SupervisionGuaranteeSupport _guarantees;
         private readonly SupervisionDocumentSupport _documents;
+        private readonly SupervisionTenderSupport _tenders;
         private readonly SupervisionKit _kit;
 
         public SupervisionAttachmentSupport(ISupervisionAttachmentService service, ISupervisionFindingService findings, SupervisionProjectSupport projects,
             SupervisionContractSupport contracts, SupervisionContractorSupport contractors, SupervisionGuaranteeSupport guarantees,
-            SupervisionDocumentSupport documents, SupervisionKit kit)
+            SupervisionDocumentSupport documents, SupervisionTenderSupport tenders, SupervisionKit kit)
         {
             _service = service;
             _findings = findings;
@@ -38,6 +40,7 @@ namespace Application.Features.EngineeringSupervision.Attachments
             _contractors = contractors;
             _guarantees = guarantees;
             _documents = documents;
+            _tenders = tenders;
             _kit = kit;
         }
 
@@ -56,7 +59,7 @@ namespace Application.Features.EngineeringSupervision.Attachments
                         viewer.Has(SupervisionPermissions.ViewContracts), viewer.Has(SupervisionPermissions.EditContract));
                 case SupervisionEntityType.Guarantee:
                     var guarantee = await _guarantees.LoadAsync(id, viewer);
-                    return new(type, id, guarantee.Contract!.Project, SupervisionGuaranteeSupport.Label(guarantee),
+                    return new(type, id, SupervisionGuaranteeSupport.ProjectOf(guarantee), SupervisionGuaranteeSupport.Label(guarantee),
                         viewer.Has(SupervisionPermissions.ViewGuarantees), viewer.Has(SupervisionPermissions.EditGuarantee));
                 case SupervisionEntityType.Contractor:
                     var contractor = await _contractors.LoadAsync(id);
@@ -68,6 +71,14 @@ namespace Application.Features.EngineeringSupervision.Attachments
                         viewer.Has(SupervisionDocumentRules.PermissionsOf(document.Kind).Edit)
                             || SupervisionDocumentRules.IsOwnVisit(document.Kind, SupervisionDocumentSupport.IsMine(document, viewer), viewer),
                         document);
+                case SupervisionEntityType.Tender:
+                    var tender = await _tenders.LoadAsync(id, viewer);
+                    return new(type, id, tender.Project, $"عملية التعاقد {SupervisionTenderRules.Label(tender)}",
+                        viewer.Has(SupervisionPermissions.ViewTenders), viewer.Has(SupervisionPermissions.EditTender));
+                case SupervisionEntityType.Bid:
+                    var bid = await _tenders.LoadBidAsync(id, viewer);
+                    return new(type, id, bid.Tender.Project, $"عرض {bid.Contractor.Name} في {bid.Tender.Number}",
+                        viewer.Has(SupervisionPermissions.ViewTenders), viewer.Has(SupervisionPermissions.ReceiveBid));
                 default:
                     throw new InvalidOperationException("صاحب المرفق غير مدعوم");
             }
@@ -78,6 +89,8 @@ namespace Application.Features.EngineeringSupervision.Attachments
             : attachment.ContractId is int contractId ? OwnerAsync(SupervisionEntityType.Contract, contractId, viewer)
             : attachment.GuaranteeId is int guaranteeId ? OwnerAsync(SupervisionEntityType.Guarantee, guaranteeId, viewer)
             : attachment.ContractorId is int contractorId ? OwnerAsync(SupervisionEntityType.Contractor, contractorId, viewer)
+            : attachment.TenderId is int tenderId ? OwnerAsync(SupervisionEntityType.Tender, tenderId, viewer)
+            : attachment.BidId is int bidId ? OwnerAsync(SupervisionEntityType.Bid, bidId, viewer)
             : OwnerAsync(SupervisionEntityType.Project, attachment.ProjectId!.Value, viewer);
 
         public async Task<SupervisionAttachment> LoadAsync(int id) =>
@@ -143,10 +156,10 @@ namespace Application.Features.EngineeringSupervision.Attachments
 
         // ════════════════════ السجل ════════════════════
 
-        /// <summary>مرفق مشروع أو عقد أو كفالة أو وثيقة في سجل المشروع، ومرفق المقاول تعديل في سجل المقاول</summary>
+        /// <summary>مرفق مشروع (أو ما في داخله) في سجل المشروع، ومرفق قرار لجنة فض في سجل فرعها، ومرفق المقاول تعديل في سجل المقاول</summary>
         public Task LogAsync(SupervisionAttachmentOwner owner, int attachmentId, SupervisionLogAction action, string title, Viewer viewer, string? details = null) =>
-            owner.Project == null
-                ? _kit.LogAsync(viewer.User.BranchId, null, owner.Type, owner.Id, SupervisionLogAction.Edited, title, details)
-                : _kit.LogAsync(owner.Project, SupervisionEntityType.Attachment, attachmentId, action, title, details);
+            owner.Project != null ? _kit.LogAsync(owner.Project, SupervisionEntityType.Attachment, attachmentId, action, title, details)
+            : owner.Document is { } document ? _kit.LogAsync(document.BranchId, null, SupervisionEntityType.Attachment, attachmentId, action, title, details)
+            : _kit.LogAsync(viewer.User.BranchId, null, owner.Type, owner.Id, SupervisionLogAction.Edited, title, details);
     }
 }

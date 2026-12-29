@@ -21,6 +21,28 @@ namespace Application.Features.EngineeringSupervision.Settings
             return branch;
         }
 
+        public static SupervisionContractingSettingsDto Contracting(SupervisionSettings settings) => new()
+        {
+            MinAnnouncementDays = settings.MinAnnouncementDays,
+            OfferValidityDays = settings.OfferValidityDays,
+            DocsPassScore = settings.DocsPassScore,
+            TechnicalPassScore = settings.TechnicalPassScore,
+            TechnicalWeightPercent = settings.TechnicalWeightPercent,
+            ObjectionDays = settings.ObjectionDays,
+            CommitteeValidityMonths = settings.CommitteeValidityMonths
+        };
+
+        public static void Apply(SupervisionContractingSettingsDto dto, SupervisionSettings settings)
+        {
+            settings.MinAnnouncementDays = dto.MinAnnouncementDays;
+            settings.OfferValidityDays = dto.OfferValidityDays;
+            settings.DocsPassScore = dto.DocsPassScore;
+            settings.TechnicalPassScore = dto.TechnicalPassScore;
+            settings.TechnicalWeightPercent = dto.TechnicalWeightPercent;
+            settings.ObjectionDays = dto.ObjectionDays;
+            settings.CommitteeValidityMonths = dto.CommitteeValidityMonths;
+        }
+
         public async Task<SupervisionSettingsDto> ToDtoAsync(SupervisionSettings settings, bool isSaved, Viewer viewer)
         {
             var terms = new SupervisionTermsDto();
@@ -35,6 +57,7 @@ namespace Application.Features.EngineeringSupervision.Settings
                 VisitEntryDays = settings.VisitEntryDays,
                 GuaranteeFirstAlertDays = settings.GuaranteeFirstAlertDays,
                 GuaranteeSecondAlertDays = settings.GuaranteeSecondAlertDays,
+                Contracting = Contracting(settings),
                 UpdatedByName = isSaved ? settings.UpdatedBy?.FullName : null,
                 UpdatedAt = settings.UpdatedAt,
                 RowVersion = isSaved ? settings.RowVersion : null,

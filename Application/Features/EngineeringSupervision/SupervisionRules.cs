@@ -75,11 +75,13 @@ namespace Application.Features.EngineeringSupervision
             to is SupervisionProjectStatus.Suspended or SupervisionProjectStatus.Cancelled
             || (to == SupervisionProjectStatus.Running && !IsOpen(from));
 
-        /// <summary>ما يمنع إكمال المشروع أو إلغاءه (null = لا مانع): عقد لم ينتهِ أمره، وللإكمال كفالة ما زالت محجوزة</summary>
-        public static string? MoveProblem(SupervisionProjectStatus to, int openContracts, int heldGuarantees)
+        /// <summary>ما يمنع إكمال المشروع أو إلغاءه (null = لا مانع): عملية تعاقد أو عقد لم ينتهِ أمره، وللإكمال كفالة ما زالت محجوزة</summary>
+        public static string? MoveProblem(SupervisionProjectStatus to, int openTenders, int openContracts, int heldGuarantees)
         {
             if (to is not (SupervisionProjectStatus.Completed or SupervisionProjectStatus.Cancelled)) return null;
             var verb = to == SupervisionProjectStatus.Completed ? "إكماله" : "إلغائه";
+            if (openTenders > 0)
+                return $"في المشروع عمليات تعاقد لم تنتهِ ({openTenders}) — أكملها إلى توقيع عقدها أو ألغها قبل {verb}";
             if (openContracts > 0)
                 return $"في المشروع عقود لم ينتهِ أمرها ({openContracts}) — استلمها نهائياً أو افسخها أو ألغها قبل {verb}";
             if (to == SupervisionProjectStatus.Completed && heldGuarantees > 0)
@@ -252,7 +254,14 @@ namespace Application.Features.EngineeringSupervision
             StaleProjectDays = 30,
             VisitEntryDays = 3,
             GuaranteeFirstAlertDays = 30,
-            GuaranteeSecondAlertDays = 15
+            GuaranteeSecondAlertDays = 15,
+            MinAnnouncementDays = 15,
+            OfferValidityDays = 30,
+            DocsPassScore = 60m,
+            TechnicalPassScore = 70m,
+            TechnicalWeightPercent = 60m,
+            ObjectionDays = 0,
+            CommitteeValidityMonths = 3
         };
     }
 }

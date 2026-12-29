@@ -9,6 +9,8 @@ namespace Application.DTOs.Request.EngineeringSupervision
         public int? BranchId { get; set; }
         public int? ProjectId { get; set; }
         public int? ContractId { get; set; }
+        public int? TenderId { get; set; }
+        public int? BidId { get; set; }
         /// <summary>المحجوزة التي تنتهي خلال هذا العدد من الأيام (والمنتهية)</summary>
         public int? ExpiringWithinDays { get; set; }
         public int Page { get; set; } = 1;

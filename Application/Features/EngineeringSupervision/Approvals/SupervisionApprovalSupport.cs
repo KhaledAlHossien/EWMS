@@ -34,8 +34,8 @@ namespace Application.Features.EngineeringSupervision.Approvals
         public async Task StartAsync(SupervisionDocument document)
         {
             document.Approvals.RemoveAll(SupervisionSigningRules.IsSignature);
-            var members = (document.Acceptance?.CommitteeDocument.Members ?? document.Members).OrderBy(m => m.SortOrder).ThenBy(m => m.Id).ToList();
-            var signing = await SigningMembersAsync(members.Select(m => m.UserId), document.Project.BranchId);
+            var members = SupervisionSigningRules.MembersOf(document);
+            var signing = await SigningMembersAsync(members.Select(m => m.UserId), document.BranchId);
             document.Approvals.AddRange(SupervisionSigningRules.RowsFor(document.Kind, members.Where(m => m.UserId is int id && signing.Contains(id)).ToList()));
         }
 
@@ -48,11 +48,11 @@ namespace Application.Features.EngineeringSupervision.Approvals
             foreach (var row in rows.Where(r => r.SortOrder == step && r.Decision == SupervisionApprovalDecision.Pending))
             {
                 if (row.Kind == SupervisionApprovalKind.Membership) recipients.Add(row.UserId!.Value);
-                else recipients.UnionWith((await _kit.HoldersAsync(document.Project.BranchId, SupervisionSigningRules.PermissionOf(row.Role!.Value))).Select(u => u.Id));
+                else recipients.UnionWith((await _kit.HoldersAsync(document.BranchId, SupervisionSigningRules.PermissionOf(row.Role!.Value))).Select(u => u.Id));
             }
             recipients.Remove(viewer.Id);
             await _kit.NotifyAsync(recipients, NotificationType.SupervisionApprovalRequested, "وثيقة إشراف بانتظار توقيعك",
-                $"{document.Project.Code} — {document.Project.Name}: {SupervisionDocumentSupport.Label(document)}", SupervisionKit.DocumentNotice, document.Id, now);
+                $"{SupervisionDocumentSupport.ProjectText(document)}: {SupervisionDocumentSupport.Label(document)}", SupervisionKit.DocumentNotice, document.Id, now);
         }
 
         // ════════════════════ الـ DTO ════════════════════
@@ -64,7 +64,7 @@ namespace Application.Features.EngineeringSupervision.Approvals
             var rows = await _service.GetForDocumentAsync(document.Id);
             var pending = document.Status == (int)SupervisionDocumentStatus.PendingSignatures;
             var step = pending ? rows.Where(IsPending).Min(r => (int?)r.Step) : null;
-            var open = SupervisionRules.IsOpen((SupervisionProjectStatus)document.ProjectStatus) && SupervisionRules.InScope(viewer, document.BranchId);
+            var open = SupervisionDocumentSupport.IsOpen(document) && SupervisionRules.InScope(viewer, document.BranchId);
             foreach (var row in rows)
             {
                 var (rowKind, role) = ((SupervisionApprovalKind)row.Kind, (SupervisionSignerRole?)row.Role);

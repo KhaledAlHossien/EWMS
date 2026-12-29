@@ -112,7 +112,7 @@ namespace Application.Features.EngineeringSupervision.Visits
             dto.StateName = SupervisionRules.Name(state);
             dto.ResultsOverdue = state == SupervisionVisitState.AwaitingResults
                 && SupervisionVisitRules.ResultsOverdue(dto.PlannedAt, dto.Document.CreatedAt, (await _kit.SettingsAsync(dto.Document.BranchId)).VisitEntryDays, now);
-            var active = status == SupervisionDocumentStatus.Draft && SupervisionRules.IsOpen((SupervisionProjectStatus)dto.Document.ProjectStatus)
+            var active = status == SupervisionDocumentStatus.Draft && SupervisionDocumentSupport.IsOpen(dto.Document)
                 && SupervisionRules.InScope(viewer, dto.Document.BranchId);
             dto.CanEnterResults = active && MayEnterResults(dto.Document.IsMine, viewer);
             dto.CanCancel = active && dto.EnteredAt == null && viewer.Has(SupervisionPermissions.EditVisit);

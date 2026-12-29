@@ -34,7 +34,7 @@ namespace Application.Features.EngineeringSupervision.Projects.Commands.ChangeSt
                 throw new InvalidOperationException($"لا يُنقل المشروع من «{SupervisionRules.Name(from)}» إلى «{SupervisionRules.Name(to)}» — أعده إلى «جارٍ» أولاً");
             if (reason == null && SupervisionRules.NeedsReason(from, to)) throw new InvalidOperationException("اكتب سبب تغيير الحالة");
             var counts = (await _service.GetDtoAsync(project.Id))!;
-            if (SupervisionRules.MoveProblem(to, counts.OpenContractsCount, counts.HeldGuaranteesCount) is string problem)
+            if (SupervisionRules.MoveProblem(to, counts.OpenTendersCount, counts.OpenContractsCount, counts.HeldGuaranteesCount) is string problem)
                 throw new InvalidOperationException(problem);
 
             project.Status = to;

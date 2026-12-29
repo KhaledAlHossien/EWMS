@@ -15,7 +15,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         public Task<SupervisionContract?> GetByIdAsync(int id, bool withItems = false)
         {
-            var query = _context.SupervisionContracts.Include(c => c.Project).Include(c => c.Contractor).AsQueryable();
+            var query = _context.SupervisionContracts.Include(c => c.Project).Include(c => c.Contractor).Include(c => c.Tender).AsQueryable();
             if (withItems) query = query.Include(c => c.Items).AsSplitQuery();
             return query.FirstOrDefaultAsync(c => c.Id == id);
         }
@@ -34,6 +34,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 ContractorId = c.ContractorId,
                 ContractorName = c.Contractor.Name,
                 ContractorCompany = c.Contractor.CompanyName,
+                TenderId = c.TenderId,
+                TenderNumber = c.Tender == null ? null : c.Tender.Number,
                 Number = c.Number,
                 Title = c.Title,
                 Scope = c.Scope,

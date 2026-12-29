@@ -26,7 +26,7 @@ namespace Application.Features.EngineeringSupervision.Guarantees.Commands.Decide
         {
             var viewer = await _kit.ViewerAsync();
             var guarantee = await _support.LoadAsync(request.Id, viewer);
-            var project = guarantee.Contract!.Project;
+            var project = SupervisionGuaranteeSupport.ProjectOf(guarantee);
             if (!SupervisionRules.CanDecideGuarantees(project.Status)) SupervisionRules.EnsureOpen(project);
 
             var (from, to) = (guarantee.Status, (SupervisionGuaranteeStatus)request.Dto.Status);
@@ -40,9 +40,8 @@ namespace Application.Features.EngineeringSupervision.Guarantees.Commands.Decide
             if (date < guarantee.IssueDate)
                 throw new InvalidOperationException($"تاريخ القرار لا يسبق تاريخ إصدار التأمين ({guarantee.IssueDate:yyyy/MM/dd})");
             var reason = SupervisionRules.Clean(request.Dto.Reason);
-            var contract = guarantee.Contract;
-            if (to == SupervisionGuaranteeStatus.Released && reason == null && SupervisionRules.ReleaseNeedsReason(guarantee.Kind, contract.Status))
-                throw new InvalidOperationException($"العقد {SupervisionRules.Name(contract.Status)} ولم يُستلم نهائياً — اكتب سبب الإفراج عن تأمينه النهائي");
+            if (to == SupervisionGuaranteeStatus.Released && reason == null && SupervisionGuaranteeSupport.ReleaseProblem(guarantee) is string problem)
+                throw new InvalidOperationException(problem);
             var details = undo
                 ? $"السبب: {reason}\nكان: {SupervisionRules.Name(from)} في {guarantee.DecisionDate:yyyy/MM/dd}"
                 : $"التاريخ: {date:yyyy/MM/dd}{(reason == null ? string.Empty : $"\nالسبب: {reason}")}";

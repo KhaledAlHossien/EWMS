@@ -33,7 +33,7 @@ namespace Application.Features.EngineeringSupervision.Visits.Queries.GetSheet
         {
             var viewer = await _kit.ViewerAsync();
             var document = await _documents.LoadAsync(request.Id, viewer, SupervisionDocumentKind.FieldVisit);
-            var project = (await _projects.GetDtoAsync(document.ProjectId))!;
+            var project = (await _projects.GetDtoAsync(document.ProjectId!.Value))!;
             var (visit, contract, now) = (document.Visit!, document.Contract!, DateTime.Now);
             var findings = await _findings.GetOpenAsync(contract.Id);
             foreach (var finding in findings) SupervisionFindingRules.Complete(finding, now);

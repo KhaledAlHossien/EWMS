@@ -1,4 +1,5 @@
 using Application.Features.EngineeringSupervision.Approvals;
+using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
 
@@ -85,7 +86,7 @@ namespace Application.Features.EngineeringSupervision.Documents
         {
             if (!SupervisionSigningRules.IsElectronic(facts.Kind)) return "هذه ورقة تُؤرشف بصورتها الموقّعة، ولا تُرسل للتوقيع الإلكتروني";
             if (!IsEditable(facts.Status)) return $"الوثيقة {SupervisionRules.Name(facts.Status)}";
-            return ContractProblem(facts);
+            return OwnerProblem(facts);
         }
 
         /// <summary>ما ينقص محتوى وثيقة إلكترونية حتى تُرسل للتوقيع (null = مكتملة)</summary>
@@ -100,8 +101,14 @@ namespace Application.Features.EngineeringSupervision.Documents
             SupervisionDocumentKind.ProvisionalAcceptance or SupervisionDocumentKind.FinalAcceptance when !content.SourceArchived =>
                 "قرار تشكيل اللجنة لم يُعتمد — يُوقَّع ويُؤرشف قبل محضرها",
             SupervisionDocumentKind.ContractorEvaluation when content.MissingScores > 0 => $"بنود في البطاقة لم تُقيَّم: {content.MissingScores}",
+            SupervisionDocumentKind.TenderSession => SupervisionTenderDocumentRules.SessionProblem(content),
+            SupervisionDocumentKind.TenderAward => SupervisionTenderDocumentRules.AwardProblem(content),
             _ => null
         };
+
+        /// <summary>مرحلة ما تخصه الوثيقة: عقد، أو عملية تعاقد</summary>
+        private static string? OwnerProblem(SupervisionDocumentFacts facts) =>
+            facts.Tender is { } tender ? SupervisionTenderDocumentRules.StageProblem(facts.Kind, tender) : ContractProblem(facts);
 
         /// <summary>مرحلة العقد وملاحظاته المفتوحة: عند الإرسال، وثانية عند الأرشفة (قد يتغير بينهما)</summary>
         private static string? ContractProblem(SupervisionDocumentFacts facts)
@@ -129,7 +136,7 @@ namespace Application.Features.EngineeringSupervision.Documents
                 return IsEditable(facts.Status) ? "تُرسل للتوقيع أولاً، وتُؤرشف باكتمال تواقيعها" : $"الوثيقة {SupervisionRules.Name(facts.Status)}";
             if (facts.PendingSignatures > 0) return $"لم تكتمل التواقيع (بقي {facts.PendingSignatures})";
             if (NeedsScan(facts.Kind, facts.PaperSigners) && !facts.HasScan) return NoScan;
-            return ContractProblem(facts);
+            return OwnerProblem(facts);
         }
 
         private static string? PaperProblem(SupervisionDocumentFacts facts)
@@ -180,6 +187,7 @@ namespace Application.Features.EngineeringSupervision.Documents
             if (facts.Status == SupervisionDocumentStatus.Draft) return "الوثيقة مسودة أصلاً";
             if (facts.Status == SupervisionDocumentStatus.Rejected) return "الوثيقة مرفوضة — تُعدَّل وتُرسل من جديد";
             if (facts.Status != SupervisionDocumentStatus.Archived) return null;
+            if (facts.Tender is { } tender) return SupervisionTenderDocumentRules.ReturnProblem(kind, tender);
             if (contract == SupervisionContractStatus.FinallyAccepted && kind != SupervisionDocumentKind.FinalAcceptance && !OutlivesContract(kind))
                 return "العقد مستلم نهائياً — أعد محضر استلامه النهائي إلى مسودة أولاً";
             // محضر استلام «مرفوض» أُرشف بلا أثر، فلا تمنعه مرحلة العقد
