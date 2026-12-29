@@ -1,4 +1,5 @@
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Tenders;
 using Domain.Enums.EngineeringSupervision;
 using MediatR;
 
@@ -25,6 +26,7 @@ namespace Application.Features.EngineeringSupervision.Contracts.Commands.Cancel
 
             contract.Status = SupervisionContractStatus.Cancelled;
             contract.ClosingReason = request.Dto.Reason.Trim();
+            SupervisionTenderRules.FollowContract(contract, DateTime.Now);
             return await _support.SaveActionAsync(contract, request.Dto.RowVersion, viewer, SupervisionLogAction.Cancelled,
                 $"ألغى العقد {SupervisionContractSupport.Label(contract)}", $"السبب: {contract.ClosingReason}");
         }

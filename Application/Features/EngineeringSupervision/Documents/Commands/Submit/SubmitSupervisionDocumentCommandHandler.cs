@@ -34,7 +34,7 @@ namespace Application.Features.EngineeringSupervision.Documents.Commands.Submit
         {
             var viewer = await _kit.ViewerAsync();
             var document = await _support.LoadAsync(request.Id, viewer);
-            SupervisionRules.EnsureOpen(document.Project);
+            SupervisionDocumentSupport.EnsureOpen(document);
             if (!viewer.Has(SupervisionDocumentRules.PermissionsOf(document.Kind).Edit))
                 throw new UnauthorizedAccessException("لا تملك صلاحية إرسال هذا النوع من الوثائق للتوقيع");
             var problem = SupervisionDocumentRules.SubmitProblem(await _support.FactsAsync(document))
@@ -49,6 +49,9 @@ namespace Application.Features.EngineeringSupervision.Documents.Commands.Submit
             document.SubmittedAt = now;
             document.UpdatedAt = now;
             if (SupervisionDocumentRules.BuildsOnOthers(document.Kind)) document.Contract!.UpdatedAt = now;
+            // العملية رمز تزامن عروضها ومحاضرها: علامة تتغير في لحظة إرسال محضرها لا تمر معه، ولا سحب قرار لجنته
+            if (document.Tender is { } tender) tender.UpdatedAt = now;
+            if (document.Session is { } session) session.CommitteeDocument.UpdatedAt = now;
             await _service.UpdateAsync(document, request.RowVersion);
 
             await _support.LogAsync(document, SupervisionLogAction.Submitted, "أرسل للتوقيع");

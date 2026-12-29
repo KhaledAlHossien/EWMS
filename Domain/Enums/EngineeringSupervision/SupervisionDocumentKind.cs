@@ -1,8 +1,8 @@
 namespace Domain.Enums.EngineeringSupervision
 {
     /// <summary>
-    /// نوع الوثيقة = نموذجها الورقي. القيم لا يُعاد ترقيمها، والمحجوز منها ينتظر نموذجه أو مرحلته: 6 الكشف المالي ST_01،
-    /// 20–22 أمر التغيير والأيام المبررة والإنذار، 60–64 وثائق التعاقد.
+    /// نوع الوثيقة = نموذجها الورقي. القيم لا يُعاد ترقيمها، والمحجوز منها ينتظر نموذجه: 6 الكشف المالي ST_01، و20–22 أمر
+    /// التغيير والأيام المبررة والإنذار.
     /// </summary>
     public enum SupervisionDocumentKind
     {
@@ -29,6 +29,13 @@ namespace Domain.Enums.EngineeringSupervision
         ProvisionalAcceptance = 45,   // PC_01_02 محضر الاستلام المؤقت ومخالصات الأقسام
         InvestmentHandover = 46,      // PC_05 تسليم أعمال جاهزة للاستثمار
         FinalCommittee = 47,          // قرار تشكيل لجنة الاستلام النهائي
-        FinalAcceptance = 48          // PC_06_02 محضر الاستلام النهائي
+        FinalAcceptance = 48,         // PC_06_02 محضر الاستلام النهائي
+
+        // وثائق التعاقد: قرارا اللجنتين لكل عمليات الفرع (بلا مشروع)، وما بعدهما لعملية بعينها
+        TechnicalOpeningCommittee = 60,   // قرار تشكيل لجنة الفض الفنية
+        FinancialOpeningCommittee = 61,   // قرار تشكيل لجنة الفض المالية
+        TenderSession = 62,               // محضر جلسة فض العروض
+        TenderAward = 63,                 // كتاب اعتماد الترسية
+        AwardNotice = 64                  // إخطار بالترسية
     }
 }

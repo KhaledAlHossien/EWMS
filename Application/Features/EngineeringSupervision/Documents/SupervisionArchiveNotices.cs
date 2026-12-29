@@ -1,5 +1,6 @@
 using Application.Common;
 using Application.Features.EngineeringSupervision.Contracts;
+using Application.Features.EngineeringSupervision.Tenders;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
 using Domain.Enums.Notifications;
@@ -12,15 +13,31 @@ namespace Application.Features.EngineeringSupervision.Documents
     /// </summary>
     public class SupervisionArchiveNotices
     {
+        private readonly SupervisionTenderNotices _tenders;
         private readonly SupervisionKit _kit;
 
-        public SupervisionArchiveNotices(SupervisionKit kit) => _kit = kit;
+        public SupervisionArchiveNotices(SupervisionTenderNotices tenders, SupervisionKit kit)
+        {
+            _tenders = tenders;
+            _kit = kit;
+        }
 
         public async Task NotifyAsync(SupervisionDocument document, Viewer viewer, DateTime now)
         {
-            if (document.Contract is not { } contract) return;
             HashSet<int> told = [viewer.Id];
-            var label = $"{document.Project.Code} — {document.Project.Name}: العقد {SupervisionContractSupport.Label(contract)}";
+            if (document.Tender != null)
+            {
+                await _tenders.ArchivedAsync(document, viewer, now);
+                return;
+            }
+            if (SupervisionDocumentRules.IsOpeningCommittee(document.Kind))
+            {
+                await CommitteeAsync(document, told, document.Kind == SupervisionDocumentKind.TechnicalOpeningCommittee ? "لجنة فض العروض الفنية" : "لجنة فض العروض المالية",
+                    $"تعمل على جلسات فض عمليات التعاقد في الفرع{(document.ValidUntil is DateTime until ? $" حتى {until:yyyy/MM/dd}" : string.Empty)}", now);
+                return;
+            }
+            if (document.Contract is not { } contract) return;
+            var label = $"{SupervisionDocumentSupport.ProjectText(document)}: العقد {SupervisionContractSupport.Label(contract)}";
             switch (document.Kind)
             {
                 case SupervisionDocumentKind.Commencement:
@@ -99,19 +116,19 @@ namespace Application.Features.EngineeringSupervision.Documents
 
         /// <summary>خطوة تالية في العقد: لمن يملك صلاحية من صلاحياتها في الفرع</summary>
         private async Task NextStepAsync(SupervisionDocument document, HashSet<int> told, string title, string message, DateTime now, params string[] permissions) =>
-            await _kit.NotifyAsync((await _kit.HoldersAsync(document.Project.BranchId, permissions)).Select(u => u.Id).Where(told.Add).ToList(),
+            await _kit.NotifyAsync((await _kit.HoldersAsync(document.BranchId, permissions)).Select(u => u.Id).Where(told.Add).ToList(),
                 NotificationType.SupervisionNextStep, title, message, SupervisionKit.ContractNotice, document.ContractId!.Value, now);
 
         /// <summary>أعضاؤها الذين يوقّعون محاضرها في النظام: يفتحون قرارها من الإشعار ولو لم يملكوا عرض الوثائق</summary>
         private async Task CommitteeAsync(SupervisionDocument document, HashSet<int> told, string committee, string label, DateTime now)
         {
             var members = document.Members.Where(m => m.UserId != null).Select(m => m.UserId!.Value).ToList();
-            await _kit.NotifyAsync((await _kit.HoldersAmongAsync(members, document.Project.BranchId, SupervisionPermissions.SignAsMember)).Where(told.Add).ToList(),
+            await _kit.NotifyAsync((await _kit.HoldersAmongAsync(members, document.BranchId, SupervisionPermissions.SignAsMember)).Where(told.Add).ToList(),
                 NotificationType.SupervisionNextStep, $"أنت عضو في {committee}", label, SupervisionKit.DocumentNotice, document.Id, now);
         }
 
         private Task<List<int>> FollowerOrAsync(SupervisionDocument document, string fallbackPermission) =>
-            _kit.FollowerOrHoldersAsync(document.Project.FollowerUserId, document.Project.BranchId, fallbackPermission);
+            _kit.FollowerOrHoldersAsync(document.Project!.FollowerUserId, document.BranchId, fallbackPermission);
 
         private static DateTime? PlannedEnd(SupervisionContract contract) => SupervisionRules.PlannedEnd(contract.CommencementDate, contract.DurationDays);
     }

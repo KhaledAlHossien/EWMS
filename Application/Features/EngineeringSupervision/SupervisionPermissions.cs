@@ -94,6 +94,29 @@ namespace Application.Features.EngineeringSupervision
         public const string EditEvaluation = "EditSupervisionEvaluation";
         public const string DeleteEvaluation = "DeleteSupervisionEvaluation";
 
+        // التعاقد: الطلب واعتماده وإعلانه، ثم العروض وتقييمها، ثم المحاضر والترسية
+        public const string ViewTenders = "ViewSupervisionTenders";
+        public const string CreateTender = "CreateSupervisionTender";
+        /// <summary>تعديل مسودة العملية ومرفقاتها — وحاملوها يصلهم سير العملية ومهلها حين لا متابع للمشروع</summary>
+        public const string EditTender = "EditSupervisionTender";
+        public const string DeleteTender = "DeleteSupervisionTender";
+        public const string ApproveTender = "ApproveSupervisionTender";
+        public const string AnnounceTender = "AnnounceSupervisionTender";
+        public const string CloseTender = "CloseSupervisionTender";
+        public const string ViewTenderSecretValue = "ViewSupervisionTenderSecretValue";
+        public const string SetTenderSecretValue = "SetSupervisionTenderSecretValue";
+        public const string ReceiveBid = "ReceiveSupervisionBid";
+        public const string EvaluateBid = "EvaluateSupervisionBid";
+        public const string EnterBidPrices = "EnterSupervisionBidPrices";
+        public const string CreateTenderSession = "CreateSupervisionTenderSession";
+        public const string EditTenderSession = "EditSupervisionTenderSession";
+        public const string DeleteTenderSession = "DeleteSupervisionTenderSession";
+        public const string CreateTenderAward = "CreateSupervisionTenderAward";
+        public const string EditTenderAward = "EditSupervisionTenderAward";
+        public const string DeleteTenderAward = "DeleteSupervisionTenderAward";
+        public const string RecordComplaint = "RecordSupervisionComplaint";
+        public const string DecideComplaint = "DecideSupervisionComplaint";
+
         // التوقيع الإلكتروني: صلاحية لكل منصب، وواحدة لأعضاء اللجان (كلٌّ على سطره وحده)
         public const string SignAsBranchHead = "SignSupervisionAsBranchHead";
         public const string SignAsProjectManagement = "SignSupervisionAsProjectManagement";

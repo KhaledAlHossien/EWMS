@@ -18,9 +18,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public async Task<(List<int> Ids, int Total)> SearchAsync(SupervisionVisitFilterDto filter, int? branchLimit, int? staffId, DateTime now, int page, int pageSize)
         {
             var query = _context.SupervisionDocuments.Where(d => d.Kind == SupervisionDocumentKind.FieldVisit);
-            if (branchLimit != null) query = query.Where(d => d.Project.BranchId == branchLimit);
+            if (branchLimit != null) query = query.Where(d => d.BranchId == branchLimit);
             if (staffId is int staff) query = query.Where(d => d.Approvals.Any(a => a.UserId == staff));
-            if (filter.BranchId is int branchId) query = query.Where(d => d.Project.BranchId == branchId);
+            if (filter.BranchId is int branchId) query = query.Where(d => d.BranchId == branchId);
             if (filter.ProjectId is int projectId) query = query.Where(d => d.ProjectId == projectId);
             if (filter.ContractId is int contractId) query = query.Where(d => d.ContractId == contractId);
             if (filter.VisitType is int type) query = query.Where(d => (int)d.Visit!.VisitType == type);
@@ -42,7 +42,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             {
                 var text = filter.Search.Trim();
                 query = query.Where(d => d.Number.Contains(text) || (d.PaperNumber != null && d.PaperNumber.Contains(text))
-                    || d.Project.Code.Contains(text) || d.Project.Name.Contains(text)
+                    || d.Project!.Code.Contains(text) || d.Project.Name.Contains(text)
                     || d.Approvals.Any(a => (a.PersonName != null && a.PersonName.Contains(text)) || (a.User != null && a.User.FullName.Contains(text))));
             }
 
@@ -161,15 +161,15 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public async Task<List<SupervisionVisitDueRow>> GetResultsDueRowsAsync() =>
             (await _context.SupervisionVisits.AsNoTracking()
                 .Where(v => v.EnteredAt == null && v.EntryReminderAt == null && v.Document.Status == SupervisionDocumentStatus.Draft
-                    && (v.Document.Project.Status == SupervisionProjectStatus.Running || v.Document.Project.Status == SupervisionProjectStatus.Suspended))
+                    && (v.Document.Project!.Status == SupervisionProjectStatus.Running || v.Document.Project.Status == SupervisionProjectStatus.Suspended))
                 .Select(v => new
                 {
                     v.DocumentId,
                     v.Document.Number,
                     v.PlannedAt,
                     v.Document.CreatedAt,
-                    v.Document.Project.BranchId,
-                    v.Document.Project.FollowerUserId,
+                    v.Document.BranchId,
+                    v.Document.Project!.FollowerUserId,
                     v.Document.Project.Code,
                     v.Document.Project.Name,
                     StaffIds = v.Document.Approvals.Where(a => a.UserId != null).Select(a => a.UserId!.Value).ToList()
@@ -183,7 +183,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             var day = until.Date;
             return (await _context.SupervisionVisits.AsNoTracking()
                 .Where(v => v.NextVisitDate != null && v.NextVisitDate <= day && v.NextVisitReminderAt == null && v.EnteredAt != null
-                    && v.Document.Status != SupervisionDocumentStatus.Cancelled && v.Document.Project.Status == SupervisionProjectStatus.Running
+                    && v.Document.Status != SupervisionDocumentStatus.Cancelled && v.Document.Project!.Status == SupervisionProjectStatus.Running
                     && v.Document.Contract!.Status != SupervisionContractStatus.FinallyAccepted && v.Document.Contract.Status != SupervisionContractStatus.Terminated
                     && v.Document.Contract.Status != SupervisionContractStatus.Cancelled
                     // زيارة بعدها — تمت أو مخططة — تغني عن التذكير
@@ -198,8 +198,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     ContractId = v.Document.Contract!.Id,
                     ContractNumber = v.Document.Contract.Number,
                     v.Document.Contract.Title,
-                    v.Document.Project.BranchId,
-                    v.Document.Project.FollowerUserId,
+                    v.Document.BranchId,
+                    v.Document.Project!.FollowerUserId,
                     v.Document.Project.Code,
                     v.Document.Project.Name
                 })

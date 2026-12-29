@@ -234,6 +234,17 @@ namespace Infrastructure.Persistence.Data
         public DbSet<SupervisionEvaluation> SupervisionEvaluations { get; set; }
         public DbSet<SupervisionEvaluationScore> SupervisionEvaluationScores { get; set; }
         public DbSet<SupervisionEvaluationCriterion> SupervisionEvaluationCriteria { get; set; }
+        public DbSet<SupervisionTender> SupervisionTenders { get; set; }
+        public DbSet<SupervisionTenderItem> SupervisionTenderItems { get; set; }
+        public DbSet<SupervisionTenderCriterion> SupervisionTenderCriteria { get; set; }
+        public DbSet<SupervisionBid> SupervisionBids { get; set; }
+        public DbSet<SupervisionBidScore> SupervisionBidScores { get; set; }
+        public DbSet<SupervisionBidPrice> SupervisionBidPrices { get; set; }
+        public DbSet<SupervisionTenderSession> SupervisionTenderSessions { get; set; }
+        public DbSet<SupervisionTenderAward> SupervisionTenderAwards { get; set; }
+        public DbSet<SupervisionComplaint> SupervisionComplaints { get; set; }
+        public DbSet<SupervisionChecklistItem> SupervisionChecklistItems { get; set; }
+        public DbSet<SupervisionChecklistAnswer> SupervisionChecklistAnswers { get; set; }
         public DbSet<SupervisionAttachment> SupervisionAttachments { get; set; }
         public DbSet<SupervisionActivityLog> SupervisionActivityLogs { get; set; }
 

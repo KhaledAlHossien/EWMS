@@ -28,7 +28,12 @@ namespace Application.Features.EngineeringSupervision.Contracts.Commands.Update
             var before = await _support.DetailAsync(contract.Id, viewer);
 
             // المقاول المحفوظ يبقى ولو أُوقف بعد إضافته (ينبَّه عليه)، والتوقيع هو ما يُمنع
-            if (dto.ContractorId != contract.ContractorId) contract.ContractorId = await _support.EligibleContractorAsync(dto.ContractorId);
+            if (dto.ContractorId != contract.ContractorId)
+            {
+                if (contract.Tender is { } tender)
+                    throw new InvalidOperationException($"العقد من ترسية العملية {tender.Number} — لا يُغيَّر مقاوله. سجّل انسحاب الفائز أو ألغِ العقد لتُرسى على غيره");
+                contract.ContractorId = await _support.EligibleContractorAsync(dto.ContractorId);
+            }
             if (dto.Terms != null) SupervisionRules.CopyTerms(dto.Terms, contract);
             await _support.ApplyAsync(dto, contract);
             contract.UpdatedAt = DateTime.Now;

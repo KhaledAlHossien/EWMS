@@ -20,6 +20,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             SupervisionEntityType.Contractor => _context.SupervisionAttachments.Where(a => a.ContractorId == ownerId),
             SupervisionEntityType.Guarantee => _context.SupervisionAttachments.Where(a => a.GuaranteeId == ownerId),
             SupervisionEntityType.Document => _context.SupervisionAttachments.Where(a => a.DocumentId == ownerId),
+            SupervisionEntityType.Tender => _context.SupervisionAttachments.Where(a => a.TenderId == ownerId),
+            SupervisionEntityType.Bid => _context.SupervisionAttachments.Where(a => a.BidId == ownerId),
             _ => _context.SupervisionAttachments.Where(a => false)
         };
 
@@ -33,6 +35,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     a.ContractorId,
                     a.GuaranteeId,
                     a.DocumentId,
+                    a.TenderId,
+                    a.BidId,
                     a.FindingId,
                     FindingRefNumber = a.Finding == null ? (int?)null : a.Finding.RefNumber,
                     a.Kind,
@@ -51,8 +55,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     : a.ContractId != null ? SupervisionEntityType.Contract
                     : a.ContractorId != null ? SupervisionEntityType.Contractor
                     : a.GuaranteeId != null ? SupervisionEntityType.Guarantee
+                    : a.TenderId != null ? SupervisionEntityType.Tender
+                    : a.BidId != null ? SupervisionEntityType.Bid
                     : SupervisionEntityType.Document),
-                OwnerId = a.ProjectId ?? a.ContractId ?? a.ContractorId ?? a.GuaranteeId ?? a.DocumentId ?? 0,
+                OwnerId = a.ProjectId ?? a.ContractId ?? a.ContractorId ?? a.GuaranteeId ?? a.TenderId ?? a.BidId ?? a.DocumentId ?? 0,
                 FindingId = a.FindingId,
                 FindingRefNumber = a.FindingRefNumber,
                 Kind = (int)a.Kind,

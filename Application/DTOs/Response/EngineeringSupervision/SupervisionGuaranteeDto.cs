@@ -3,10 +3,17 @@ namespace Application.DTOs.Response.EngineeringSupervision
     public class SupervisionGuaranteeDto
     {
         public int Id { get; set; }
-        public int ContractId { get; set; }
+        /// <summary>تأمين عقد: بياناته؛ وتأمين عرض: فارغة وتحل محلها بيانات العرض وعمليته</summary>
+        public int? ContractId { get; set; }
         public string? ContractNumber { get; set; }
-        public string ContractTitle { get; set; } = string.Empty;
-        public int ContractStatus { get; set; }
+        public string? ContractTitle { get; set; }
+        public int? ContractStatus { get; set; }
+        public int? BidId { get; set; }
+        public int? BidStatus { get; set; }
+        public int? TenderId { get; set; }
+        public string? TenderNumber { get; set; }
+        public string? TenderTitle { get; set; }
+        public int? TenderStatus { get; set; }
         public string ContractorName { get; set; } = string.Empty;
         public int ProjectId { get; set; }
         public string ProjectCode { get; set; } = string.Empty;
@@ -48,7 +55,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public bool CanDelete { get; set; }
         /// <summary>الحالات التي يستطيع تقريرها الآن (2 إفراج، 3 مصادرة، 1 تراجع عن القرار)</summary>
         public List<int> AllowedStatuses { get; set; } = [];
-        /// <summary>تأمين نهائي لعقد لم يُستلم نهائياً: الإفراج عنه يحتاج سبباً</summary>
+        /// <summary>تأمين نهائي لعقد لم يُستلم نهائياً، أو تأمين عرض ما زال في العملية: الإفراج عنه يحتاج سبباً</summary>
         public bool ReleaseNeedsReason { get; set; }
     }
 }

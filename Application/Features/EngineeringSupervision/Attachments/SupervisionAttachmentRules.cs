@@ -17,7 +17,7 @@ namespace Application.Features.EngineeringSupervision.Attachments
         public static readonly SupervisionEntityType[] Owners =
         [
             SupervisionEntityType.Project, SupervisionEntityType.Contract, SupervisionEntityType.Contractor, SupervisionEntityType.Guarantee,
-            SupervisionEntityType.Document
+            SupervisionEntityType.Document, SupervisionEntityType.Tender, SupervisionEntityType.Bid
         ];
 
         /// <summary>علامات صور HEIF في صندوق ftyp (heic: هواتف آيفون، وmif1/msf1: الحاوية العامة)</summary>

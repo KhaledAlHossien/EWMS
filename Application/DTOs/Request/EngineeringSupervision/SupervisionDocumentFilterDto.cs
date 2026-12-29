@@ -7,9 +7,12 @@ namespace Application.DTOs.Request.EngineeringSupervision
         public int? BranchId { get; set; }
         public int? ProjectId { get; set; }
         public int? ContractId { get; set; }
+        public int? TenderId { get; set; }
         public int? Kind { get; set; }
         public int? Status { get; set; }
         public int? Source { get; set; }
+        /// <summary>مؤرشفة ولم تنتهِ مدتها (قرارا لجنتي الفض: اللجان التي تعمل الآن)</summary>
+        public bool ValidNow { get; set; }
         /// <summary>مسودات لم تُرفع صورتها الموقّعة بعد</summary>
         public bool AwaitingScan { get; set; }
         /// <summary>من تاريخ الورقة وإليه</summary>

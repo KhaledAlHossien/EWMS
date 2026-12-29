@@ -15,6 +15,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int VisitEntryDays { get; set; }
         public int GuaranteeFirstAlertDays { get; set; }
         public int GuaranteeSecondAlertDays { get; set; }
+        /// <summary>ما تبدأ به كل عملية تعاقد جديدة</summary>
+        public SupervisionContractingSettingsDto Contracting { get; set; } = new();
         public string? UpdatedByName { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public byte[]? RowVersion { get; set; }

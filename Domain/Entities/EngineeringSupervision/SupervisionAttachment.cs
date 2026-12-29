@@ -5,7 +5,7 @@ namespace Domain.Entities.EngineeringSupervision
 {
     /// <summary>
     /// مرفق في الإشراف: جدول واحد بمالك واحد (قيد CHECK). المحتوى في مجلد المرفقات دائماً كمرفقات الدراسات
-    /// (supervision/projects/{id} أو supervision/contractors/{id})، بلا سقف حجم.
+    /// (supervision/projects/{id} أو contractors/{id}، وbranches/{id} لقراري لجنتي الفض)، بلا سقف حجم.
     /// </summary>
     public class SupervisionAttachment
     {
@@ -22,6 +22,11 @@ namespace Domain.Entities.EngineeringSupervision
         /// <summary>وثيقة أو زيارة أو محضر حصر أو مطابقة مواد</summary>
         public int? DocumentId { get; set; }
         public SupervisionDocument? Document { get; set; }
+        public int? TenderId { get; set; }
+        public SupervisionTender? Tender { get; set; }
+        /// <summary>مغلفات العرض بعد فتحها</summary>
+        public int? BidId { get; set; }
+        public SupervisionBid? Bid { get; set; }
 
         /// <summary>الملاحظة التي توثّقها صورة في زيارة (المخالفة أو معالجتها) — ليست مالكاً للمرفق</summary>
         public int? FindingId { get; set; }

@@ -27,6 +27,9 @@ namespace Infrastructure.Persistence.Data
                 e.HasKey(x => x.BranchId);
                 e.Property(x => x.BranchId).ValueGeneratedNever();
                 Terms(e);
+                e.Property(x => x.DocsPassScore).HasPrecision(5, 2);
+                e.Property(x => x.TechnicalPassScore).HasPrecision(5, 2);
+                e.Property(x => x.TechnicalWeightPercent).HasPrecision(5, 2);
                 e.Property(x => x.RowVersion).IsRowVersion();
                 e.HasOne(x => x.Branch).WithOne().HasForeignKey<SupervisionSettings>(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.UpdatedBy).WithMany().HasForeignKey(x => x.UpdatedByUserId).OnDelete(DeleteBehavior.Restrict);
@@ -36,6 +39,9 @@ namespace Infrastructure.Persistence.Data
                     t.HasCheckConstraint("CK_SupervisionSettings_Days",
                         "[WarrantyMonths] >= 0 AND [StaleProjectDays] > 0 AND [VisitEntryDays] > 0 " +
                         "AND [GuaranteeFirstAlertDays] > [GuaranteeSecondAlertDays] AND [GuaranteeSecondAlertDays] >= 0");
+                    t.HasCheckConstraint("CK_SupervisionSettings_Contracting",
+                        "[MinAnnouncementDays] >= 0 AND [OfferValidityDays] >= 0 AND [ObjectionDays] >= 0 AND [CommitteeValidityMonths] > 0 " +
+                        "AND [DocsPassScore] >= 0 AND [TechnicalPassScore] >= 0 AND [TechnicalWeightPercent] BETWEEN 0 AND 100");
                 });
             });
 
@@ -156,8 +162,11 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.RowVersion).IsRowVersion();
                 e.HasOne(x => x.Project).WithMany(p => p.Contracts).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.Contractor).WithMany().HasForeignKey(x => x.ContractorId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Tender).WithMany().HasForeignKey(x => x.TenderId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => x.Number).IsUnique().HasFilter("[Number] IS NOT NULL");
+                // عقد واحد سارٍ لكل عملية تعاقد (9 = ملغى: يُرسى على الاحتياط بعده)
+                e.HasIndex(x => x.TenderId).IsUnique().HasFilter("[TenderId] IS NOT NULL AND [Status] <> 9");
                 e.HasIndex(x => new { x.ProjectId, x.Status });
                 e.HasIndex(x => x.ContractorId);
                 e.ToTable(t =>
@@ -200,13 +209,15 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.DecisionReason).HasMaxLength(500);
                 e.Property(x => x.RowVersion).IsRowVersion();
                 e.HasOne(x => x.Contract).WithMany(c => c.Guarantees).HasForeignKey(x => x.ContractId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Bid).WithMany(b => b.Guarantees).HasForeignKey(x => x.BidId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.DecidedBy).WithMany().HasForeignKey(x => x.DecidedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
                 // تنبيه الانتهاء يبحث في المحجوز منها بترتيب الانتهاء
                 e.HasIndex(x => new { x.Status, x.ExpiryDate });
                 e.ToTable(t =>
                 {
-                    t.HasCheckConstraint("CK_SupervisionGuarantees_OneOwner", ExactlyOne("ContractId"));
+                    // تأمين العرض أولي (1) دائماً
+                    t.HasCheckConstraint("CK_SupervisionGuarantees_OneOwner", ExactlyOne("ContractId", "BidId") + " AND ([BidId] IS NULL OR [Kind] = 1)");
                     t.HasCheckConstraint("CK_SupervisionGuarantees_Amount", "[Amount] >= 0");
                     t.HasCheckConstraint("CK_SupervisionGuarantees_Decision", "[Status] = 1 OR [DecisionDate] IS NOT NULL");
                 });
@@ -216,6 +227,7 @@ namespace Infrastructure.Persistence.Data
             Visits(builder);
             Quantities(builder);
             Acceptances(builder);
+            Contracting(builder);
 
             // ==================== المرفقات وسجل النشاط ====================
             builder.Entity<SupervisionAttachment>(e =>
@@ -230,6 +242,8 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.Contractor).WithMany().HasForeignKey(x => x.ContractorId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.Guarantee).WithMany().HasForeignKey(x => x.GuaranteeId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.Document).WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Tender).WithMany().HasForeignKey(x => x.TenderId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Bid).WithMany().HasForeignKey(x => x.BidId).OnDelete(DeleteBehavior.Cascade);
                 // حذف ملاحظة يُبقي صورتها في زيارتها بلا ربط
                 e.HasOne(x => x.Finding).WithMany().HasForeignKey(x => x.FindingId).OnDelete(DeleteBehavior.SetNull);
                 e.HasOne(x => x.UploadedBy).WithMany().HasForeignKey(x => x.UploadedByUserId).OnDelete(DeleteBehavior.Restrict);
@@ -237,7 +251,7 @@ namespace Infrastructure.Persistence.Data
                 e.ToTable(t =>
                 {
                     t.HasCheckConstraint("CK_SupervisionAttachments_OneOwner",
-                        ExactlyOne("ProjectId", "ContractId", "ContractorId", "GuaranteeId", "DocumentId"));
+                        ExactlyOne("ProjectId", "ContractId", "ContractorId", "GuaranteeId", "DocumentId", "TenderId", "BidId"));
                     t.HasCheckConstraint("CK_SupervisionAttachments_Finding", "[FindingId] IS NULL OR [DocumentId] IS NOT NULL");
                 });
             });
@@ -274,13 +288,17 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.DocumentDate).HasColumnType("date");
                 e.Property(x => x.EffectiveDate).HasColumnType("date");
                 e.Property(x => x.SiteHandoverDate).HasColumnType("date");
+                e.Property(x => x.ValidUntil).HasColumnType("date");
                 e.Property(x => x.StatusReason).HasMaxLength(1000);
                 e.Property(x => x.Summary).HasMaxLength(2000);
                 e.Property(x => x.RowVersion).IsRowVersion();
+                e.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.Contract).WithMany().HasForeignKey(x => x.ContractId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.Tender).WithMany().HasForeignKey(x => x.TenderId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => x.Number).IsUnique();
+                e.HasIndex(x => new { x.BranchId, x.Kind, x.DocumentDate });
                 e.HasIndex(x => new { x.ProjectId, x.Kind, x.DocumentDate });
                 e.HasIndex(x => new { x.ContractId, x.Kind, x.DocumentDate });
                 // وثيقة واحدة معمول بها لكل عقد: أمر المباشرة وكتاب الانتهاء ومحضرا الاستلام (3 = مؤرشفة). محضر استلام
@@ -291,8 +309,12 @@ namespace Infrastructure.Persistence.Data
                 e.HasIndex(x => x.ContractId, "IX_SupervisionDocuments_Penalty").IsUnique().HasFilter("[Kind] = 23");
                 e.ToTable(t =>
                 {
-                    // لجنة التنفيذ واستلام الموقع والأرشيف قد تخص المشروع كله؛ والباقي يخص عقداً
-                    t.HasCheckConstraint("CK_SupervisionDocuments_Contract", "[Kind] IN (1, 2, 9, 10, 11, 12) OR [ContractId] IS NOT NULL");
+                    // لجنة التنفيذ واستلام الموقع والأرشيف قد تخص المشروع كله، ووثائق التعاقد (60–64) تسبق العقد؛ والباقي يخص عقداً
+                    t.HasCheckConstraint("CK_SupervisionDocuments_Contract", "[Kind] IN (1, 2, 9, 10, 11, 12, 60, 61, 62, 63, 64) OR [ContractId] IS NOT NULL");
+                    // قرارا لجنتي الفض لكل عمليات الفرع؛ والمحضر وكتاب الترسية وإخطارها لعملية
+                    t.HasCheckConstraint("CK_SupervisionDocuments_Owner",
+                        "([Kind] IN (60, 61) OR [ProjectId] IS NOT NULL) AND ([Kind] NOT IN (62, 63, 64) OR [TenderId] IS NOT NULL) " +
+                        "AND ([Kind] NOT IN (60, 61, 64) OR [ValidUntil] IS NOT NULL)");
                     t.HasCheckConstraint("CK_SupervisionDocuments_Effective", "[Status] <> 3 OR [Kind] NOT IN (3, 8) OR [EffectiveDate] IS NOT NULL");
                     // المرفوضة (4) والملغاة (5) بسبب دائماً
                     t.HasCheckConstraint("CK_SupervisionDocuments_Reason", "[Status] NOT IN (4, 5) OR [StatusReason] IS NOT NULL");

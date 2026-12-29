@@ -145,6 +145,35 @@ public sealed class SupervisionGuaranteeTests : IDisposable
     }
 
     [Fact]
+    public async Task Search_finds_contract_and_bid_guarantees_once_each_and_newest_first()
+    {
+        var project = await _w.Open();
+        var contract = await _w.AddContract(project.Id);
+        var final = await _w.AddGuarantee(contract.Id);
+        var tender = await _w.Announce(SupervisionWorld.TenderForm(project.Id));
+        var bid = await _w.AddBid(tender.Id, "شركة النواعير");
+        var initial = await _w.InitialGuarantee(bid.Id, 500);
+        async Task<(List<int> Ids, int Total)> Find(string text, int page = 1, int size = 20, int user = Head)
+        {
+            var found = await _w.As(user, new GetSupervisionGuaranteesQuery(new() { Search = text, Page = page, PageSize = size }));
+            return (found.Items.Select(g => g.Id).ToList(), found.TotalCount);
+        }
+
+        Assert.Equal([initial.Id], (await Find("النواعير")).Ids);
+        Assert.Equal([initial.Id], (await Find(tender.Number)).Ids);
+        Assert.Equal([final.Id], (await Find(contract.ContractorName)).Ids);
+        // كود المشروع يجمع النوعين بلا تكرار، والأحدث أولاً، والعدد للكل لا للصفحة
+        var (ids, total) = await Find(project.Code);
+        Assert.Equal([initial.Id, final.Id], ids);
+        Assert.Equal(2, total);
+        (ids, total) = await Find(project.Code, page: 2, size: 1);
+        Assert.Equal([final.Id], ids);
+        Assert.Equal(2, total);
+        Assert.Equal(0, (await Find("لا أحد")).Total);
+        Assert.Equal(0, (await Find(project.Code, user: Stranger)).Total);
+    }
+
+    [Fact]
     public async Task Two_alerts_before_expiry_once_each_and_again_after_an_extension()
     {
         var project = await _w.Open();

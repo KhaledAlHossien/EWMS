@@ -173,15 +173,16 @@ namespace Application.Features.EngineeringSupervision.Projects
             var open = SupervisionRules.IsOpen(status);
             bool Can(string permission) => SupervisionRules.Can(viewer, permission, dto.BranchId);
             dto.CanEdit = open && Can(SupervisionPermissions.EditProject);
-            dto.CanDelete = dto.ContractsCount == 0 && dto.CurrentBoqId == null && dto.AttachmentsCount == 0 && dto.DocumentsCount == 0
+            dto.CanDelete = dto.TendersCount == 0 && dto.ContractsCount == 0 && dto.CurrentBoqId == null && dto.AttachmentsCount == 0 && dto.DocumentsCount == 0
                 && Can(SupervisionPermissions.DeleteProject);
             dto.CanViewStudyFiles = dto.StudyProjectId != null && Can(SupervisionPermissions.ViewStudyFiles);
             dto.CanImportBoq = open && Can(SupervisionPermissions.ImportBoq);
             dto.CanAddContract = open && Can(SupervisionPermissions.CreateContract);
+            dto.CanAddTender = open && Can(SupervisionPermissions.CreateTender);
             dto.AllowedStatuses = Can(SupervisionPermissions.ChangeProjectStatus)
                 ? Enum.GetValues<SupervisionProjectStatus>()
                     .Where(to => SupervisionRules.CanMove(status, to)
-                        && SupervisionRules.MoveProblem(to, dto.OpenContractsCount, dto.HeldGuaranteesCount) == null)
+                        && SupervisionRules.MoveProblem(to, dto.OpenTendersCount, dto.OpenContractsCount, dto.HeldGuaranteesCount) == null)
                     .Select(to => (int)to).ToList()
                 : [];
             return dto;

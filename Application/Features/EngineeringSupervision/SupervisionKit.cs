@@ -25,6 +25,8 @@ namespace Application.Features.EngineeringSupervision
         public const string VisitNotice = "SupervisionVisit";
         /// <summary>صفحة الوثيقة بحسب نوعها (توقيع، قرار، عضوية لجنة)</summary>
         public const string DocumentNotice = "SupervisionDocument";
+        /// <summary>صفحة عملية التعاقد (عروضها ومحاضرها وترسيتها)</summary>
+        public const string TenderNotice = "SupervisionTender";
 
         private readonly IUserService _users;
         private readonly IUserPermissionService _permissions;

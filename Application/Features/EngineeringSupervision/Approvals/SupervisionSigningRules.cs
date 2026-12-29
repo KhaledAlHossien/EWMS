@@ -12,6 +12,7 @@ namespace Application.Features.EngineeringSupervision.Approvals
     {
         public const string Chairman = "رئيس اللجنة";
         public const string Member = "عضو اللجنة";
+        public const string Complementary = "عضو متمم";
 
         private static readonly SupervisionSigningStep Committee = new(true, []);
 
@@ -37,7 +38,13 @@ namespace Application.Features.EngineeringSupervision.Approvals
             // لا خانة لرئيس الفرع في PC_06_02
             [SupervisionDocumentKind.FinalAcceptance] = [Committee],
             [SupervisionDocumentKind.PenaltyLetter] = [Position(SupervisionSignerRole.Contracts), BranchHead],
-            [SupervisionDocumentKind.ContractorEvaluation] = [BranchHead]
+            [SupervisionDocumentKind.ContractorEvaluation] = [BranchHead],
+            // التعاقد: كما في «تقرير الفض» و«كتاب اعتماد عقد مقاول» و«إخطار بالترسية» وقراري تشكيل اللجنتين
+            [SupervisionDocumentKind.TechnicalOpeningCommittee] = [BranchHead],
+            [SupervisionDocumentKind.FinancialOpeningCommittee] = [BranchHead],
+            [SupervisionDocumentKind.TenderSession] = [Committee, Position(SupervisionSignerRole.Contracts), BranchHead],
+            [SupervisionDocumentKind.TenderAward] = [Committee, Position(SupervisionSignerRole.Contracts), BranchHead],
+            [SupervisionDocumentKind.AwardNotice] = [Position(SupervisionSignerRole.Contracts), BranchHead]
         };
 
         public static readonly SupervisionDocumentKind[] ElectronicKinds = [.. Steps.Keys];
@@ -50,6 +57,28 @@ namespace Application.Features.EngineeringSupervision.Approvals
 
         /// <summary>يوقّعها أعضاء لجنة: من كُتبوا عليها، أو من سمّاهم قرار التشكيل في محضري الاستلام</summary>
         public static bool SignedByMembers(SupervisionDocumentKind kind) => StepsOf(kind).Any(s => s.Members);
+
+        /// <summary>
+        /// أعضاء لجنة الوثيقة الذين يوقّعونها، بترتيبهم: من قرار تشكيلها لمحضر الاستلام ومحضر الفض (ومعهم المتممون في الجلسة)
+        /// ولكتاب الترسية لجنة جلسته، ولغيرها من كُتبوا عليها. منظم الجلسات مراقب لا يوقّع.
+        /// </summary>
+        public static List<SupervisionCommitteeMember> MembersOf(SupervisionDocument document)
+        {
+            var session = document.Session ?? document.Award?.Session;
+            var members = session != null ? InOrder(session.CommitteeDocument.Members).Concat(InOrder(session.Document.Members))
+                : InOrder(document.Acceptance?.CommitteeDocument.Members ?? document.Members);
+            return members.Where(m => m.Role != SupervisionCommitteeRole.Organizer).ToList();
+        }
+
+        private static IEnumerable<SupervisionCommitteeMember> InOrder(IEnumerable<SupervisionCommitteeMember> members) =>
+            members.OrderBy(m => m.SortOrder).ThenBy(m => m.Id);
+
+        private static string TitleOf(SupervisionCommitteeRole role) => role switch
+        {
+            SupervisionCommitteeRole.Chairman => Chairman,
+            SupervisionCommitteeRole.Complementary => Complementary,
+            _ => Member
+        };
 
         public static string PermissionOf(SupervisionSignerRole role) => role switch
         {
@@ -85,7 +114,7 @@ namespace Application.Features.EngineeringSupervision.Approvals
                         Kind = SupervisionApprovalKind.Membership,
                         SortOrder = number,
                         UserId = m.UserId,
-                        Title = m.Role == SupervisionCommitteeRole.Chairman ? Chairman : Member,
+                        Title = TitleOf(m.Role),
                         Decision = SupervisionApprovalDecision.Pending
                     })
                     : step.Roles.Select(role => new SupervisionApproval

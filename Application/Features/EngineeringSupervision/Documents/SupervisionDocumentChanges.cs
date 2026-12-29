@@ -11,6 +11,7 @@ namespace Application.Features.EngineeringSupervision.Documents
             .Add("تاريخ الوثيقة", before.DocumentDate, after.DocumentDate)
             .Add("تاريخ تسليم الموقع", before.SiteHandoverDate, after.SiteHandoverDate)
             .Add("التاريخ المعتمد", before.EffectiveDate, after.EffectiveDate)
+            .Add(after.Tender == null ? "مدة العمل حتى" : "المهلة حتى", before.ValidUntil, after.ValidUntil)
             .Add("الأسماء", People(before.People), People(after.People))
             .Add("أعضاء اللجنة", Members(before.Members), Members(after.Members))
             .AddLong("الملخص", before.Summary, after.Summary);

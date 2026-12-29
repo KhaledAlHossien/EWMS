@@ -41,11 +41,11 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         {
             var query = _context.SupervisionApprovals.AsNoTracking().Where(a => a.Decision == SupervisionApprovalDecision.Pending
                 && a.Document.Status == SupervisionDocumentStatus.PendingSignatures
-                && (a.Document.Project.Status == SupervisionProjectStatus.Running || a.Document.Project.Status == SupervisionProjectStatus.Suspended)
+                && (a.Document.ProjectId == null || a.Document.Project!.Status == SupervisionProjectStatus.Running || a.Document.Project.Status == SupervisionProjectStatus.Suspended)
                 && ((asMember && a.Kind == SupervisionApprovalKind.Membership && a.UserId == viewerId)
                     || (a.Kind == SupervisionApprovalKind.Position && a.Role != null && roles.Contains(a.Role.Value)))
                 && !a.Document.Approvals.Any(b => b.Decision == SupervisionApprovalDecision.Pending && b.SortOrder < a.SortOrder));
-            if (branchLimit is int branch) query = query.Where(a => a.Document.Project.BranchId == branch);
+            if (branchLimit is int branch) query = query.Where(a => a.Document.BranchId == branch);
 
             var total = await query.CountAsync();
             if (total == 0) return ([], 0);
@@ -67,8 +67,11 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 DocumentNumber = a.Document.Number,
                 DocumentDate = a.Document.DocumentDate,
                 ProjectId = a.Document.ProjectId,
-                ProjectCode = a.Document.Project.Code,
-                ProjectName = a.Document.Project.Name,
+                ProjectCode = a.Document.Project == null ? null : a.Document.Project.Code,
+                ProjectName = a.Document.Project == null ? null : a.Document.Project.Name,
+                TenderId = a.Document.TenderId,
+                TenderNumber = a.Document.Tender == null ? null : a.Document.Tender.Number,
+                TenderTitle = a.Document.Tender == null ? null : a.Document.Tender.Title,
                 ContractId = a.Document.ContractId,
                 ContractNumber = a.Document.Contract == null ? null : a.Document.Contract.Number,
                 ContractTitle = a.Document.Contract == null ? null : a.Document.Contract.Title,

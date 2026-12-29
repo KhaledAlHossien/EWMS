@@ -68,11 +68,21 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     Open = g.Count(c => c.Status != SupervisionContractStatus.FinallyAccepted
                         && c.Status != SupervisionContractStatus.Terminated && c.Status != SupervisionContractStatus.Cancelled)
                 }).ToDictionaryAsync(g => g.Key);
+            var tenders = await _context.SupervisionTenders.Where(t => ids.Contains(t.ProjectId)).GroupBy(t => t.ProjectId)
+                .Select(g => new
+                {
+                    g.Key,
+                    Count = g.Count(),
+                    Open = g.Count(t => t.Status != SupervisionTenderStatus.Contracted && t.Status != SupervisionTenderStatus.Failed && t.Status != SupervisionTenderStatus.Cancelled)
+                }).ToDictionaryAsync(g => g.Key);
             var guarantees = await _context.SupervisionGuarantees.Where(g => g.Status == SupervisionGuaranteeStatus.Held && ids.Contains(g.Contract!.ProjectId))
                 .GroupBy(g => g.Contract!.ProjectId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
+            var bidGuarantees = tenders.Count == 0 ? [] : await _context.SupervisionGuarantees
+                .Where(g => g.Status == SupervisionGuaranteeStatus.Held && ids.Contains(g.Bid!.Tender.ProjectId))
+                .GroupBy(g => g.Bid!.Tender.ProjectId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
             var boqs = (await _context.SupervisionBoqs.AsNoTracking().Where(b => b.IsCurrent && ids.Contains(b.ProjectId))
                 .Select(b => new { b.ProjectId, b.Id, b.VersionNumber }).ToListAsync()).ToLookup(b => b.ProjectId);
-            var documents = await _context.SupervisionDocuments.Where(d => ids.Contains(d.ProjectId)).GroupBy(d => d.ProjectId)
+            var documents = await _context.SupervisionDocuments.Where(d => d.ProjectId != null && ids.Contains(d.ProjectId.Value)).GroupBy(d => d.ProjectId!.Value)
                 .Select(g => new
                 {
                     g.Key,
@@ -88,7 +98,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 if (contracts.TryGetValue(row.Id, out var signed)) (row.ContractsCount, row.OpenContractsCount) = (signed.Count, signed.Open);
                 if (documents.TryGetValue(row.Id, out var papers)) (row.DocumentsCount, row.DraftDocumentsCount) = (papers.Count, papers.Drafts);
                 if (boqs[row.Id].FirstOrDefault() is { } boq) (row.CurrentBoqId, row.CurrentBoqVersion) = (boq.Id, boq.VersionNumber);
-                (row.HeldGuaranteesCount, row.AttachmentsCount) = (guarantees.GetValueOrDefault(row.Id), files.GetValueOrDefault(row.Id));
+                if (tenders.TryGetValue(row.Id, out var offered)) (row.TendersCount, row.OpenTendersCount) = (offered.Count, offered.Open);
+                row.HeldGuaranteesCount = guarantees.GetValueOrDefault(row.Id) + bidGuarantees.GetValueOrDefault(row.Id);
+                row.AttachmentsCount = files.GetValueOrDefault(row.Id);
             }
             return rows;
         }
@@ -131,6 +143,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         public async Task<bool> HasContentAsync(int projectId) =>
             await _context.SupervisionBoqs.AnyAsync(b => b.ProjectId == projectId)
+            || await _context.SupervisionTenders.AnyAsync(t => t.ProjectId == projectId)
             || await _context.SupervisionContracts.AnyAsync(c => c.ProjectId == projectId)
             || await _context.SupervisionDocuments.AnyAsync(d => d.ProjectId == projectId)
             || await _context.SupervisionAttachments.AnyAsync(a => a.ProjectId == projectId);

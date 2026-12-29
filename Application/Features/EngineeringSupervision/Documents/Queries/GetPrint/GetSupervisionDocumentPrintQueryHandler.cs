@@ -32,23 +32,23 @@ namespace Application.Features.EngineeringSupervision.Documents.Queries.GetPrint
             var viewer = await _kit.ViewerAsync();
             var document = await _documents.LoadAsync(request.Id, viewer);
             var header = await _documents.HeaderAsync(document.Id, viewer);
-            var project = (await _projects.GetDtoAsync(document.ProjectId))!;
+            var project = document.ProjectId is int projectId ? await _projects.GetDtoAsync(projectId) : null;
             var ended = document.ContractId is int contractId ? await _service.GetArchivedAsync(contractId, SupervisionDocumentKind.EndOfWorks) : null;
             var images = header.Signatures.Any(s => s.HasSignature) ? await _approvals.GetImagesAsync(document.Id) : [];
             return new SupervisionDocumentPrintDto
             {
                 Document = header,
-                BranchName = project.BranchName,
+                BranchName = document.Branch.Name,
                 DocumentDateHijri = StudyRules.Hijri(header.DocumentDate),
-                OwnerName = project.OwnerName,
-                SubOwnerName = project.SubOwnerName,
-                ExecutingBranchName = project.ExecutingBranchName,
-                SiteName = project.SiteName,
-                GovernorateName = Governorates.NameOf(project.GovernorateCode),
-                Area = project.Area,
-                WorkTypeName = StudyRules.Name((StudyWorkType)project.WorkType),
-                ExecutionOrderNumber = project.ExecutionOrderNumber,
-                ExecutionOrderDate = project.ExecutionOrderDate,
+                OwnerName = project?.OwnerName,
+                SubOwnerName = project?.SubOwnerName,
+                ExecutingBranchName = project?.ExecutingBranchName,
+                SiteName = project?.SiteName,
+                GovernorateName = project == null ? null : Governorates.NameOf(project.GovernorateCode),
+                Area = project?.Area,
+                WorkTypeName = project == null ? null : StudyRules.Name((StudyWorkType)project.WorkType),
+                ExecutionOrderNumber = project?.ExecutionOrderNumber,
+                ExecutionOrderDate = project?.ExecutionOrderDate,
                 EndOfWorksNumber = ended?.Number,
                 EndOfWorksDate = ended?.Date,
                 Signatures = header.Signatures.Select(s => new SupervisionPrintSignatureDto

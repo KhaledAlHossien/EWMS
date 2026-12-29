@@ -29,6 +29,20 @@ namespace Domain.Entities.EngineeringSupervision
         public int GuaranteeFirstAlertDays { get; set; }
         public int GuaranteeSecondAlertDays { get; set; }
 
+        // التعاقد: ما تبدأ به كل عملية جديدة (وما أُعلن لا يتغير بتغييرها)
+        /// <summary>أقل مدة إعلان بالأيام؛ الأقصر منها بقرار معلل</summary>
+        public int MinAnnouncementDays { get; set; }
+        /// <summary>التزام العارض بعرضه بعد انتهاء التقديم</summary>
+        public int OfferValidityDays { get; set; }
+        public decimal DocsPassScore { get; set; }
+        public decimal TechnicalPassScore { get; set; }
+        /// <summary>وزن العلامة الفنية في المسار متعدد المراحل، والباقي للمالية</summary>
+        public decimal TechnicalWeightPercent { get; set; }
+        /// <summary>مهلة الاعتراض بين النتائج الفنية وفتح المالي؛ 0 = بلا مهلة</summary>
+        public int ObjectionDays { get; set; }
+        /// <summary>مدة عمل لجنتي الفض منذ قرار تشكيلهما</summary>
+        public int CommitteeValidityMonths { get; set; }
+
         public int? UpdatedByUserId { get; set; }
         public User? UpdatedBy { get; set; }
         public DateTime? UpdatedAt { get; set; }

@@ -10,7 +10,7 @@ namespace Application.Features.EngineeringSupervision.Documents
         {
             RuleFor(x => x.Name).Must((x, v) => x.UserId is > 0 || !string.IsNullOrWhiteSpace(v)).WithMessage("اختر موظفاً أو اكتب الاسم")
                 .MaximumLength(150).WithMessage("الاسم بحد أقصى 150 حرفاً");
-            RuleFor(x => x.Role).Must(v => Enum.IsDefined((SupervisionCommitteeRole)v)).WithMessage("حدّد دوره: رئيس اللجنة أو عضو");
+            RuleFor(x => x.Role).Must(v => Enum.IsDefined((SupervisionCommitteeRole)v)).WithMessage("حدّد دوره في اللجنة");
             RuleFor(x => x.JobTitle).MaximumLength(150).WithMessage("الصفة الوظيفية بحد أقصى 150 حرفاً");
         }
     }

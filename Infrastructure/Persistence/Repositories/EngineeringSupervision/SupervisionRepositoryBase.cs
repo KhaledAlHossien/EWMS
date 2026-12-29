@@ -35,9 +35,15 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         /// <summary>يجعل نسخة السجل التي رآها المستخدم هي المرجع، فيفشل الحفظ إن عدّله غيره بعدها</summary>
         protected void ExpectVersion<T>(T entity, byte[]? expectedRowVersion) where T : class
         {
-            if (expectedRowVersion is { Length: > 0 })
-                _context.Entry(entity).Property("RowVersion").OriginalValue = expectedRowVersion;
+            if (expectedRowVersion is not { Length: > 0 }) return;
+            var entry = _context.Entry(entity);
+            var version = entry.Property<byte[]>("RowVersion");
+            if (entry.State != EntityState.Added && !expectedRowVersion.AsSpan().SequenceEqual(version.CurrentValue))
+                throw new SupervisionConflictException(Changed, isStale: true);
+            version.OriginalValue = expectedRowVersion;
         }
+
+        private const string Changed = "عدّل مستخدم آخر هذا السجل بعد أن فتحته — أعد تحميله ثم أعد المحاولة";
 
         protected async Task SaveChangesAsync(CancellationToken ct = default)
         {
@@ -47,7 +53,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             }
             catch (DbUpdateConcurrencyException)
             {
-                throw new SupervisionConflictException("عدّل مستخدم آخر هذا السجل بعد أن فتحته — أعد تحميله ثم أعد المحاولة");
+                throw new SupervisionConflictException(Changed);
             }
             catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 } sql)
             {
@@ -126,6 +132,16 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 return "سجّل مستخدم آخر متابعة للملاحظة نفسها في اللحظة نفسها — أعد تحميل الصفحة ثم أعد المحاولة";
             if (sqlMessage.Contains("IX_SupervisionQuantityLines_"))
                 return "بند من العقد مكرر في المحضر — يُدرج مرة واحدة";
+            if (sqlMessage.Contains("IX_SupervisionBids_TenderId_ContractorId"))
+                return "للمقاول عرض مسجّل في هذه العملية — لكل مقاول عرض واحد";
+            if (sqlMessage.Contains("IX_SupervisionBids_"))
+                return "سجّل مستخدم آخر عرضاً أو ترسية في العملية نفسها في اللحظة نفسها، فلم يُحفظ شيء — أعد المحاولة";
+            if (sqlMessage.Contains("IX_SupervisionTenders_PreviousTenderId"))
+                return "أُعيد طرح هذه العملية مسبقاً — تُعاد مرة واحدة، ثم تُعاد التي بعدها";
+            if (sqlMessage.Contains("IX_SupervisionContracts_TenderId"))
+                return "أنشأ مستخدم آخر عقد هذه العملية في اللحظة نفسها — لكل عملية عقد واحد";
+            if (sqlMessage.Contains("IX_SupervisionChecklistAnswers_"))
+                return "حفظ مستخدم آخر بطاقة التحقق في اللحظة نفسها — أعد تحميل الصفحة ثم أعد المحاولة";
             if (sqlMessage.Contains("PK_SupervisionSettings"))
                 return "حفظ مستخدم آخر إعدادات الفرع في اللحظة نفسها — أعد تحميل الصفحة ثم أعد المحاولة";
             return "القيمة مستخدمة في سجل آخر (رقم أو كود أو اسم مكرر) — راجع البيانات وأعد المحاولة";

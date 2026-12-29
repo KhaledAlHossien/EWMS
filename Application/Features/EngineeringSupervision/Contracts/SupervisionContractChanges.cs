@@ -14,14 +14,7 @@ namespace Application.Features.EngineeringSupervision.Contracts
             .Add("سعر الصرف", before.UsdToSypRate, after.UsdToSypRate)
             .Add("القيمة", before.Value, after.Value)
             .Add("المدة بالأيام", (int?)before.DurationDays, after.DurationDays)
-            .Add("الغرامة اليومية %", (decimal?)before.Terms.DailyPenaltyPercent, after.Terms.DailyPenaltyPercent)
-            .Add("مضاعفة الغرامة كل (يوم)", before.Terms.PenaltyDoublesEveryDays, after.Terms.PenaltyDoublesEveryDays)
-            .Add("سقف الغرامة %", (decimal?)before.Terms.PenaltyCapPercent, after.Terms.PenaltyCapPercent)
-            .Add("أقصى تأخير (يوم)", before.Terms.MaxDelayDays, after.Terms.MaxDelayDays)
-            .Add("التأمين النهائي %", (decimal?)before.Terms.FinalGuaranteePercent, after.Terms.FinalGuaranteePercent)
-            .Add("المحتجز %", (decimal?)before.Terms.RetentionPercent, after.Terms.RetentionPercent)
-            .Add("حد أوامر التغيير %", (decimal?)before.Terms.ChangeLimitPercent, after.Terms.ChangeLimitPercent)
-            .Add("الضمان (شهر)", (int?)before.Terms.WarrantyMonths, after.Terms.WarrantyMonths)
+            .AddTerms(before.Terms, after.Terms)
             .AddLong("شروط الدفع", before.PaymentTerms, after.PaymentTerms)
             .Add("البنود", null, Items(before.Items, after.Items));
 

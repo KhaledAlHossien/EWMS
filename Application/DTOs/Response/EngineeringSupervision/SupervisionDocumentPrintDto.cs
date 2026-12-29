@@ -9,17 +9,17 @@ namespace Application.DTOs.Response.EngineeringSupervision
         /// <summary>تاريخ الوثيقة الهجري (yyyy/MM/dd)</summary>
         public string DocumentDateHijri { get; set; } = string.Empty;
 
-        // ==================== المشروع ====================
-        public string OwnerName { get; set; } = string.Empty;
+        // ==================== المشروع (فارغ لقراري لجنتي الفض 60 و61) ====================
+        public string? OwnerName { get; set; }
         public string? SubOwnerName { get; set; }
-        public string ExecutingBranchName { get; set; } = string.Empty;
+        public string? ExecutingBranchName { get; set; }
         public string? SiteName { get; set; }
-        public string GovernorateName { get; set; } = string.Empty;
+        public string? GovernorateName { get; set; }
         public string? Area { get; set; }
         /// <summary>طبيعة المشروع</summary>
-        public string WorkTypeName { get; set; } = string.Empty;
-        public string ExecutionOrderNumber { get; set; } = string.Empty;
-        public DateTime ExecutionOrderDate { get; set; }
+        public string? WorkTypeName { get; set; }
+        public string? ExecutionOrderNumber { get; set; }
+        public DateTime? ExecutionOrderDate { get; set; }
 
         /// <summary>كتاب انتهاء أعمال العقد (رقم ورقته وإلا رقم النظام)</summary>
         public string? EndOfWorksNumber { get; set; }

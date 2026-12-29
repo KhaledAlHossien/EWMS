@@ -95,6 +95,9 @@ namespace Application.Features.EngineeringSupervision
             SupervisionEntityType.Settings => "إعدادات الإشراف",
             SupervisionEntityType.ExecutingBranch => "فرع تنفيذي",
             SupervisionEntityType.Document => "وثيقة",
+            SupervisionEntityType.Tender => "عملية تعاقد",
+            SupervisionEntityType.Bid => "عرض مقاول",
+            SupervisionEntityType.Complaint => "تظلم",
             _ => v.ToString()
         };
 
@@ -122,6 +125,11 @@ namespace Application.Features.EngineeringSupervision
             SupervisionDocumentKind.InvestmentHandover => "محضر تسليم أعمال للاستثمار",
             SupervisionDocumentKind.FinalCommittee => "قرار تشكيل لجنة الاستلام النهائي",
             SupervisionDocumentKind.FinalAcceptance => "محضر الاستلام النهائي",
+            SupervisionDocumentKind.TechnicalOpeningCommittee => "قرار تشكيل لجنة الفض الفنية",
+            SupervisionDocumentKind.FinancialOpeningCommittee => "قرار تشكيل لجنة الفض المالية",
+            SupervisionDocumentKind.TenderSession => "محضر جلسة فض العروض",
+            SupervisionDocumentKind.TenderAward => "كتاب اعتماد الترسية",
+            SupervisionDocumentKind.AwardNotice => "إخطار بالترسية",
             _ => v.ToString()
         };
 
@@ -207,6 +215,8 @@ namespace Application.Features.EngineeringSupervision
         {
             SupervisionCommitteeRole.Chairman => "رئيس اللجنة",
             SupervisionCommitteeRole.Member => "عضو",
+            SupervisionCommitteeRole.Organizer => "منظم الجلسات وعضو مراقب",
+            SupervisionCommitteeRole.Complementary => "عضو متمم",
             _ => v.ToString()
         };
 
@@ -258,6 +268,69 @@ namespace Application.Features.EngineeringSupervision
         {
             SupervisionFollowUpResult.Closed => "مغلقة",
             SupervisionFollowUpResult.Continues => "متابعة مطلوبة",
+            _ => v.ToString()
+        };
+
+        // ════════════════════ التعاقد ════════════════════
+
+        public static string Name(SupervisionTenderPath v) => v switch
+        {
+            SupervisionTenderPath.Direct => "شراء مباشر أو تراضٍ",
+            SupervisionTenderPath.Public => "مناقصة أو عروض أسعار بمغلفين",
+            SupervisionTenderPath.MultiStage => "متعدد المراحل بثلاثة مغلفات",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionTenderStatus v) => v switch
+        {
+            SupervisionTenderStatus.Draft => "مسودة طلب",
+            SupervisionTenderStatus.Approved => "معتمدة للإعلان",
+            SupervisionTenderStatus.Receiving => "استلام العروض",
+            SupervisionTenderStatus.DocumentsOpening => "فتح الوثائق والتأهيل",
+            SupervisionTenderStatus.TechnicalEvaluation => "التقييم الفني",
+            SupervisionTenderStatus.ObjectionPeriod => "مهلة الاعتراض",
+            SupervisionTenderStatus.FinancialOpening => "فتح المالي والتنسيب",
+            SupervisionTenderStatus.Awarded => "مرساة بانتظار العقد",
+            SupervisionTenderStatus.Contracted => "وُقّع عقدها",
+            SupervisionTenderStatus.Failed => "فاشلة",
+            SupervisionTenderStatus.Cancelled => "ملغاة",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionTenderPhase v) => v switch
+        {
+            SupervisionTenderPhase.Documents => "الوثائق",
+            SupervisionTenderPhase.Technical => "الفني",
+            SupervisionTenderPhase.Financial => "المالي",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionBidStatus v) => v switch
+        {
+            SupervisionBidStatus.Received => "مستلم",
+            SupervisionBidStatus.Qualified => "مؤهل",
+            SupervisionBidStatus.Excluded => "مستبعد",
+            SupervisionBidStatus.TechnicallyPassed => "ناجح فنياً",
+            SupervisionBidStatus.TechnicallyFailed => "راسب فنياً",
+            SupervisionBidStatus.Awarded => "مرسى عليه",
+            SupervisionBidStatus.Reserve => "احتياط",
+            SupervisionBidStatus.NotAwarded => "غير فائز",
+            SupervisionBidStatus.Withdrawn => "منسحب",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionComplaintDecision v) => v switch
+        {
+            SupervisionComplaintDecision.Pending => "قيد الدراسة",
+            SupervisionComplaintDecision.Accepted => "مقبول",
+            SupervisionComplaintDecision.Rejected => "مرفوض",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionChecklist v) => v switch
+        {
+            SupervisionChecklist.ContractorRequirements => "بطاقة التحقق من متطلبات المقاول",
+            SupervisionChecklist.ContractSigning => "بطاقة التحقق قبل توقيع العقد",
             _ => v.ToString()
         };
 
