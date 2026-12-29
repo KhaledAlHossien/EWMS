@@ -7,7 +7,7 @@ namespace Domain.Entities.EngineeringSupervision
     /// عقد مع مقاول — محور الإشراف: للمشروع عقد أو أكثر (كهرباء وحدها، مصاعد وحدها…)، ولكل عقد شروطه المالية وبنوده وكفالاته.
     /// القيمة الأصلية لا تتغير بعد التوقيع؛ أوامر التغيير والأيام المبررة سجلات مستقلة (حين تصل نماذجها).
     /// </summary>
-    public class SupervisionContract : ISupervisionTerms
+    public class SupervisionContract : ISupervisionTerms, ISupervisionStatusDated
     {
         public int Id { get; set; }
 
@@ -28,6 +28,8 @@ namespace Domain.Entities.EngineeringSupervision
         /// <summary>نطاق العمل</summary>
         public string? Scope { get; set; }
         public SupervisionContractStatus Status { get; set; }
+        /// <summary>منذ متى هو في حالته (يكتبه المستودع)؛ والتواريخ الورقية في حقولها</summary>
+        public DateTime StatusSince { get; set; }
 
         public SupervisionCurrency Currency { get; set; }
         /// <summary>سعر الصرف المعتمد (ليرة لكل دولار)</summary>

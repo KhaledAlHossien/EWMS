@@ -137,13 +137,13 @@ namespace API.Controllers.EngineeringSupervision
         /// <summary>إعلان الفشل بعد الإعلان وقبل الترسية، بسبب، ونهائي (يُعاد طرحها بعملية جديدة)</summary>
         [HttpPut("Fail/{id:int}")]
         [Authorize(Policy = "CloseSupervisionTender")]
-        public async Task<ActionResult<SupervisionTenderDto>> Fail(int id, [FromBody] SupervisionReasonDto dto)
+        public async Task<ActionResult<SupervisionTenderDto>> Fail(int id, [FromBody] SupervisionTenderCloseDto dto)
             => Ok(await _mediator.Send(new FailSupervisionTenderCommand(id, dto)));
 
         /// <summary>إلغاء عملية لا عقد قائم منها، بسبب، ونهائي</summary>
         [HttpPut("Cancel/{id:int}")]
         [Authorize(Policy = "CloseSupervisionTender")]
-        public async Task<ActionResult<SupervisionTenderDto>> Cancel(int id, [FromBody] SupervisionReasonDto dto)
+        public async Task<ActionResult<SupervisionTenderDto>> Cancel(int id, [FromBody] SupervisionTenderCloseDto dto)
             => Ok(await _mediator.Send(new CancelSupervisionTenderCommand(id, dto)));
 
         /// <summary>اعتذر الفائز أو فاتته مهلة التعاقد: يُستبعد، وتعود العملية إلى ما قبل الترسية</summary>

@@ -75,10 +75,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     Count = g.Count(),
                     Open = g.Count(t => t.Status != SupervisionTenderStatus.Contracted && t.Status != SupervisionTenderStatus.Failed && t.Status != SupervisionTenderStatus.Cancelled)
                 }).ToDictionaryAsync(g => g.Key);
-            var guarantees = await _context.SupervisionGuarantees.Where(g => g.Status == SupervisionGuaranteeStatus.Held && ids.Contains(g.Contract!.ProjectId))
+            var guarantees = await _context.SupervisionGuarantees.Where(g => g.Status == SupervisionGuaranteeStatus.Held && g.ContractId != null && ids.Contains(g.Contract!.ProjectId))
                 .GroupBy(g => g.Contract!.ProjectId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
             var bidGuarantees = tenders.Count == 0 ? [] : await _context.SupervisionGuarantees
-                .Where(g => g.Status == SupervisionGuaranteeStatus.Held && ids.Contains(g.Bid!.Tender.ProjectId))
+                .Where(g => g.Status == SupervisionGuaranteeStatus.Held && g.BidId != null && ids.Contains(g.Bid!.Tender.ProjectId))
                 .GroupBy(g => g.Bid!.Tender.ProjectId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count);
             var boqs = (await _context.SupervisionBoqs.AsNoTracking().Where(b => b.IsCurrent && ids.Contains(b.ProjectId))
                 .Select(b => new { b.ProjectId, b.Id, b.VersionNumber }).ToListAsync()).ToLookup(b => b.ProjectId);

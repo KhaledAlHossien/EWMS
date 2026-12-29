@@ -36,6 +36,7 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.ObjectionEndsOn).HasColumnType("date");
                 e.Property(x => x.AwardDeadline).HasColumnType("date");
                 e.Property(x => x.ClosingReason).HasMaxLength(1000);
+                e.Property(x => x.ClosingCause).HasConversion<int?>();
                 e.Property(x => x.RowVersion).IsRowVersion();
                 e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.PreviousTender).WithMany().HasForeignKey(x => x.PreviousTenderId).OnDelete(DeleteBehavior.Restrict);

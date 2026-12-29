@@ -5,6 +5,6 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.Fail
 {
     public class FailSupervisionTenderCommandValidator : AbstractValidator<FailSupervisionTenderCommand>
     {
-        public FailSupervisionTenderCommandValidator() => RuleFor(x => x.Dto).SetValidator(new SupervisionReasonValidator());
+        public FailSupervisionTenderCommandValidator() => RuleFor(x => x.Dto).SetValidator(new SupervisionTenderCloseValidator());
     }
 }

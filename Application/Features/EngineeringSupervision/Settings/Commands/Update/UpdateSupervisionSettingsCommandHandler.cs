@@ -70,6 +70,7 @@ namespace Application.Features.EngineeringSupervision.Settings.Commands.Update
             .Add("النجاح الفني", before.TechnicalPassScore, contracting.TechnicalPassScore)
             .Add("وزن الفني %", before.TechnicalWeightPercent, contracting.TechnicalWeightPercent)
             .Add("مهلة الاعتراض (يوم)", before.ObjectionDays, contracting.ObjectionDays)
-            .Add("مدة لجنة الفض (شهر)", before.CommitteeValidityMonths, contracting.CommitteeValidityMonths);
+            .Add("مدة لجنة الفض (شهر)", before.CommitteeValidityMonths, contracting.CommitteeValidityMonths)
+            .Add("مهلة إنجاز الخطوة (يوم)", before.StepTargetDays, contracting.StepTargetDays ?? before.StepTargetDays);
     }
 }

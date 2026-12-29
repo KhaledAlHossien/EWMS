@@ -137,7 +137,7 @@ public sealed class SupervisionTenderSessionTests : IDisposable
         // الأرقام مقفلة ما دام المحضر يُوقَّع
         Assert.Contains("محضر", await Refused(() => _w.Score(a.Id, Phase.Documents, 0.9m)));
         Assert.False((await _w.Bid(a.Id)).CanEvaluateDocuments);
-        Assert.Contains("بانتظار التواقيع", await Refused(() => _w.As(Head, new FailSupervisionTenderCommand(tender.Id, new SupervisionReasonDto { Reason = "سبب" }))));
+        Assert.Contains("بانتظار التواقيع", await Refused(() => _w.As(Head, new FailSupervisionTenderCommand(tender.Id, new SupervisionTenderCloseDto { Reason = "سبب" }))));
 
         // رفض توقيع يعيده للتصحيح
         var waiting = Waiting(await _w.Header(id));
@@ -250,7 +250,7 @@ public sealed class SupervisionTenderSessionTests : IDisposable
         await _w.Approve(id);
         Assert.Contains(_w.NotesOf(26), n => n.Title.Contains("توصي بإعلان فشل"));
         Assert.Contains("أوصى المحضر بإعلان الفشل", await Refused(() => _w.AddAward(AwardForm(tender.Id))));
-        await _w.As(Head, new FailSupervisionTenderCommand(tender.Id, new SupervisionReasonDto { Reason = "الأسعار فوق التقدير" }));
+        await _w.As(Head, new FailSupervisionTenderCommand(tender.Id, new SupervisionTenderCloseDto { Reason = "الأسعار فوق التقدير" }));
         Assert.Contains("لا يُتراجع عن الوثيقة", await Refused(() => _w.ToDraft(id)));
     }
 
@@ -265,7 +265,7 @@ public sealed class SupervisionTenderSessionTests : IDisposable
         await _w.As(Head, new DeleteSupervisionTenderSessionCommand(session.Document.Id));
         Assert.Equal(0, _w.Read(db => db.SupervisionTenderSessions.Count()));
         session = await _w.AddSession(SessionForm(tender.Id));
-        var cancelled = await _w.As(Head, new CancelSupervisionTenderCommand(tender.Id, new SupervisionReasonDto { Reason = "أُوقف التمويل" }));
+        var cancelled = await _w.As(Head, new CancelSupervisionTenderCommand(tender.Id, new SupervisionTenderCloseDto { Reason = "أُوقف التمويل" }));
         Assert.Equal((false, null), (cancelled.CanCancel, cancelled.CanAddSession));
         // المسودة التي بقيت لا تُرسل، وتُحذف
         Assert.Contains("ملغاة", await Refused(() => _w.Submit(session.Document.Id)));

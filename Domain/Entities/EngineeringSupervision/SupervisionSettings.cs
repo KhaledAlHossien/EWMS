@@ -42,6 +42,8 @@ namespace Domain.Entities.EngineeringSupervision
         public int ObjectionDays { get; set; }
         /// <summary>مدة عمل لجنتي الفض منذ قرار تشكيلهما</summary>
         public int CommitteeValidityMonths { get; set; }
+        /// <summary>مهلة إنجاز كل خطوة في التعاقد بالأيام؛ ما زاد عليها يظهر متعثراً في لوحة التعاقد</summary>
+        public int StepTargetDays { get; set; }
 
         public int? UpdatedByUserId { get; set; }
         public User? UpdatedBy { get; set; }

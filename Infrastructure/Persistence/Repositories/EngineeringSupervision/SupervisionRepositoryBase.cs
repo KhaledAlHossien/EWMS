@@ -45,8 +45,21 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         private const string Changed = "عدّل مستخدم آخر هذا السجل بعد أن فتحته — أعد تحميله ثم أعد المحاولة";
 
+        /// <summary>عملية تعاقد أو عقد تغيّرت حالته، بنفسه أو بأثر وثيقة أو عقد: يُكتب منذ متى</summary>
+        private void StampStatusDates()
+        {
+            var now = DateTime.Now;
+            foreach (var entry in _context.ChangeTracker.Entries<ISupervisionStatusDated>())
+            {
+                if (entry.State == EntityState.Added) entry.Entity.StatusSince = entry.Entity.CreatedAt;
+                else if (entry.State == EntityState.Modified && entry.Property("Status") is var status && !Equals(status.OriginalValue, status.CurrentValue))
+                    entry.Entity.StatusSince = now;
+            }
+        }
+
         protected async Task SaveChangesAsync(CancellationToken ct = default)
         {
+            StampStatusDates();
             try
             {
                 await _context.SaveChangesAsync(ct);

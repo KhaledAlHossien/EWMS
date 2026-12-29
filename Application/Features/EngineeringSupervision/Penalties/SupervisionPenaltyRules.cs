@@ -31,8 +31,19 @@ namespace Application.Features.EngineeringSupervision.Penalties
             if (penalty.AppliedPercent == 0) throw new InvalidOperationException("شروط العقد بلا غرامة تأخير (نسبتها اليومية أو سقفها صفر)");
             penalty.ContractValue = contract.Value;
             penalty.BaseAmount = Math.Max(contract.Value, penalty.StatementsTotal ?? 0);
-            penalty.Amount = Math.Round(penalty.BaseAmount * penalty.AppliedPercent / 100m, 2, MidpointRounding.AwayFromZero);
+            penalty.Amount = AmountOf(penalty.BaseAmount, penalty.AppliedPercent);
         }
+
+        /// <summary>غرامة مقدّرة لتأخير لم يُكتب له كتاب بعد: بلا أيام مبررة، ومن قيمة العقد وحدها</summary>
+        public static (int CalendarDays, int FridayDays, decimal Percent, decimal Amount) Estimate(DateTime from, DateTime to, decimal daily, int? doublesEvery, decimal cap, decimal value)
+        {
+            var calendar = (to.Date - from.Date).Days;
+            var fridays = Fridays(from, to);
+            var percent = Percent(EffectiveDays(calendar, fridays, 0), daily, doublesEvery, cap);
+            return (calendar, fridays, percent, AmountOf(value, percent));
+        }
+
+        private static decimal AmountOf(decimal of, decimal percent) => Math.Round(of * percent / 100m, 2, MidpointRounding.AwayFromZero);
 
         /// <summary>أيام الجمعة بعد يوم الإنجاز التعاقدي حتى آخر يوم في التأخير</summary>
         public static int Fridays(DateTime after, DateTime to)

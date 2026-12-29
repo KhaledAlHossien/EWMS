@@ -131,7 +131,7 @@ public sealed class SupervisionTenderAwardTests : IDisposable
         Assert.Contains("عقد", await Refused(() => CreateContract(tender.Id)));
         var bound = await _w.Tender(tender.Id);
         Assert.Equal((contract.Id, false, false, false), (bound.ContractId, bound.CanCreateContract, bound.CanCancel, bound.CanRecordWinnerWithdrawal));
-        Assert.Contains("عقد", await Refused(() => _w.As(Head, new CancelSupervisionTenderCommand(tender.Id, new SupervisionReasonDto { Reason = "سبب" }))));
+        Assert.Contains("عقد", await Refused(() => _w.As(Head, new CancelSupervisionTenderCommand(tender.Id, new SupervisionTenderCloseDto { Reason = "سبب" }))));
         var award = bound.Papers.Single(p => p.Kind == (int)SupervisionDocumentKind.TenderAward).DocumentId;
         Assert.Contains("أُنشئ من الترسية عقد", await Refused(() => _w.ToDraft(award)));
 

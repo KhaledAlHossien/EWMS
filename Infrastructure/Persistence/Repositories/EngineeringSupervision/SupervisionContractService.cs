@@ -40,6 +40,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 Title = c.Title,
                 Scope = c.Scope,
                 Status = (int)c.Status,
+                StatusSince = c.StatusSince,
                 ClosingReason = c.ClosingReason,
                 Currency = (int)c.Currency,
                 UsdToSypRate = c.UsdToSypRate,

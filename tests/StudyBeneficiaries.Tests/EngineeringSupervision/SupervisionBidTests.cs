@@ -183,7 +183,7 @@ public sealed class SupervisionBidTests : IDisposable
         await Assert.ThrowsAnyAsync<Exception>(() => _w.As(Head, new Application.Features.EngineeringSupervision.Guarantees.Commands.Create.CreateSupervisionGuaranteeCommand(final)));
 
         _w.AddUser(23, Branch, "أمين الكفالات", SupervisionPermissions.DecideGuarantee);
-        await _w.As(Head, new Application.Features.EngineeringSupervision.Tenders.Commands.Fail.FailSupervisionTenderCommand(tender.Id, new SupervisionReasonDto { Reason = "لا تنافس" }));
+        await _w.As(Head, new Application.Features.EngineeringSupervision.Tenders.Commands.Fail.FailSupervisionTenderCommand(tender.Id, new SupervisionTenderCloseDto { Reason = "لا تنافس" }));
         Assert.Contains(_w.NotesOf(23), n => n.Title == "تأمينات عروض تنتظر الإفراج");
         Assert.Equal("لا تنافس", (await _w.Tender(tender.Id)).ClosingReason);
 

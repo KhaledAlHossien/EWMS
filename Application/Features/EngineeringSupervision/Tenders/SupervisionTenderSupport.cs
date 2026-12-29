@@ -224,6 +224,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
             var (status, path) = ((SupervisionTenderStatus)dto.Status, (SupervisionTenderPath)dto.Path);
             dto.PathName = SupervisionRules.Name(path);
             dto.StatusName = SupervisionRules.Name(status);
+            dto.ClosingCauseName = dto.ClosingCause is int cause ? SupervisionRules.Name((SupervisionTenderClosingCause)cause) : null;
             dto.CurrencyName = SupervisionRules.Name((SupervisionCurrency)dto.Currency);
             dto.ContractStatusName = dto.ContractStatus is int contract ? SupervisionRules.Name((SupervisionContractStatus)contract) : null;
             dto.OffersValidUntil = dto.ClosesAt?.Date.AddDays(dto.OfferValidityDays);
