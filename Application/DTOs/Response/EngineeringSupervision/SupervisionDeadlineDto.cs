@@ -5,10 +5,10 @@ namespace Application.DTOs.Response.EngineeringSupervision
         /// <summary>SupervisionDeadlineKind</summary>
         public int Kind { get; set; }
         public string KindName { get; set; } = string.Empty;
-        /// <summary>SupervisionEntityType: ‏10 عملية تعاقد، 9 وثيقة (قرار اللجنة)، 4 كفالة</summary>
+        /// <summary>SupervisionEntityType: ‏10 عملية تعاقد، 9 وثيقة (قرار اللجنة أو إنذار مقاول)، 4 كفالة</summary>
         public int EntityType { get; set; }
         public int EntityId { get; set; }
-        /// <summary>رقم العملية أو القرار أو الكفالة</summary>
+        /// <summary>رقم العملية أو القرار أو الإنذار أو الكفالة</summary>
         public string? Number { get; set; }
         public string Title { get; set; } = string.Empty;
         public int BranchId { get; set; }

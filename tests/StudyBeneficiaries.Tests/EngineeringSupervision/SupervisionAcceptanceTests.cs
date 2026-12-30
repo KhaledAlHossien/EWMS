@@ -192,7 +192,7 @@ public sealed class SupervisionAcceptanceTests : IDisposable
         await Moves(true, () => _w.Submit(report));
         var quality = await _w.AddQualityReport(QualityForm(contract.Id, Day(-5)));
         await Moves(false, () => _w.Submit(quality.Document.Id));   // لا تقوم على وثيقة
-        Assert.Equal([Kind.PenaltyLetter, Kind.ProvisionalCommittee, Kind.PriceMatch, Kind.ProvisionalAcceptance, Kind.FinalCommittee, Kind.FinalAcceptance],
+        Assert.Equal([Kind.ChangeOrder, Kind.ContractAnnex, Kind.PenaltyLetter, Kind.ProvisionalCommittee, Kind.PriceMatch, Kind.ProvisionalAcceptance, Kind.FinalCommittee, Kind.FinalAcceptance],
             Enum.GetValues<Kind>().Where(SupervisionDocumentRules.BuildsOnOthers));
     }
 

@@ -29,6 +29,10 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int DeadlinesTotal { get; set; }
         public int OverdueDeadlines { get; set; }
 
+        /// <summary>عقود قائمة اقتربت من حد أوامر التغيير أو تجاوزته (الأقرب إليه أولاً، 50 على الأكثر)</summary>
+        public List<SupervisionContractLimitDto> ChangeLimits { get; set; } = [];
+        public int ChangeLimitsTotal { get; set; }
+
         /// <summary>سطر لكل نوع وعملة</summary>
         public List<SupervisionGuaranteeSummaryDto> Guarantees { get; set; } = [];
     }

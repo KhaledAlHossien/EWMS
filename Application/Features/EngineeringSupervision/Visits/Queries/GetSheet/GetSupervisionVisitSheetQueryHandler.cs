@@ -51,7 +51,7 @@ namespace Application.Features.EngineeringSupervision.Visits.Queries.GetSheet
                 GovernorateName = Governorates.NameOf(project.GovernorateCode),
                 Area = project.Area,
                 WorkTypeName = StudyRules.Name((StudyWorkType)project.WorkType),
-                ElapsedPercent = SupervisionRules.ElapsedPercent(contract.CommencementDate, contract.DurationDays, visit.PlannedAt),
+                ElapsedPercent = SupervisionRules.ElapsedPercent(contract.CommencementDate, contract.CurrentDurationDays, visit.PlannedAt),
                 OpenFindings = findings.Where(f => f.OpenedInDocumentId != document.Id).ToList()
             };
         }

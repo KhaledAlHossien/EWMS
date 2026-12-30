@@ -17,7 +17,7 @@ public sealed class SupervisionReportAccessTests : IClassFixture<FilledReports>
     private static readonly string[] Keys =
     [
         "supervision-indicators", "supervision-stalled", "supervision-tenders", "supervision-bids", "supervision-contractors", "supervision-guarantees",
-        "supervision-projects", "supervision-contracts", "supervision-penalties", "supervision-visits", "supervision-findings", "supervision-documents"
+        "supervision-projects", "supervision-contracts", "supervision-changes", "supervision-penalties", "supervision-warnings", "supervision-visits", "supervision-findings", "supervision-documents"
     ];
 
     public static TheoryData<string> AllReports => new(Keys);

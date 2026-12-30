@@ -134,7 +134,9 @@ namespace Infrastructure
             services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionGuaranteesReport>();
             services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionProjectsReport>();
             services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionContractsReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionChangesReport>();
             services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionPenaltiesReport>();
+            services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionWarningsReport>();
             services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionVisitsReport>();
             services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionFindingsReport>();
             services.AddScoped<IReport, Infrastructure.Reports.EngineeringSupervision.SupervisionDocumentsReport>();
@@ -188,6 +190,8 @@ namespace Infrastructure
             services.AddScoped<ISupervisionApprovalService, SupervisionApprovalService>();
             services.AddScoped<ISupervisionPriceMatchService, SupervisionPriceMatchService>();
             services.AddScoped<ISupervisionPenaltyService, SupervisionPenaltyService>();
+            services.AddScoped<ISupervisionChangeService, SupervisionChangeService>();
+            services.AddScoped<ISupervisionWarningService, SupervisionWarningService>();
             services.AddScoped<ISupervisionAcceptanceService, SupervisionAcceptanceService>();
             services.AddScoped<ISupervisionInvestmentHandoverService, SupervisionInvestmentHandoverService>();
             services.AddScoped<ISupervisionEvaluationService, SupervisionEvaluationService>();

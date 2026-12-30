@@ -27,7 +27,7 @@ namespace Application.Features.EngineeringSupervision.Attachments.Commands.Updat
             SupervisionAttachmentSupport.EnsureCanWrite(owner);
 
             var (kind, caption) = ((SupervisionAttachmentKind)request.Dto.Kind, SupervisionRules.Clean(request.Dto.Caption));
-            if (kind != attachment.Kind) await _support.EnsureKeepsScanAsync(owner, attachment);
+            if (kind != attachment.Kind) await _support.EnsureKeepsLastAsync(owner, attachment);
             var before = (await _service.GetDtoAsync(attachment.Id))!;
             attachment.FindingId = await _support.FindingAsync(request.Dto.FindingId, owner);
             attachment.Kind = kind;

@@ -1,4 +1,5 @@
 using Application.Common;
+using Application.Features.EngineeringSupervision.Changes;
 using Application.Features.EngineeringSupervision.Contracts;
 using Application.Features.EngineeringSupervision.Tenders;
 using Domain.Entities.EngineeringSupervision;
@@ -47,11 +48,19 @@ namespace Application.Features.EngineeringSupervision.Documents
                 case SupervisionDocumentKind.EndOfWorks:
                     await EndOfWorksAsync(document, contract, told, label, now);
                     break;
-                case SupervisionDocumentKind.QuantityReport when contract.QuantityAlertAt == now:
-                    // ولو كان المتابع هو من أرشف: لم يكن يعلم أن المحضر بلغ بها 80%
-                    await _kit.NotifyAsync(await FollowerOrAsync(document, SupervisionPermissions.ViewQuantities), NotificationType.SupervisionQuantitiesConsumed,
-                        "بلغت كميات عقد 80%", $"{label} — بلغ المنفَّذ 80% من كمياته أو أكثر: انظر في الحاجة إلى أمر زيادة أو الاستلام",
-                        SupervisionKit.ContractNotice, contract.Id, now);
+                case SupervisionDocumentKind.QuantityReport:
+                    await QuantitiesAsync(document, contract, label, now);
+                    break;
+                case SupervisionDocumentKind.ChangeOrder:
+                    await ChangeAsync(document, contract, told, label, now);
+                    await QuantitiesAsync(document, contract, label, now);
+                    break;
+                case SupervisionDocumentKind.ContractAnnex:
+                    await MilestoneAsync(document, told, "اعتُمد ملحق عقد", $"{label} — {document.Number} عن أمر التغيير {document.AnnexOf!.Document.Number}", now);
+                    break;
+                case SupervisionDocumentKind.ContractorWarning:
+                    await MilestoneAsync(document, told, "وُجّه إنذار إلى مقاول",
+                        $"{label} — {SupervisionRules.Name(document.Warning!.Reason)}، والمهلة حتى {document.Warning.Deadline:yyyy/MM/dd}", now);
                     break;
                 case SupervisionDocumentKind.ProvisionalCommittee:
                     await CommitteeAsync(document, told, "لجنة استلام مؤقت", label, now);
@@ -77,6 +86,27 @@ namespace Application.Features.EngineeringSupervision.Documents
                         SupervisionPermissions.ChangeContractorStatus);
                     break;
             }
+        }
+
+        /// <summary>أول محضر أو أمر تغيير بلغ به المنفَّذ 80%؛ ولو كان المتابع هو من أرشف: لم يكن يعلم أن الوثيقة بلغت بها ذلك</summary>
+        private async Task QuantitiesAsync(SupervisionDocument document, SupervisionContract contract, string label, DateTime now)
+        {
+            if (contract.QuantityAlertAt != now) return;
+            await _kit.NotifyAsync(await FollowerOrAsync(document, SupervisionPermissions.ViewQuantities), NotificationType.SupervisionQuantitiesConsumed,
+                "بلغت كميات عقد 80%", $"{label} — بلغ المنفَّذ 80% من كمياته أو أكثر: انظر في الحاجة إلى أمر زيادة أو الاستلام",
+                SupervisionKit.ContractNotice, contract.Id, now);
+        }
+
+        private async Task ChangeAsync(SupervisionDocument document, SupervisionContract contract, HashSet<int> told, string label, DateTime now)
+        {
+            var change = document.Change!;
+            var message = $"{label} — {SupervisionChangeLog.EffectText(change, contract.Currency)}";
+            if (change.ValueChange != 0) message += $"، والقيمة الآن {SupervisionChanges.Number(contract.CurrentValue)}";
+            if (change.ExtensionDays != 0) message += $"، والإنجاز التعاقدي {PlannedEnd(contract):yyyy/MM/dd}";
+            if (SupervisionChangeRules.LimitNotice(SupervisionChangeRules.Limit(contract)) is string limit && SupervisionChangeRules.ChangesValue(change)) message += $". {limit}";
+            await MilestoneAsync(document, told, "اعتُمد أمر تغيير على عقد", message, now);
+            if (SupervisionChangeRules.ChangesContract(change))
+                await NextStepAsync(document, told, "أمر تغيير ينتظر ملحق العقد", $"{label} — اعتُمد {document.Number}: حان إعداد ملحق العقد عنه", now, SupervisionPermissions.CreateChange);
         }
 
         private async Task EndOfWorksAsync(SupervisionDocument document, SupervisionContract contract, HashSet<int> told, string label, DateTime now)
@@ -130,6 +160,6 @@ namespace Application.Features.EngineeringSupervision.Documents
         private Task<List<int>> FollowerOrAsync(SupervisionDocument document, string fallbackPermission) =>
             _kit.FollowerOrHoldersAsync(document.Project!.FollowerUserId, document.BranchId, fallbackPermission);
 
-        private static DateTime? PlannedEnd(SupervisionContract contract) => SupervisionRules.PlannedEnd(contract.CommencementDate, contract.DurationDays);
+        private static DateTime? PlannedEnd(SupervisionContract contract) => SupervisionRules.PlannedEnd(contract.CommencementDate, contract.CurrentDurationDays);
     }
 }

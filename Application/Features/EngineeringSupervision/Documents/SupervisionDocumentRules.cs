@@ -94,6 +94,9 @@ namespace Application.Features.EngineeringSupervision.Documents
             {
                 SupervisionDocumentKind.DailyReport => "DR",
                 SupervisionDocumentKind.MeetingMinutes => "MM",
+                SupervisionDocumentKind.ChangeOrder => "CO",
+                SupervisionDocumentKind.ContractAnnex => "CA",
+                SupervisionDocumentKind.ContractorWarning => "CW",
                 SupervisionDocumentKind.PenaltyLetter => "PN",
                 SupervisionDocumentKind.ContractorEvaluation => "EV",
                 SupervisionDocumentKind.TechnicalOpeningCommittee => "TOC",
@@ -122,6 +125,10 @@ namespace Application.Features.EngineeringSupervision.Documents
                 SupervisionPermissions.EditPriceMatch, SupervisionPermissions.DeletePriceMatch),
             SupervisionDocumentKind.ProvisionalAcceptance or SupervisionDocumentKind.FinalAcceptance or SupervisionDocumentKind.InvestmentHandover => new(
                 SupervisionPermissions.ViewAcceptances, SupervisionPermissions.CreateAcceptance, SupervisionPermissions.EditAcceptance, SupervisionPermissions.DeleteAcceptance),
+            SupervisionDocumentKind.ChangeOrder or SupervisionDocumentKind.ContractAnnex => new(SupervisionPermissions.ViewChanges,
+                SupervisionPermissions.CreateChange, SupervisionPermissions.EditChange, SupervisionPermissions.DeleteChange),
+            SupervisionDocumentKind.ContractorWarning => new(SupervisionPermissions.ViewWarnings, SupervisionPermissions.CreateWarning,
+                SupervisionPermissions.EditWarning, SupervisionPermissions.DeleteWarning),
             SupervisionDocumentKind.PenaltyLetter => new(SupervisionPermissions.ViewPenalties, SupervisionPermissions.CreatePenalty,
                 SupervisionPermissions.EditPenalty, SupervisionPermissions.DeletePenalty),
             SupervisionDocumentKind.ContractorEvaluation => new(SupervisionPermissions.ViewEvaluations, SupervisionPermissions.CreateEvaluation,

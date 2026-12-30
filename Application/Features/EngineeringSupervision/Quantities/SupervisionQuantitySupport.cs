@@ -118,7 +118,7 @@ namespace Application.Features.EngineeringSupervision.Quantities
                 Code = i.Code,
                 Description = i.Description,
                 Unit = i.Unit,
-                ContractQuantity = i.Quantity
+                ContractQuantity = i.CurrentQuantity
             }).ToList();
         }
 

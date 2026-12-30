@@ -203,7 +203,7 @@ public sealed class SupervisionWaitingTests : IDisposable
     {
         var now = Day(0).AddHours(10);
         List<(SupervisionDeadlineKind Kind, int Left, bool Overdue)> Of(SupervisionTenderStageRow[] tenders, SupervisionCommitteeValidityRow[] committees, params SupervisionHeldGuaranteeRow[] guarantees) =>
-            SupervisionDeadlineRules.Build(tenders, committees, guarantees, now, 30).Select(d => ((SupervisionDeadlineKind)d.Kind, d.DaysLeft, d.IsOverdue)).ToList();
+            SupervisionDeadlineRules.Build(tenders, committees, guarantees, [], now, 30).Select(d => ((SupervisionDeadlineKind)d.Kind, d.DaysLeft, d.IsOverdue)).ToList();
 
         // نهاية التقديم بساعتها: مضت اليوم
         Assert.Equal([(SupervisionDeadlineKind.BidsOpening, 0, true)], Of([TenderRow(SupervisionTenderStatus.Receiving, now.AddHours(-1), 30)], []));
@@ -222,6 +222,15 @@ public sealed class SupervisionWaitingTests : IDisposable
         Assert.Equal([(SupervisionDeadlineKind.GuaranteeExpiry, -1, true), (SupervisionDeadlineKind.GuaranteeExpiry, 30, false)],
             Of([], [], Held(Day(30)), Held(Day(31)), Held(null), Held(Day(-1)), Held(Day(-1), SupervisionContractStatus.FinallyAccepted),
                 Held(Day(1), null, SupervisionTenderStatus.Contracted, SupervisionBidStatus.NotAwarded)));
+    }
+
+    [Fact]
+    public void A_warning_deadline_stays_thirty_days_after_it_passed()
+    {
+        static SupervisionWarningDeadlineRow Warning(int days) => new(100 + days, "CW-1", SupervisionWarningReason.Documents, "سلّم الوثائق", Day(days), 1, "ع-1", "عقد", "شركة", 1, null, 1, "E-1", "مشروع");
+        var deadlines = SupervisionDeadlineRules.Build([], [], [], [Warning(-31), Warning(-30), Warning(0), Warning(30), Warning(31)], DateTime.Now, 30);
+        Assert.Equal([(-30, true), (0, false), (30, false)], deadlines.Select(d => (d.DaysLeft, d.IsOverdue)));
+        Assert.All(deadlines, d => Assert.Equal(((int)SupervisionDeadlineKind.WarningEnd, (int)SupervisionEntityType.Document, $"إنذار شركة: {SupervisionRules.Name(SupervisionWarningReason.Documents)}"), (d.Kind, d.EntityType, d.Title)));
     }
 
     [Fact]

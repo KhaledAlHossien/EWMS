@@ -1,4 +1,5 @@
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Changes;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
 
@@ -18,6 +19,7 @@ namespace Application.Features.EngineeringSupervision.Indicators
         [
             new() { Key = "tenders", Title = "الطرح والعروض", Indicators = Tenders(data) },
             new() { Key = "contracts", Title = "العقود", Indicators = Contracts(data) },
+            new() { Key = "changes", Title = "أوامر التغيير وملاحق العقود", Indicators = Changes(data) },
             new() { Key = "contractors", Title = "المقاولون والتأمينات", Indicators = Contractors(data) },
             new() { Key = "documents", Title = "الوثائق والتظلمات", Indicators = Documents(data) },
             new() { Key = "performance", Title = "الأداء", Indicators = Performance(data) }
@@ -58,6 +60,7 @@ namespace Application.Features.EngineeringSupervision.Indicators
                 Counted(d, "certified", "عقود صُدّقت", signed, c => c.CertifiedDate, better: true),
                 Counted(d, "commenced", "عقود بُوشرت", signed, c => c.CommencementDate, better: true),
                 .. Amounts(d, "signedValue", "قيمة العقود الموقّعة", signed, c => c.ContractDate, c => c.Currency, c => c.Value),
+                .. Amounts(d, "currentValue", "قيمتها الآن بعد أوامر التغيير", signed, c => c.ContractDate, c => c.Currency, c => c.CurrentValue),
                 .. d.WithEstimates ? Saving(d, "Estimate", "الكلفة التقديرية", signed, c => c.Estimate) : [],
                 .. d.WithSecrets ? Saving(d, "Secret", "السعر السري", signed, c => c.Secret) : [],
                 Counted(d, "contractsCancelled", "عقود أُلغيت قبل المباشرة", d.Contracts.Where(c => c.Status == SupervisionContractStatus.Cancelled), c => c.StatusSince, better: false),
@@ -83,6 +86,36 @@ namespace Application.Features.EngineeringSupervision.Indicators
             }
         }
 
+        // ════════════════════ أوامر التغيير والملاحق ════════════════════
+
+        private static List<SupervisionIndicatorDto> Changes(SupervisionIndicatorData d)
+        {
+            var annexes = d.Documents.Where(r => r.Kind == SupervisionDocumentKind.ContractAnnex).ToList();
+            var limits = d.ChangedContracts.Select(c => SupervisionChangeRules.Limit(c.Value, c.LimitPercent, c.Increases, c.Decreases)).ToList();
+            var (near, over) = (limits.Count(l => l.IsNear), limits.Count(l => l.IsOver));
+            return
+            [
+                Counted(d, "changeOrders", "أوامر تغيير اعتُمدت", d.Changes, c => c.Date, Requester),
+                .. Amounts(d, "changesIncrease", "زيادات أوامر التغيير", d.Changes.Where(c => c.Value > 0).ToList(), c => c.Date, c => c.Currency, c => c.Value, by: Requester),
+                .. Amounts(d, "changesDecrease", "نواقص أوامر التغيير", d.Changes.Where(c => c.Value < 0).ToList(), c => c.Date, c => c.Currency, c => -c.Value, by: Requester),
+                Summed(d, "changesExtension", "أيام مُدّدت بها العقود", d.Changes, c => c.ExtensionDays),
+                Summed(d, "changesJustified", "أيام تأخير مبررة", d.Changes, c => c.JustifiedDays),
+                Of("annexes", "ملاحق عقود اعتُمدت", Count, annexes.Where(r => r.IsCurrent).Sum(r => r.Count), annexes.Where(r => !r.IsCurrent).Sum(r => r.Count)),
+                Now("changesNearLimit", "عقود قائمة اقتربت من حد أوامر التغيير أو تجاوزته", near + over, [("اقتربت من الحد", near), ("تجاوزته بقرار استثنائي", over)], better: false)
+            ];
+        }
+
+        private static string Requester(SupervisionChangeIndicatorRow change) => SupervisionRules.Name(change.RequestedBy);
+
+        /// <summary>مجموع أيام، وتوزعه على جهات الطلب</summary>
+        private static SupervisionIndicatorDto Summed(SupervisionIndicatorData d, string key, string label, IReadOnlyList<SupervisionChangeIndicatorRow> rows, Func<SupervisionChangeIndicatorRow, int> days)
+        {
+            var changed = rows.Where(r => days(r) != 0).ToList();
+            decimal Sum(IEnumerable<SupervisionChangeIndicatorRow> of, SupervisionPeriod period) => of.Where(r => period.Contains(r.Date)).Sum(days);
+            return Of(key, label, Count, Sum(changed, d.Period), Sum(changed, d.Previous), items: changed.GroupBy(r => r.RequestedBy).OrderBy(g => g.Key)
+                .Select(g => new SupervisionIndicatorItemDto(SupervisionRules.Name(g.Key), Sum(g, d.Period), Sum(g, d.Previous))));
+        }
+
         // ════════════════════ المقاولون والتأمينات ════════════════════
 
         private static List<SupervisionIndicatorDto> Contractors(SupervisionIndicatorData d)
@@ -104,6 +137,7 @@ namespace Application.Features.EngineeringSupervision.Indicators
             list.Add(Of("contractorsContracted", "مقاولون وُقّعت معهم عقود", Count, Contracted(d.Period), Contracted(d.Previous)));
             list.Add(Counted(d, "penalties", "كتب غرامات تأخير", d.Penalties, p => p.Date, better: false));
             list.AddRange(Amounts(d, "penaltiesAmount", "مبالغ الغرامات", d.Penalties, p => p.Date, p => p.Currency, p => p.Amount, better: false));
+            list.Add(Counted(d, "warnings", "إنذارات وُجّهت إلى مقاولين", d.Warnings, w => w.Date, w => SupervisionRules.Name(w.Reason), better: false));
 
             foreach (var group in d.HeldGuarantees.GroupBy(g => g.Currency).OrderBy(g => g.Key))
                 list.Add(Now("guaranteesHeldAmount", "تأمينات محجوزة", group.Sum(g => g.Amount), group.OrderBy(g => g.Kind).Select(g => ($"{SupervisionRules.Name(g.Kind)} ({g.Count})", g.Amount)),
@@ -202,13 +236,16 @@ namespace Application.Features.EngineeringSupervision.Indicators
             return Of(key, label, Count, now.Count, before.Count, better, items: items);
         }
 
-        /// <summary>مجموع المبالغ: مؤشر لكل عملة وردت في الفترتين</summary>
+        /// <summary>مجموع المبالغ: مؤشر لكل عملة وردت في الفترتين، وتوزعه إن طُلب (الأكبر أولاً)</summary>
         private static List<SupervisionIndicatorDto> Amounts<T>(SupervisionIndicatorData d, string key, string label, IReadOnlyList<T> rows, Func<T, DateTime?> date,
-            Func<T, SupervisionCurrency> currency, Func<T, decimal> amount, bool? better = null) =>
+            Func<T, SupervisionCurrency> currency, Func<T, decimal> amount, bool? better = null, Func<T, string>? by = null) =>
             Currencies(d, rows, date, currency).Select(c =>
             {
-                decimal Sum(SupervisionPeriod period) => rows.Where(r => currency(r) == c && period.Contains(date(r))).Sum(amount);
-                return Of(key, label, Amount, Sum(d.Period), Sum(d.Previous), better, currency: c);
+                var own = rows.Where(r => currency(r) == c).ToList();
+                decimal Sum(IEnumerable<T> of, SupervisionPeriod period) => of.Where(r => period.Contains(date(r))).Sum(amount);
+                var items = by == null ? null : own.GroupBy(by).Select(g => new SupervisionIndicatorItemDto(g.Key, Sum(g, d.Period), Sum(g, d.Previous)))
+                    .OrderByDescending(i => i.Value).ThenByDescending(i => i.Previous);
+                return Of(key, label, Amount, Sum(own, d.Period), Sum(own, d.Previous), better, currency: c, items: items);
             }).ToList();
 
         private static List<SupervisionCurrency> Currencies<T>(SupervisionIndicatorData d, IEnumerable<T> rows, Func<T, DateTime?> date, Func<T, SupervisionCurrency> currency) =>

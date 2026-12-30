@@ -1,4 +1,6 @@
 using Application.Features.EngineeringSupervision.Contracts;
+using Application.Features.EngineeringSupervision.Penalties;
+using Application.Interfaces.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
 using Domain.Enums.Notifications;
 
@@ -18,11 +20,18 @@ namespace Application.Features.EngineeringSupervision
             foreach (var c in await _contracts.GetTimeRowsAsync())
             {
                 var level = SupervisionRules.TimeAlert(c.CommencementDate, c.DurationDays, now);
+                var end = SupervisionRules.PlannedEnd(c.CommencementDate, c.DurationDays)!.Value;
+                if (level == SupervisionRules.TimeOver && SupervisionPenaltyRules.ReachedCap(end, now, c.JustifiedDays, c.DailyPenaltyPercent, c.PenaltyDoublesEveryDays, c.PenaltyCapPercent))
+                    level = SupervisionRules.PenaltyCapped;
                 if (level <= (c.LastAlert ?? 0)) continue;
+                if (level == SupervisionRules.PenaltyCapped)
+                {
+                    sent += await PenaltyCappedAsync(c, end, now);
+                    continue;
+                }
                 var recipients = await _kit.FollowerOrHoldersAsync(c.FollowerUserId, c.BranchId, SupervisionPermissions.EditContract);
                 if (recipients.Count == 0) continue;
 
-                var end = SupervisionRules.PlannedEnd(c.CommencementDate, c.DurationDays)!.Value;
                 var left = (end - now.Date).Days;
                 var remaining = left == 0 ? "ينتهي اليوم" : $"بقي {SupervisionRules.DaysText(left)}";
                 var (title, message) = level switch
@@ -35,6 +44,34 @@ namespace Application.Features.EngineeringSupervision
                 sent += await _kit.NotifyAsync(recipients, NotificationType.SupervisionContractTime, title,
                     $"{ContractLabel(c.ProjectCode, c.ProjectName, c.Number, c.Title)}: {message}", SupervisionKit.ContractNotice, c.ContractId, now);
                 await _contracts.MarkTimeAlertAsync(c.ContractId, level);
+            }
+            return sent;
+        }
+
+        /// <summary>لمتابع المشروع ولمن يُعدّ الإنذارات معاً: القرار لهؤلاء ولو كان للمشروع متابع</summary>
+        private async Task<int> PenaltyCappedAsync(SupervisionContractTimeRow c, DateTime end, DateTime now)
+        {
+            var recipients = (await _kit.FollowerOrHoldersAsync(c.FollowerUserId, c.BranchId, SupervisionPermissions.EditContract))
+                .Union((await _kit.HoldersAsync(c.BranchId, SupervisionPermissions.CreateWarning)).Select(u => u.Id)).ToList();
+            if (recipients.Count == 0) return 0;
+            var sent = await _kit.NotifyAsync(recipients, NotificationType.SupervisionContractorWarning, "بلغت غرامة التأخير سقفها",
+                $"{ContractLabel(c.ProjectCode, c.ProjectName, c.Number, c.Title)}: انتهت مدته في {end:yyyy/MM/dd} وبلغت غرامته {SupervisionChanges.Number(c.PenaltyCapPercent)}% وأعماله جارية — انظر في إنذار المقاول أو في فسخ العقد",
+                SupervisionKit.ContractNotice, c.ContractId, now);
+            await _contracts.MarkTimeAlertAsync(c.ContractId, SupervisionRules.PenaltyCapped);
+            return sent;
+        }
+
+        private async Task<int> WarningDeadlinesAsync(DateTime now)
+        {
+            var sent = 0;
+            foreach (var w in await _warnings.GetOverdueRowsAsync(now))
+            {
+                var recipients = await _kit.FollowerOrHoldersAsync(w.FollowerUserId, w.BranchId, SupervisionPermissions.CreateWarning);
+                if (recipients.Count == 0) continue;
+                sent += await _kit.NotifyAsync(recipients, NotificationType.SupervisionContractorWarning, "انتهت مهلة إنذار مقاول",
+                    $"{ContractLabel(w.ProjectCode, w.ProjectName, w.ContractNumber, w.ContractTitle)}: الإنذار {w.Number} إلى {w.ContractorName} ({SupervisionRules.Name(w.Reason)}) انتهت مهلته في {w.Deadline:yyyy/MM/dd} — تحقّق من استجابته، وإلا فانظر في إنذار ثانٍ أو في فسخ العقد",
+                    SupervisionKit.DocumentNotice, w.DocumentId, now);
+                await _warnings.MarkDeadlineNotifiedAsync(w.DocumentId, now);
             }
             return sent;
         }

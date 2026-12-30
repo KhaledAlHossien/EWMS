@@ -33,6 +33,10 @@ namespace Domain.Entities.EngineeringSupervision
         public int? AwardDocumentId { get; set; }
         public SupervisionTenderAward? NoticeOf { get; set; }
 
+        /// <summary>لملحق العقد وحده: أمر التغيير الذي صدر عنه (ملحق واحد لكل أمر)</summary>
+        public int? ChangeDocumentId { get; set; }
+        public SupervisionContractChange? AnnexOf { get; set; }
+
         public SupervisionDocumentKind Kind { get; set; }
         public SupervisionDocumentSource Source { get; set; }
 
@@ -42,7 +46,7 @@ namespace Domain.Entities.EngineeringSupervision
         public string? PaperNumber { get; set; }
         /// <summary>تاريخ الورقة (وللزيارة يوم تنفيذها، وقبله يوم موعدها)</summary>
         public DateTime DocumentDate { get; set; }
-        /// <summary>التاريخ المؤثر: المباشرة المعتمدة في P_02، والانتهاء الفعلي في P_06، ويوم الكشف في محضر استلام مقبول</summary>
+        /// <summary>التاريخ المؤثر: المباشرة المعتمدة في P_02، والانتهاء الفعلي في P_06، ويوم الكشف في محضر استلام مقبول، ويوم اعتماد أمر التغيير</summary>
         public DateTime? EffectiveDate { get; set; }
         /// <summary>تاريخ تسليم الموقع في P_02</summary>
         public DateTime? SiteHandoverDate { get; set; }
@@ -75,5 +79,7 @@ namespace Domain.Entities.EngineeringSupervision
         public SupervisionEvaluation? Evaluation { get; set; }
         public SupervisionTenderSession? Session { get; set; }
         public SupervisionTenderAward? Award { get; set; }
+        public SupervisionContractChange? Change { get; set; }
+        public SupervisionWarning? Warning { get; set; }
     }
 }

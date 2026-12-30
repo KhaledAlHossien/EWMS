@@ -49,8 +49,9 @@ namespace Application.Features.EngineeringSupervision.Acceptances.Queries.GetPro
                     ContractDate = contract.ContractDate,
                     CertifiedDate = contract.CertifiedDate,
                     DurationDays = contract.DurationDays,
+                    ExtensionDays = contract.ExtensionDays,
                     CommencementDate = contract.CommencementDate,
-                    PlannedEndDate = SupervisionRules.PlannedEnd(contract.CommencementDate, contract.DurationDays),
+                    PlannedEndDate = SupervisionRules.PlannedEnd(contract.CommencementDate, contract.CurrentDurationDays),
                     ActualEndDate = contract.ActualEndDate,
                     WarrantyStart = contract.WarrantyStart,
                     WarrantyEnd = contract.WarrantyEnd

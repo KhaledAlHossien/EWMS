@@ -38,7 +38,7 @@ namespace Application.Features.EngineeringSupervision.Quantities.Queries.GetSumm
                 ContractorName = contract.Contractor.Name,
                 Currency = (int)contract.Currency,
                 CurrencyName = SupervisionRules.Name(contract.Currency),
-                ItemsValue = items.Sum(i => SupervisionRules.LineTotal(i.Quantity, i.UnitPrice)),
+                ItemsValue = items.Sum(i => SupervisionRules.LineTotal(i.CurrentQuantity, i.UnitPrice)),
                 MeasuredPercent = percent,
                 ExecutedValue = value,
                 ReportsCount = reports.Count,
@@ -56,12 +56,12 @@ namespace Application.Features.EngineeringSupervision.Quantities.Queries.GetSumm
             Code = item.Code,
             Description = item.Description,
             Unit = item.Unit,
-            ContractQuantity = item.Quantity,
+            ContractQuantity = item.CurrentQuantity,
             UnitPrice = item.UnitPrice,
             ExecutedQuantity = executed,
-            RemainingQuantity = Math.Max(0, item.Quantity - executed),
-            OverrunQuantity = Math.Max(0, executed - item.Quantity),
-            ExecutedPercent = item.Quantity > 0 ? Math.Round(executed / item.Quantity * 100m, 2, MidpointRounding.AwayFromZero) : 0,
+            RemainingQuantity = Math.Max(0, item.CurrentQuantity - executed),
+            OverrunQuantity = Math.Max(0, executed - item.CurrentQuantity),
+            ExecutedPercent = item.CurrentQuantity > 0 ? Math.Round(executed / item.CurrentQuantity * 100m, 2, MidpointRounding.AwayFromZero) : 0,
             ExecutedValue = SupervisionRules.LineTotal(executed, item.UnitPrice)
         };
     }

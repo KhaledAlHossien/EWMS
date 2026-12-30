@@ -11,6 +11,7 @@ namespace Application.Features.EngineeringSupervision
     /// - مشروع جارٍ انقطع تحديثه مدة الإعدادات (30 يوماً): مرة لكل انقطاع، فالعمل ميداني ويُدخل بعد العودة.
     /// - العقود (SupervisionAlerts.Contracts.cs): مدة العقد عند 25% و50% و75% وقرب نهايتها وانتهائها، ونتائج زيارة لم تُدخل بعد
     ///   مهلتها، وموعد الزيارة التالية، وملاحظات فات موعد معالجتها، وقرب نهاية الضمان. مرة لكل منها.
+    /// - غرامة عقد جارٍ بلغت سقفها (يُنظر في إنذار مقاوله)، ومهلة إنذار انتهت. مرة لكل منهما.
     /// - خطوات العقد (SupervisionAlerts.Contracts.cs): توقيع أو تصديق أو أمر مباشرة اقترب موعده، ومقاول لم يظهر بدء عمله. مرة لكل خطوة.
     /// - عمليات التعاقد (SupervisionAlerts.Tenders.cs): موعد فض بلا لجنة، وفتح تأخر، ومهلة فائز اقتربت، ومهلة انتهت.
     /// من لا مستقبِل له لا يُعلَّم مُرسلاً، فيصل حين يوجد متابع أو صاحب صلاحية.
@@ -23,10 +24,12 @@ namespace Application.Features.EngineeringSupervision
         private readonly ISupervisionVisitService _visits;
         private readonly ISupervisionFindingService _findings;
         private readonly ISupervisionTenderService _tenders;
+        private readonly ISupervisionWarningService _warnings;
         private readonly SupervisionKit _kit;
 
         public SupervisionAlerts(ISupervisionGuaranteeService guarantees, ISupervisionProjectService projects, ISupervisionContractService contracts,
-            ISupervisionVisitService visits, ISupervisionFindingService findings, ISupervisionTenderService tenders, SupervisionKit kit)
+            ISupervisionVisitService visits, ISupervisionFindingService findings, ISupervisionTenderService tenders, ISupervisionWarningService warnings,
+            SupervisionKit kit)
         {
             _guarantees = guarantees;
             _projects = projects;
@@ -34,12 +37,13 @@ namespace Application.Features.EngineeringSupervision
             _visits = visits;
             _findings = findings;
             _tenders = tenders;
+            _warnings = warnings;
             _kit = kit;
         }
 
         public async Task<int> RunAsync(DateTime now) =>
             await GuaranteesAsync(now) + await StaleProjectsAsync(now)
-            + await ContractTimeAsync(now) + await VisitResultsAsync(now) + await NextVisitsAsync(now) + await OverdueFindingsAsync(now)
+            + await ContractTimeAsync(now) + await WarningDeadlinesAsync(now) + await VisitResultsAsync(now) + await NextVisitsAsync(now) + await OverdueFindingsAsync(now)
             + await WarrantiesAsync(now) + await ContractStepsAsync(now) + await TendersAsync(now);
 
         private async Task<int> GuaranteesAsync(DateTime now)

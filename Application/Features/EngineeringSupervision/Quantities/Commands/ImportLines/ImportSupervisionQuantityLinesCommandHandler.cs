@@ -104,8 +104,8 @@ namespace Application.Features.EngineeringSupervision.Quantities.Commands.Import
         {
             if (Measured(line) is not decimal measured) return;
             var total = cumulative ? measured : previous + measured;
-            if (total > item.Quantity)
-                warnings.Add($"المنفَّذ {SupervisionChanges.Number(total)} أكبر من كمية العقد {SupervisionChanges.Number(item.Quantity)}");
+            if (total > item.CurrentQuantity)
+                warnings.Add($"المنفَّذ {SupervisionChanges.Number(total)} أكبر من كمية العقد {SupervisionChanges.Number(item.CurrentQuantity)}");
         }
     }
 }

@@ -7,6 +7,8 @@ namespace Application.DTOs.Request.EngineeringSupervision
         public int? BranchId { get; set; }
         public int? ProjectId { get; set; }
         public int? ContractId { get; set; }
+        /// <summary>وثائق عقوده كلها (إنذاراته وغراماته وتقييماته…)</summary>
+        public int? ContractorId { get; set; }
         public int? TenderId { get; set; }
         public int? Kind { get; set; }
         public int? Status { get; set; }

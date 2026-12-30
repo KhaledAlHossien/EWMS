@@ -55,7 +55,7 @@ public sealed class SupervisionIndicatorTests : IDisposable
     {
         var dto = await Get(new());
         Assert.Equal(SupervisionPeriod.CurrentMonth(DateTime.Today), new SupervisionPeriod(dto.From, dto.To));
-        Assert.Equal(["tenders", "contracts", "contractors", "documents", "performance"], dto.Sections.Select(s => s.Key));
+        Assert.Equal(["tenders", "contracts", "changes", "contractors", "documents", "performance"], dto.Sections.Select(s => s.Key));
         foreach (var wrong in new SupervisionIndicatorFilterDto[] { new() { From = Day(-5) }, Between(0, -1), Between(-SupervisionPeriod.MaxDays), new() { Path = 9 } })
             await Assert.ThrowsAsync<ValidationException>(() => Get(wrong));
         Assert.Equal(SupervisionPeriod.MaxDays, await Get(Between(1 - SupervisionPeriod.MaxDays)) is var longest ? new SupervisionPeriod(longest.From, longest.To).Days : 0);
@@ -141,6 +141,38 @@ public sealed class SupervisionIndicatorTests : IDisposable
         await _w.AddCommittee(project.Id, (await _w.AddEnded(project.Id)).Id);
         var rate = Of(await Get(Between(-1)), "returnedRate");
         Assert.Equal((50m, 2m, 1m), (rate.Value, rate.Items[0].Value, rate.Items[1].Value));
+    }
+
+    [Fact]
+    public async Task Changes_annexes_and_warnings_are_counted_by_requester_and_reason()
+    {
+        _w.AddSigners();
+        var project = await _w.Open();
+        var contract = await _w.AddRunning(project.Id, 30, Item("1", 100, 10), Item("2", 100, 10));   // 2000
+        var form = ChangeForm(contract.Id, Line(contract.Items[0].Id, 45));
+        form.ExtensionDays = 20;
+        var order = await _w.Changed(form);
+        form = ChangeForm(contract.Id, Line(contract.Items[1].Id, -10));
+        form.RequestedBy = (int)SupervisionChangeRequester.Contractor;
+        var second = await _w.Changed(form);
+        form = ChangeForm(contract.Id);
+        form.JustifiedDays = 5;
+        await _w.Changed(form);
+        await _w.AddChange(ChangeForm(contract.Id, Line(contract.Items[0].Id, 1)));   // مسودة لا تُعدّ
+        foreach (var changed in new[] { order, second }) await _w.Approve((await _w.AddAnnex(changed.Document.Id)).Document.Id);
+        await _w.Warned(WarningForm(contract.Id, SupervisionWarningReason.Documents));
+
+        var dto = await Get(Between(-40));
+        Assert.Equal((3m, 2m, 1m), Of(dto, "changeOrders") is var orders ? (orders.Value, orders.Items[0].Value, orders.Items[1].Value) : default);
+        Assert.Equal((450m, 100m, 20m, 5m, 2m), (Of(dto, "changesIncrease").Value, Of(dto, "changesDecrease").Value, Of(dto, "changesExtension").Value, Of(dto, "changesJustified").Value, Of(dto, "annexes").Value));
+        Assert.Equal((2_000m, 2_350m), (Of(dto, "signedValue").Value, Of(dto, "currentValue").Value));
+        Assert.Equal((1m, true, false), Of(dto, "changesNearLimit") is var near ? (near.Value, near.IsSnapshot, near.HigherIsBetter) : default);
+        Assert.Equal((1m, SupervisionRules.Name(SupervisionWarningReason.Documents)), Of(dto, "warnings") is var warnings ? (warnings.Value, warnings.Items.Single().Label) : default);
+        // فترة قبلها، وفرع آخر
+        dto = await Get(Between(-40, -5));
+        Assert.Equal((0m, 0m, 0m), (Of(dto, "changeOrders").Value, Of(dto, "annexes").Value, Of(dto, "warnings").Value));
+        dto = await Get(Between(-40), Stranger);
+        Assert.Equal((0m, 0m, 0m, 0m), (Of(dto, "changeOrders").Value, Of(dto, "annexes").Value, Of(dto, "warnings").Value, Of(dto, "changesNearLimit").Value));
     }
 
     [Fact]

@@ -83,6 +83,18 @@ namespace Application.Features.EngineeringSupervision
         public const string EditAcceptance = "EditSupervisionAcceptance";
         public const string DeleteAcceptance = "DeleteSupervisionAcceptance";
 
+        public const string ViewChanges = "ViewSupervisionContractChanges";
+        /// <summary>إعداد أمر التغيير وملحقه — وحاملوها يُشعَرون باعتماد أمر ينتظر ملحقه</summary>
+        public const string CreateChange = "CreateSupervisionContractChange";
+        public const string EditChange = "EditSupervisionContractChange";
+        public const string DeleteChange = "DeleteSupervisionContractChange";
+
+        public const string ViewWarnings = "ViewSupervisionWarnings";
+        /// <summary>إعداد الإنذار — وحاملوها يُشعَرون ببلوغ غرامة عقد سقفها</summary>
+        public const string CreateWarning = "CreateSupervisionWarning";
+        public const string EditWarning = "EditSupervisionWarning";
+        public const string DeleteWarning = "DeleteSupervisionWarning";
+
         public const string ViewPenalties = "ViewSupervisionPenalties";
         /// <summary>إعداد كتاب الغرامة — وحاملوها يُشعَرون بانتهاء أعمال متأخر</summary>
         public const string CreatePenalty = "CreateSupervisionPenalty";

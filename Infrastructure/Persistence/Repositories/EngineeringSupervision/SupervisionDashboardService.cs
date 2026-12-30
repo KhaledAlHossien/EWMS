@@ -128,6 +128,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             }).ToList();
         }
 
+        public Task<List<SupervisionChangeLimitRow>> GetChangedContractsAsync(int? branchId) =>
+            ChangedAsync(_context.SupervisionContracts.AsNoTracking().Where(c => OpenProjects.Contains(c.Project.Status) && (branchId == null || c.Project.BranchId == branchId)));
+
         public Task<Dictionary<int, string>> GetBranchNamesAsync(IReadOnlyCollection<int> branchIds) =>
             _context.Branches.AsNoTracking().Where(b => branchIds.Contains(b.Id)).Select(b => new { b.Id, b.Name }).ToDictionaryAsync(b => b.Id, b => b.Name);
 

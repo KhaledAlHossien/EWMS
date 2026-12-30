@@ -31,15 +31,27 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int Currency { get; set; }
         public string CurrencyName { get; set; } = string.Empty;
         public decimal? UsdToSypRate { get; set; }
-        /// <summary>القيمة الأصلية</summary>
+        /// <summary>القيمة الأصلية؛ لا تغيّرها أوامر التغيير</summary>
         public decimal Value { get; set; }
+        /// <summary>صافي أوامر التغيير المعتمدة (±)، والقيمة بعدها</summary>
+        public decimal ChangesValue { get; set; }
+        public decimal CurrentValue => Value + ChangesValue;
+        /// <summary>ما بلغته الزيادات والنواقص من حد أوامر التغيير، كلٌّ وحدها</summary>
+        public SupervisionChangeLimitDto ChangeLimit { get; set; } = new();
 
         public DateTime? ContractDate { get; set; }
         public DateTime? CertifiedDate { get; set; }
+        /// <summary>المدة الأصلية، وما مدّدته أوامر التغيير المعتمدة (±)، والمدة بعدها</summary>
         public int DurationDays { get; set; }
-        /// <summary>من أمر المباشرة وكتاب انتهاء الأعمال المؤرشفين؛ plannedEndDate = المباشرة + المدة</summary>
+        public int ExtensionDays { get; set; }
+        public int CurrentDurationDays => DurationDays + ExtensionDays;
+        /// <summary>أيام مبررة من أوامر التغيير: لا تمدّد العقد، وتُطرح من أيام غرامة التأخير</summary>
+        public int JustifiedDays { get; set; }
+        /// <summary>من أمر المباشرة وكتاب انتهاء الأعمال المؤرشفين؛ plannedEndDate = المباشرة + المدة بعد التغيير</summary>
         public DateTime? CommencementDate { get; set; }
         public DateTime? PlannedEndDate { get; set; }
+        /// <summary>الإنجاز التعاقدي بالمدة الأصلية</summary>
+        public DateTime? OriginalEndDate { get; set; }
         public DateTime? ActualEndDate { get; set; }
         public DateTime? WarrantyStart { get; set; }
         public DateTime? WarrantyEnd { get; set; }
@@ -48,7 +60,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public string? PaymentTerms { get; set; }
 
         public int ItemsCount { get; set; }
-        /// <summary>مجموع الكمية × السعر للبنود؛ null = عقد بقيمة إجمالية بلا بنود</summary>
+        /// <summary>مجموع الكمية بعد التغيير × السعر للبنود؛ null = عقد بقيمة إجمالية بلا بنود</summary>
         public decimal? ItemsTotal { get; set; }
         public int GuaranteesCount { get; set; }
         /// <summary>مرفقات العقد نفسه (لا مرفقات كفالاته)</summary>
@@ -56,7 +68,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         /// <summary>وثائق العقد بكل أنواعها، ومنها ما لم يُؤرشف بعد (مسودة أو تنتظر التواقيع أو مرفوضة)</summary>
         public int DocumentsCount { get; set; }
         public int DraftDocumentsCount { get; set; }
-        /// <summary>التأمين النهائي المطلوب من قيمة العقد (0 مع الإعفاء)، والمحجوز منه بعملة العقد</summary>
+        /// <summary>التأمين النهائي المطلوب من قيمة العقد بعد التغيير (0 مع الإعفاء)، والمحجوز منه بعملة العقد</summary>
         public decimal FinalGuaranteeRequired { get; set; }
         public decimal FinalGuaranteeHeld { get; set; }
         /// <summary>سُجّل له إعفاء من التأمين النهائي (جهات القطاع العام)</summary>
@@ -100,5 +112,11 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public bool CanAddQuantityReport { get; set; }
         /// <summary>مطابقة مواد دورية (النوع 7)</summary>
         public bool CanAddMaterialReport { get; set; }
+        /// <summary>أمر تغيير (النوع 20)؛ ولعقد مفسوخ بأيام مبررة وحدها</summary>
+        public bool CanAddChange { get; set; }
+        /// <summary>إنذار مقاول (النوع 22)</summary>
+        public bool CanAddWarning { get; set; }
+        /// <summary>إنذارات يقترحها النظام، لمن يملك إضافتها — في التفاصيل فقط</summary>
+        public List<SupervisionWarningSuggestionDto> SuggestedWarnings { get; set; } = [];
     }
 }

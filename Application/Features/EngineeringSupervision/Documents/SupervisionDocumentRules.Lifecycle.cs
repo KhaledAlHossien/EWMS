@@ -50,6 +50,20 @@ namespace Application.Features.EngineeringSupervision.Documents
             if (contract == SupervisionContractStatus.Cancelled) return closed;
             switch (kind)
             {
+                // قبل المباشرة يُعاد العقد إلى الإعداد ويُعدَّل. والمفسوخ لا يُغيَّر، لكن أيامه المبررة تدخل في تصفية غرامته (SupervisionChangeRules)
+                case SupervisionDocumentKind.ChangeOrder:
+                    if (commencement == null) return NotCommenced;
+                    return contract is SupervisionContractStatus.ProvisionallyAccepted or SupervisionContractStatus.FinallyAccepted
+                        ? $"{closed} — أمر التغيير لعقد لم يُستلم" : null;
+
+                case SupervisionDocumentKind.ContractAnnex:
+                    if (commencement == null) return NotCommenced;
+                    return contract == SupervisionContractStatus.FinallyAccepted ? $"{closed} — ملحق أمر التغيير يسبق استلامه النهائي" : null;
+
+                case SupervisionDocumentKind.ContractorWarning:
+                    return contract is SupervisionContractStatus.Preparing or SupervisionContractStatus.Terminated or SupervisionContractStatus.FinallyAccepted
+                        ? $"{closed} — الإنذار لمقاول عقد موقّع لم ينتهِ" : null;
+
                 case SupervisionDocumentKind.ProvisionalCommittee or SupervisionDocumentKind.ProvisionalAcceptance when contract != SupervisionContractStatus.WorksEnded:
                     return contract is SupervisionContractStatus.ProvisionallyAccepted or SupervisionContractStatus.FinallyAccepted or SupervisionContractStatus.Terminated
                         ? $"{closed} — الاستلام المؤقت لعقد انتهت أعماله" : NotEnded;
@@ -132,6 +146,8 @@ namespace Application.Features.EngineeringSupervision.Documents
                 "المطابقة بلا مواد — أضفها أو استوردها من Excel، وإن لم يسحب المقاول مواد فاكتب ذلك في الملخص",
             SupervisionDocumentKind.ProvisionalAcceptance or SupervisionDocumentKind.FinalAcceptance when !content.SourceArchived =>
                 "قرار تشكيل اللجنة لم يُعتمد — يُوقَّع ويُؤرشف قبل محضرها",
+            SupervisionDocumentKind.ContractAnnex when !content.SourceArchived => "أمر التغيير لم يُعتمد — يُوقَّع ويُؤرشف قبل ملحقه",
+            SupervisionDocumentKind.ContractorWarning when content.DeadlineOver => "مهلة الإنذار انتهت — اكتب مهلة قادمة قبل إرساله",
             SupervisionDocumentKind.ContractorEvaluation when content.MissingScores > 0 => $"بنود في البطاقة لم تُقيَّم: {content.MissingScores}",
             SupervisionDocumentKind.TenderSession => SupervisionTenderDocumentRules.SessionProblem(content),
             SupervisionDocumentKind.TenderAward => SupervisionTenderDocumentRules.AwardProblem(content),
@@ -147,6 +163,7 @@ namespace Application.Features.EngineeringSupervision.Documents
         {
             if (facts.ContractStatus is not { } contract) return null;
             if (StageProblem(facts.Kind, contract, facts.CommencementDate, facts.ActualEndDate) is string problem) return problem;
+            if (facts.ChangeProblem != null) return facts.ChangeProblem;
             // عددها صفر في الـ DTO لما لا ينتظرها (ومنه محضر نهائي قراره الرفض: الملاحظات سببه)
             return facts.OpenFindings > 0
                 ? $"على العقد ملاحظات مفتوحة ({facts.OpenFindings}) — تُغلق بزيارة ودليل قبل {(facts.Kind == SupervisionDocumentKind.PriceMatch ? "المطابقة المالية" : "الاستلام النهائي")}"
@@ -155,10 +172,10 @@ namespace Application.Features.EngineeringSupervision.Documents
 
         // ════════════════════ الأرشفة ════════════════════
 
-        /// <summary>تلزم صورة موقّعة مع التواقيع الإلكترونية: يوقّعها على الورق المقاول ومندوب المالك أو المسلّم والمستلم، أو عضو لا يوقّع في النظام</summary>
+        /// <summary>تلزم صورة موقّعة مع التواقيع الإلكترونية: يوقّعها على الورق المقاول (الملحق والاستلام) ومندوب المالك أو المسلّم والمستلم، أو عضو لا يوقّع في النظام</summary>
         public static bool NeedsScan(SupervisionDocumentKind kind, int paperSigners) =>
             !SupervisionSigningRules.IsElectronic(kind) || paperSigners > 0
-            || kind is SupervisionDocumentKind.ProvisionalAcceptance or SupervisionDocumentKind.InvestmentHandover;
+            || kind is SupervisionDocumentKind.ContractAnnex or SupervisionDocumentKind.ProvisionalAcceptance or SupervisionDocumentKind.InvestmentHandover;
 
         /// <summary>ما يمنع الأرشفة (null = لا مانع): لعلم الـ DTO ولمعالجي الأرشفة والتوقيع معاً</summary>
         public static string? ArchiveProblem(SupervisionDocumentFacts facts)
@@ -202,11 +219,11 @@ namespace Application.Features.EngineeringSupervision.Documents
         // ════════════════════ الإعادة إلى مسودة ════════════════════
 
         /// <summary>
-        /// وثيقة تقوم على أخرى للعقد (انتهاء أعماله أو استلامه المؤقت أو قرار لجنته أو حصره). إرسالها للتوقيع يمسّ العقد كما تمسّه
+        /// وثيقة تقوم على أخرى للعقد (انتهاء أعماله أو أوامر تغييره أو استلامه المؤقت أو قرار لجنته أو حصره). إرسالها للتوقيع يمسّ العقد كما تمسّه
         /// إعادة تلك إلى مسودة، فرمز تزامنه لا يقبلهما معاً في اللحظة نفسها.
         /// </summary>
         public static bool BuildsOnOthers(SupervisionDocumentKind kind) =>
-            kind is SupervisionDocumentKind.PenaltyLetter or SupervisionDocumentKind.PriceMatch or SupervisionDocumentKind.ProvisionalCommittee
+            kind is SupervisionDocumentKind.ChangeOrder or SupervisionDocumentKind.ContractAnnex or SupervisionDocumentKind.PenaltyLetter or SupervisionDocumentKind.PriceMatch or SupervisionDocumentKind.ProvisionalCommittee
                 or SupervisionDocumentKind.ProvisionalAcceptance or SupervisionDocumentKind.FinalCommittee or SupervisionDocumentKind.FinalAcceptance;
 
         /// <summary>
@@ -227,7 +244,7 @@ namespace Application.Features.EngineeringSupervision.Documents
             return (kind, contract) switch
             {
                 (SupervisionDocumentKind.Commencement, SupervisionContractStatus.WorksEnded) => "سُجّل انتهاء أعمال العقد — أعد كتاب الانتهاء إلى مسودة أولاً",
-                (SupervisionDocumentKind.Commencement or SupervisionDocumentKind.EndOfWorks, SupervisionContractStatus.ProvisionallyAccepted) =>
+                (SupervisionDocumentKind.Commencement or SupervisionDocumentKind.EndOfWorks or SupervisionDocumentKind.ChangeOrder, SupervisionContractStatus.ProvisionallyAccepted) =>
                     "استُلم العقد مؤقتاً — أعد محضر استلامه المؤقت إلى مسودة أولاً",
                 (SupervisionDocumentKind.Commencement, not SupervisionContractStatus.Running)
                     or (SupervisionDocumentKind.EndOfWorks, not SupervisionContractStatus.WorksEnded) => $"العقد {SupervisionRules.Name(contract!.Value)} — لا يُتراجع عن الوثيقة",

@@ -11,8 +11,12 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public string Code { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string Unit { get; set; } = string.Empty;
+        /// <summary>الأصلية (صفر لبند أضافه أمر تغيير)، وما زادته الأوامر المعتمدة أو أنقصته، والكمية الآن</summary>
         public decimal Quantity { get; set; }
+        public decimal QuantityChange { get; set; }
+        public decimal CurrentQuantity => Quantity + QuantityChange;
         public decimal UnitPrice { get; set; }
+        /// <summary>الكمية الآن × السعر</summary>
         public decimal Total { get; set; }
         /// <summary>كمية البند في الجدول، وما تعاقدت عليه منه عقود أخرى في المشروع</summary>
         public decimal? BoqQuantity { get; set; }
