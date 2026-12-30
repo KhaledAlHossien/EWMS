@@ -5,18 +5,22 @@ using Domain.Enums.EngineeringSupervision;
 
 namespace Application.Features.EngineeringSupervision.Dashboards
 {
-    /// <summary>العد التنازلي للمواعيد: ما يحين ضمن المدة، وما فات ولم يُعالج مهما قدُم</summary>
+    /// <summary>العد التنازلي للمواعيد: ما يحين ضمن المدة، وما فات ولم يُعالج مهما قدُم (عدا مهل الإنذارات)</summary>
     public static class SupervisionDeadlineRules
     {
+        /// <summary>لا يُسجَّل أن المقاول استجاب لإنذاره، فمهلة فاتت تبقى في القائمة هذه المدة وحدها</summary>
+        public const int PassedWarningDays = 30;
+
         /// <summary>الأقرب (والأقدم فواتاً) أولاً</summary>
         public static List<SupervisionDeadlineDto> Build(IReadOnlyCollection<SupervisionTenderStageRow> tenders, IReadOnlyCollection<SupervisionCommitteeValidityRow> committees,
-            IReadOnlyCollection<SupervisionHeldGuaranteeRow> guarantees, DateTime now, int horizonDays)
+            IReadOnlyCollection<SupervisionHeldGuaranteeRow> guarantees, IReadOnlyCollection<SupervisionWarningDeadlineRow> warnings, DateTime now, int horizonDays)
         {
             // لجنة انتهت مدتها ولا عملية في فرعها قد تحتاجها: لا موعد فات
             var needing = tenders.Where(t => t.Status is >= SupervisionTenderStatus.Approved and <= SupervisionTenderStatus.FinancialOpening).Select(t => t.BranchId).ToHashSet();
             return tenders.SelectMany(t => Of(t, now))
                 .Concat(committees.Where(c => c.ValidUntil.Date >= now.Date || needing.Contains(c.BranchId)).Select(c => Of(c, now)))
                 .Concat(guarantees.Where(g => g.ExpiryDate != null && !IsReleasable(g)).Select(g => Of(g, now)))
+                .Concat(warnings.Where(w => w.Deadline.Date >= now.Date.AddDays(-PassedWarningDays)).Select(w => Of(w, now)))
                 .Where(d => d.DaysLeft <= horizonDays)
                 .OrderBy(d => d.DueDate).ThenBy(d => d.Kind).ThenBy(d => d.EntityId)
                 .ToList();
@@ -40,6 +44,10 @@ namespace Application.Features.EngineeringSupervision.Dashboards
         private static SupervisionDeadlineDto Of(SupervisionHeldGuaranteeRow g, DateTime now) =>
             New(SupervisionDeadlineKind.GuaranteeExpiry, SupervisionEntityType.Guarantee, g.Id, g.Number, SupervisionRules.GuaranteeLabel(g.Kind, g.Form, g.Number, g.ContractorName),
                 g.BranchId, g.ExpiryDate!.Value, now, g.ProjectId, g.ProjectCode, g.ProjectName);
+
+        private static SupervisionDeadlineDto Of(SupervisionWarningDeadlineRow w, DateTime now) =>
+            New(SupervisionDeadlineKind.WarningEnd, SupervisionEntityType.Document, w.DocumentId, w.Number, $"إنذار {w.ContractorName}: {SupervisionRules.Name(w.Reason)}",
+                w.BranchId, w.Deadline, now, w.ProjectId, w.ProjectCode, w.ProjectName);
 
         private static SupervisionDeadlineDto New(SupervisionDeadlineKind kind, SupervisionEntityType type, int id, string? number, string title, int branchId, DateTime due, DateTime now,
             int? projectId = null, string? projectCode = null, string? projectName = null)

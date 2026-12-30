@@ -45,9 +45,14 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 Currency = (int)c.Currency,
                 UsdToSypRate = c.UsdToSypRate,
                 Value = c.Value,
+                ChangesValue = c.ChangesValue,
                 ContractDate = c.ContractDate,
                 CertifiedDate = c.CertifiedDate,
                 DurationDays = c.DurationDays,
+                ExtensionDays = c.ExtensionDays,
+                JustifiedDays = c.JustifiedDays,
+                // ما يُحسب منه الحد: SupervisionContractSupport.Complete
+                ChangeLimit = new SupervisionChangeLimitDto { Increases = c.ChangeIncreases, Decreases = c.ChangeDecreases },
                 CommencementDate = c.CommencementDate,
                 ActualEndDate = c.ActualEndDate,
                 WarrantyStart = c.WarrantyStart,
@@ -72,7 +77,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             if (rows.Count == 0) return rows;
 
             var items = await _context.SupervisionContractItems.Where(i => ids.Contains(i.ContractId)).GroupBy(i => i.ContractId)
-                .Select(g => new { g.Key, Count = g.Count(), Total = g.Sum(i => Math.Round(i.Quantity * i.UnitPrice, 2)) }).ToDictionaryAsync(g => g.Key);
+                .Select(g => new { g.Key, Count = g.Count(), Total = g.Sum(i => Math.Round((i.Quantity + i.QuantityChange) * i.UnitPrice, 2)) }).ToDictionaryAsync(g => g.Key);
             var guarantees = (await _context.SupervisionGuarantees.AsNoTracking().Where(g => g.ContractId != null && ids.Contains(g.ContractId.Value))
                 .Select(g => new { ContractId = g.ContractId!.Value, g.Kind, g.Status, g.Form, g.Currency, g.Amount }).ToListAsync()).ToLookup(g => g.ContractId);
             var documents = await _context.SupervisionDocuments.Where(d => d.ContractId != null && ids.Contains(d.ContractId.Value)).GroupBy(d => d.ContractId!.Value)
@@ -116,7 +121,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             if (filter.Delayed)
             {
                 var today = DateTime.Today;
-                query = query.Where(c => c.Status == SupervisionContractStatus.Running && c.CommencementDate!.Value.AddDays(c.DurationDays) < today);
+                query = query.Where(c => c.Status == SupervisionContractStatus.Running && c.CommencementDate!.Value.AddDays(c.DurationDays + c.ExtensionDays) < today);
             }
             if (!string.IsNullOrWhiteSpace(filter.Search))
             {
@@ -145,6 +150,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     Description = i.Description,
                     Unit = i.Unit,
                     Quantity = i.Quantity,
+                    QuantityChange = i.QuantityChange,
                     UnitPrice = i.UnitPrice,
                     BoqQuantity = i.BoqItem == null ? null : i.BoqItem.Quantity
                 })
@@ -155,7 +161,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             (await _context.SupervisionContractItems.AsNoTracking()
                 .Where(i => i.Contract.ProjectId == projectId && i.BoqItemId != null
                     && i.Contract.Status != SupervisionContractStatus.Terminated && i.Contract.Status != SupervisionContractStatus.Cancelled)
-                .Select(i => new { i.ContractId, i.BoqItem!.BoqId, BoqItemId = i.BoqItemId!.Value, i.BoqItem.Code, i.Quantity })
+                .Select(i => new { i.ContractId, i.BoqItem!.BoqId, BoqItemId = i.BoqItemId!.Value, i.BoqItem.Code, Quantity = i.Quantity + i.QuantityChange })
                 .ToListAsync())
             .Select(r => new SupervisionContractedRow(r.ContractId, r.BoqId, r.BoqItemId, r.Code, r.Quantity))
             .ToList();
@@ -174,12 +180,14 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             || await _context.SupervisionDocuments.AnyAsync(d => d.ContractId == contractId)
             || await _context.SupervisionAttachments.AnyAsync(a => a.ContractId == contractId);
 
-        public async Task<HashSet<int>> GetUsedItemIdsAsync(int contractId) =>
+        public async Task<HashSet<int>> GetUsedItemIdsAsync(int contractId, int? exceptChangeId = null) =>
         [
             .. await _context.SupervisionQuantityLines.Where(l => l.ContractItem.ContractId == contractId).Select(l => l.ContractItemId).Distinct().ToListAsync(),
             .. await _context.SupervisionPriceMatchLines.Where(l => l.ContractItem.ContractId == contractId).Select(l => l.ContractItemId).Distinct().ToListAsync(),
             .. await _context.SupervisionVisitChecks.Where(c => c.ContractItem!.ContractId == contractId).Select(c => c.ContractItemId!.Value).Distinct().ToListAsync(),
-            .. await _context.SupervisionFindings.Where(f => f.ContractItem!.ContractId == contractId).Select(f => f.ContractItemId!.Value).Distinct().ToListAsync()
+            .. await _context.SupervisionFindings.Where(f => f.ContractItem!.ContractId == contractId).Select(f => f.ContractItemId!.Value).Distinct().ToListAsync(),
+            .. await _context.SupervisionContractChangeLines.Where(l => l.ContractItem!.ContractId == contractId && l.ChangeId != exceptChangeId)
+                .Select(l => l.ContractItemId!.Value).Distinct().ToListAsync()
         ];
 
         public async Task AddAsync(SupervisionContract contract)
@@ -203,15 +211,19 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public async Task<List<SupervisionContractTimeRow>> GetTimeRowsAsync() =>
             (await _context.SupervisionContracts.AsNoTracking()
                 .Where(c => c.Status == SupervisionContractStatus.Running && c.CommencementDate != null && c.Project.Status == SupervisionProjectStatus.Running
-                    && (c.TimeAlertPercent == null || c.TimeAlertPercent < SupervisionRules.TimeOver))
+                    && (c.TimeAlertPercent == null || c.TimeAlertPercent < SupervisionRules.PenaltyCapped))
                 .Select(c => new
                 {
                     c.Id,
                     c.Number,
                     c.Title,
                     c.CommencementDate,
-                    c.DurationDays,
+                    DurationDays = c.DurationDays + c.ExtensionDays,
                     c.TimeAlertPercent,
+                    c.JustifiedDays,
+                    c.DailyPenaltyPercent,
+                    c.PenaltyDoublesEveryDays,
+                    c.PenaltyCapPercent,
                     c.Project.BranchId,
                     c.Project.FollowerUserId,
                     c.Project.Code,
@@ -219,7 +231,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 })
                 .ToListAsync())
             .Select(c => new SupervisionContractTimeRow(c.Id, c.Number, c.Title, c.CommencementDate!.Value, c.DurationDays, c.TimeAlertPercent,
-                c.BranchId, c.FollowerUserId, c.Code, c.Name))
+                c.JustifiedDays, c.DailyPenaltyPercent, c.PenaltyDoublesEveryDays, c.PenaltyCapPercent, c.BranchId, c.FollowerUserId, c.Code, c.Name))
             .ToList();
 
         public Task MarkTimeAlertAsync(int contractId, int level) =>

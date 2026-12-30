@@ -19,8 +19,12 @@ namespace Domain.Entities.EngineeringSupervision
         public string Code { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string Unit { get; set; } = string.Empty;
-        /// <summary>الكمية المتعاقد عليها</summary>
+        /// <summary>الكمية المتعاقد عليها أصلاً (صفر لبند أضافه أمر تغيير)</summary>
         public decimal Quantity { get; set; }
+        /// <summary>ما زادته أوامر التغيير المؤرشفة أو أنقصته</summary>
+        public decimal QuantityChange { get; set; }
+        /// <summary>الكمية بعد أوامر التغيير (في الذاكرة؛ والاستعلام يجمع الحقلين)</summary>
+        public decimal CurrentQuantity => Quantity + QuantityChange;
         /// <summary>السعر الإفرادي في العقد</summary>
         public decimal UnitPrice { get; set; }
     }

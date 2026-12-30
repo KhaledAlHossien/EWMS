@@ -32,6 +32,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int OpenContractsCount { get; set; }
         /// <summary>من بطاقات تقييمه المؤرشفة في كل الأفرع؛ null = لا بطاقات، أو لا صلاحية لعرض التقييمات</summary>
         public SupervisionContractorRatingDto? Rating { get; set; }
+        /// <summary>إنذاراته المعتمدة في كل الأفرع؛ null = لا إنذار، أو لا صلاحية لعرض الإنذارات</summary>
+        public SupervisionContractorWarningsDto? WarningLetters { get; set; }
         public string CreatedByName { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }

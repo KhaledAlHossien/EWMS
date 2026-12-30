@@ -37,6 +37,10 @@ namespace Application.Features.EngineeringSupervision.Approvals
             [SupervisionDocumentKind.FinalCommittee] = [BranchHead],
             // لا خانة لرئيس الفرع في PC_06_02
             [SupervisionDocumentKind.FinalAcceptance] = [Committee],
+            // نماذجها لم تصل: كما يُوقَّع كتاب الغرامة
+            [SupervisionDocumentKind.ChangeOrder] = [Position(SupervisionSignerRole.Contracts), BranchHead],
+            [SupervisionDocumentKind.ContractAnnex] = [Position(SupervisionSignerRole.Contracts), BranchHead],
+            [SupervisionDocumentKind.ContractorWarning] = [Position(SupervisionSignerRole.Contracts), BranchHead],
             [SupervisionDocumentKind.PenaltyLetter] = [Position(SupervisionSignerRole.Contracts), BranchHead],
             [SupervisionDocumentKind.ContractorEvaluation] = [BranchHead],
             // التعاقد: كما في «تقرير الفض» و«كتاب اعتماد عقد مقاول» و«إخطار بالترسية» وقراري تشكيل اللجنتين

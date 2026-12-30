@@ -48,12 +48,13 @@ namespace Infrastructure.Reports.EngineeringSupervision
             // كما يحسب التأخير SupervisionFollowUpRules: من المباشرة حتى الاستلام النهائي
             if (f.Int(Late) == 1)
                 query = query.Where(c => c.Status >= SupervisionContractStatus.Running && c.Status <= SupervisionContractStatus.FinallyAccepted
-                    && c.CommencementDate != null && c.CommencementDate.Value.AddDays(c.DurationDays) < (c.ActualEndDate ?? today));
+                    && c.CommencementDate != null && c.CommencementDate.Value.AddDays(c.DurationDays + c.ExtensionDays) < (c.ActualEndDate ?? today));
 
             var (rows, total) = await RowsAsync(query.OrderByDescending(c => c.ContractDate ?? c.CreatedAt).ThenByDescending(c => c.Id).Select(c => c.Id), run,
                 ids => Db.SupervisionContracts.AsNoTracking().Where(c => ids.Contains(c.Id)).Select(c => new
                 {
-                    c.Id, c.Number, c.Title, c.Status, c.Currency, c.Value, c.ContractDate, c.CertifiedDate, c.CommencementDate, c.DurationDays, c.ActualEndDate, c.WarrantyEnd,
+                    c.Id, c.Number, c.Title, c.Status, c.Currency, c.Value, c.ChangesValue, c.ContractDate, c.CertifiedDate, c.CommencementDate, c.DurationDays, c.ExtensionDays,
+                    c.ActualEndDate, c.WarrantyEnd,
                     ContractorName = c.Contractor.Name, ProjectCode = c.Project.Code, ProjectName = c.Project.Name, BranchName = c.Project.Branch.Name,
                     TenderNumber = c.Tender == null ? null : c.Tender.Number
                 }), c => c.Id, ct);
@@ -69,13 +70,16 @@ namespace Infrastructure.Reports.EngineeringSupervision
                 new(Col("المقاول"), r => r.C.ContractorName),
                 new(Col("رقم العملية", print: false), r => r.C.TenderNumber),
                 new(Col("الحالة"), r => SupervisionRules.Name(r.C.Status)),
-                new(Col("القيمة (ل.س)", Ct.Money, sum: true), r => In(SupervisionCurrency.Syp, r.C.Currency, r.C.Value)),
-                new(Col("القيمة (دولار)", Ct.Money, sum: true), r => In(SupervisionCurrency.Usd, r.C.Currency, r.C.Value)),
+                new(Col("القيمة الأصلية (ل.س)", Ct.Money, sum: true), r => In(SupervisionCurrency.Syp, r.C.Currency, r.C.Value)),
+                new(Col("القيمة الأصلية (دولار)", Ct.Money, sum: true), r => In(SupervisionCurrency.Usd, r.C.Currency, r.C.Value)),
+                new(Col("أوامر التغيير (ل.س)", Ct.Money, print: false, sum: true), r => In(SupervisionCurrency.Syp, r.C.Currency, r.C.ChangesValue)),
+                new(Col("أوامر التغيير (دولار)", Ct.Money, print: false, sum: true), r => In(SupervisionCurrency.Usd, r.C.Currency, r.C.ChangesValue)),
                 new(Col("تاريخ العقد", Ct.Date), r => r.C.ContractDate),
                 new(Col("التصديق", Ct.Date, print: false), r => r.C.CertifiedDate),
                 new(Col("المباشرة", Ct.Date), r => r.C.CommencementDate),
                 new(Col("المدة (يوم)", Ct.Number, print: false), r => r.C.DurationDays),
-                new(Col("الإنجاز التعاقدي", Ct.Date), r => SupervisionRules.PlannedEnd(r.C.CommencementDate, r.C.DurationDays)),
+                new(Col("التمديد (يوم)", Ct.Number, print: false), r => r.C.ExtensionDays == 0 ? null : r.C.ExtensionDays),
+                new(Col("الإنجاز التعاقدي", Ct.Date), r => SupervisionRules.PlannedEnd(r.C.CommencementDate, r.C.DurationDays + r.C.ExtensionDays)),
                 new(Col("الانتهاء الفعلي", Ct.Date, print: false), r => r.C.ActualEndDate),
                 new(Col("التأخر (يوم)", Ct.Number), r => r.F.DelayDays > 0 ? r.F.DelayDays : null),
                 new(Col("المنقضي من المدة %", Ct.Number, print: false), r => r.F.ElapsedPercent),

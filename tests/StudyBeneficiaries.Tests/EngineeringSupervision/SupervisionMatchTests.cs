@@ -271,7 +271,7 @@ public sealed class SupervisionMatchTests : IDisposable
         var back = await _w.As(Head, new ReturnSupervisionContractCommand(contract.Id, new SupervisionReasonDto { Reason = "بند زائد" }));
         var form = ContractForm(project.Id, back.ContractorId, null, [.. back.Items.Take(1).Select(i => new SupervisionContractItemFormDto { Id = i.Id, Code = i.Code, Description = i.Description, Unit = i.Unit, Quantity = i.Quantity, UnitPrice = i.UnitPrice })]);
         form.Number = back.Number;
-        await Refused<InvalidOperationException>("بنود مذكورة في وثائق العقد (زيارات أو محاضر حصر أو مطابقات): 1.2", () => _w.As(Head, new UpdateSupervisionContractCommand(contract.Id, form)));
+        await Refused<InvalidOperationException>("بنود مذكورة في وثائق العقد (زيارات أو محاضر حصر أو مطابقات أو أوامر تغيير): 1.2", () => _w.As(Head, new UpdateSupervisionContractCommand(contract.Id, form)));
     }
 
     // ════════════════════ مطابقة المواد ════════════════════

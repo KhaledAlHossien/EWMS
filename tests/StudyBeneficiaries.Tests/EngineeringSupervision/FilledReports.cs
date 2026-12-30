@@ -12,7 +12,9 @@ public sealed class FilledReports : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await World.FillForReports();
+        var running = (await World.FillForReports()).Running;
+        await World.Changed(SupervisionWorld.ChangeForm(running.Id, SupervisionWorld.Line(running.Items[0].Id, 1)));
+        await World.Warned(SupervisionWorld.WarningForm(running.Id));
         World.AddUser(Unplaced, null, "بلا فرع", SupervisionWorld.AllSupervision);
     }
 

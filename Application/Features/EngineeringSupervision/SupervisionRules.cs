@@ -153,9 +153,10 @@ namespace Application.Features.EngineeringSupervision
                 ? (int)Math.Floor(Math.Max(0, (asOf.Date - start.Date).Days) * 100m / durationDays)
                 : null;
 
-        /// <summary>درجتا نهاية المدة في TimeAlert: اقتربت (بقي أسبوع أو أقل)، وانتهت والأعمال جارية</summary>
+        /// <summary>درجتا نهاية المدة في TimeAlert: اقتربت (بقي أسبوع أو أقل)، وانتهت والأعمال جارية. وبعدهما بلوغ غرامة التأخير سقفها</summary>
         public const int TimeEnding = 99;
         public const int TimeOver = 100;
+        public const int PenaltyCapped = 101;
         private const int TimeEndingDays = 7;
 
         /// <summary>درجة تنبيه المدة المستحقة اليوم لعقد قيد التنفيذ: 25 ثم 50 ثم 75 ثم درجتا النهاية؛ 0 = لا شيء بعد</summary>

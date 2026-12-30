@@ -38,6 +38,8 @@ namespace Application.Features.EngineeringSupervision.Lookups.Queries.GetEnums
                 ["findingStatus"] = Values<SupervisionFindingStatus>(SupervisionRules.Name),
                 ["followUpResult"] = Values<SupervisionFollowUpResult>(SupervisionRules.Name),
                 ["acceptanceResult"] = Values<SupervisionAcceptanceResult>(SupervisionRules.Name),
+                ["changeRequester"] = Values<SupervisionChangeRequester>(SupervisionRules.Name),
+                ["warningReason"] = Values<SupervisionWarningReason>(SupervisionRules.Name),
                 ["evaluationRecommendation"] = Values<SupervisionEvaluationRecommendation>(SupervisionRules.Name),
                 ["evaluationGrade"] = Values<SupervisionEvaluationGrade>(SupervisionRules.Name),
                 ["tenderPath"] = Values<SupervisionTenderPath>(SupervisionRules.Name),

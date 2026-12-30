@@ -77,6 +77,11 @@ namespace Application
             services.AddScoped<Application.Features.EngineeringSupervision.QualityReports.SupervisionQualityReportSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.PriceMatches.SupervisionPriceMatchSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.Penalties.SupervisionPenaltySupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Changes.SupervisionChangeMeter>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Changes.SupervisionChangeEffects>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Changes.SupervisionChangeSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Changes.SupervisionAnnexSupport>();
+            services.AddScoped<Application.Features.EngineeringSupervision.Warnings.SupervisionWarningSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.Acceptances.SupervisionAcceptanceSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.InvestmentHandovers.SupervisionInvestmentHandoverSupport>();
             services.AddScoped<Application.Features.EngineeringSupervision.Evaluations.SupervisionEvaluationSupport>();

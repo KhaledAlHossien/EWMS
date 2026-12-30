@@ -30,6 +30,9 @@ namespace Application.DTOs.Response.EngineeringSupervision
         /// </summary>
         public int? ContractStatusAtDate { get; set; }
         public string? ContractStatusAtDateName { get; set; }
+        /// <summary>مدة العقد وإنجازه التعاقدي في تاريخ الوثيقة: بأوامر التغيير التي اعتُمدت حتى ذلك اليوم وحدها</summary>
+        public int? DurationDaysAtDate { get; set; }
+        public DateTime? PlannedEndAtDate { get; set; }
 
         /// <summary>التواقيع بترتيبها على الورقة</summary>
         public List<SupervisionPrintSignatureDto> Signatures { get; set; } = [];

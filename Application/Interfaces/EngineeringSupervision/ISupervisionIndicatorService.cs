@@ -19,6 +19,12 @@ namespace Application.Interfaces.EngineeringSupervision
         /// <summary>المحجوز الآن بنوعه وعملته، وما ينتهي منه حتى <paramref name="expiringUntil"/></summary>
         Task<List<SupervisionHeldTotalRow>> GetHeldGuaranteesAsync(SupervisionIndicatorScope scope, DateTime expiringUntil);
         Task<List<SupervisionPenaltyIndicatorRow>> GetPenaltiesAsync(SupervisionIndicatorScope scope);
+        /// <summary>أوامر التغيير المعتمدة بتاريخ الأمر</summary>
+        Task<List<SupervisionChangeIndicatorRow>> GetChangesAsync(SupervisionIndicatorScope scope);
+        /// <summary>إنذارات المقاولين المعتمدة بتاريخ الإنذار</summary>
+        Task<List<SupervisionWarningIndicatorRow>> GetWarningsAsync(SupervisionIndicatorScope scope);
+        /// <summary>عقود الحد القائمة التي غيّرت الأوامر قيمتها (الآن، لا في المدى)</summary>
+        Task<List<SupervisionChangeLimitRow>> GetChangedContractsAsync(SupervisionIndicatorScope scope);
         /// <summary>الوثائق المؤرشفة بنوعها ومصدرها، قبل <paramref name="split"/> وبعده</summary>
         Task<List<SupervisionDocumentCountRow>> GetDocumentsAsync(SupervisionIndicatorScope scope, DateTime split);
         /// <summary>قُدّمت أو بُتّ فيها في المدى، أو ما زالت قيد الدراسة</summary>

@@ -142,8 +142,8 @@ public class SupervisionSigningRulesTests
         Assert.Contains("قبل المطابقة المالية", Problem(Facts(Kind.PriceMatch, SupervisionDocumentStatus.Draft, findings: 1)), StringComparison.Ordinal);
         Assert.Contains("قبل الاستلام النهائي", Problem(Facts(Kind.FinalAcceptance, SupervisionDocumentStatus.Draft, findings: 1, contract: Status.ProvisionallyAccepted)), StringComparison.Ordinal);
 
-        static SupervisionDocumentContent Content(int inspected = 0, int surveyed = 0, int materials = 0, int prices = 0, int missing = 0, bool archived = true, bool summary = false) =>
-            new(inspected, surveyed, materials, prices, missing, archived, summary);
+        static SupervisionDocumentContent Content(int inspected = 0, int surveyed = 0, int materials = 0, int prices = 0, int missing = 0, bool archived = true, bool summary = false, bool over = false) =>
+            new(inspected, surveyed, materials, prices, missing, archived, summary, over);
         Assert.NotNull(SupervisionDocumentRules.ContentProblem(Kind.QualityReport, Content()));
         Assert.Null(SupervisionDocumentRules.ContentProblem(Kind.QualityReport, Content(inspected: 1)));
         Assert.NotNull(SupervisionDocumentRules.ContentProblem(Kind.QuantitySurvey, Content()));
@@ -154,6 +154,10 @@ public class SupervisionSigningRulesTests
         Assert.NotNull(SupervisionDocumentRules.ContentProblem(Kind.FinalAcceptance, Content(archived: false)));
         Assert.Equal("بنود في البطاقة لم تُقيَّم: 29", SupervisionDocumentRules.ContentProblem(Kind.ContractorEvaluation, Content(missing: 29)));
         Assert.Null(SupervisionDocumentRules.ContentProblem(Kind.PenaltyLetter, Content()));
+        Assert.Contains("أمر التغيير لم يُعتمد", SupervisionDocumentRules.ContentProblem(Kind.ContractAnnex, Content(archived: false)), StringComparison.Ordinal);
+        Assert.Null(SupervisionDocumentRules.ContentProblem(Kind.ContractAnnex, Content()));
+        Assert.Contains("مهلة الإنذار انتهت", SupervisionDocumentRules.ContentProblem(Kind.ContractorWarning, Content(over: true)), StringComparison.Ordinal);
+        Assert.Null(SupervisionDocumentRules.ContentProblem(Kind.ContractorWarning, Content()));
     }
 
     [Fact]

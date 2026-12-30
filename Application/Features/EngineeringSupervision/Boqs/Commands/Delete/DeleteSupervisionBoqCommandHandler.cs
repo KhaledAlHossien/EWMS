@@ -24,7 +24,7 @@ namespace Application.Features.EngineeringSupervision.Boqs.Commands.Delete
             var boq = await _support.LoadAsync(request.Id, viewer);
             SupervisionRules.EnsureOpen(boq.Project);
             if (await _service.InUseAsync(boq.Id))
-                throw new InvalidOperationException($"النسخة V{boq.VersionNumber} مربوطة ببنود عقد أو عملية تعاقد — لا تُحذف. أضف نسخة أحدث إن تغيّرت الكميات");
+                throw new InvalidOperationException($"النسخة V{boq.VersionNumber} مربوطة ببنود عقد أو عملية تعاقد أو أمر تغيير — لا تُحذف. أضف نسخة أحدث إن تغيّرت الكميات");
             var (project, version) = (boq.Project, boq.VersionNumber);
             await _service.DeleteAsync(boq);
             await _kit.LogAsync(project, SupervisionEntityType.Boq, request.Id, SupervisionLogAction.Deleted, $"حذف النسخة V{version} من جدول الكميات");

@@ -20,7 +20,7 @@ namespace Infrastructure.Reports.EngineeringSupervision
 
         public override string Key => "supervision-penalties";
         public override string Title => "التأخير وغراماته";
-        public override string Description => "كتب الغرامة بأيامها ونسبتها ومبلغها، والعقود المتأخرة بلا كتاب بغرامة مقدّرة حتى اليوم (بلا أيام مبررة)";
+        public override string Description => "كتب الغرامة بأيامها ونسبتها ومبلغها، والعقود المتأخرة بلا كتاب بغرامة مقدّرة حتى اليوم";
         public override string Permission => "ExportSupervisionPenaltiesReport";
 
         public override async Task<List<ReportFilterDto>> GetFiltersAsync(Viewer viewer, CancellationToken ct)
@@ -100,19 +100,19 @@ namespace Infrastructure.Reports.EngineeringSupervision
             var f = run.Filters;
             var query = Db.SupervisionContracts.AsNoTracking().Where(c => (branch == null || c.Project.BranchId == branch)
                 && c.Status >= SupervisionContractStatus.Running && c.Status <= SupervisionContractStatus.ProvisionallyAccepted
-                && c.CommencementDate != null && c.CommencementDate.Value.AddDays(c.DurationDays) < (c.ActualEndDate ?? today)
+                && c.CommencementDate != null && c.CommencementDate.Value.AddDays(c.DurationDays + c.ExtensionDays) < (c.ActualEndDate ?? today)
                 && !Db.SupervisionPenalties.Any(p => p.Document.ContractId == c.Id && p.Document.Status != SupervisionDocumentStatus.Cancelled));
             if (f.Int(Project) is int project) query = query.Where(c => c.ProjectId == project);
             if (f.Int(Contractor) is int contractor) query = query.Where(c => c.ContractorId == contractor);
             return (await query.Select(c => new
             {
-                c.Id, c.Currency, c.Value, c.CommencementDate, c.DurationDays, c.ActualEndDate, c.DailyPenaltyPercent, c.PenaltyDoublesEveryDays, c.PenaltyCapPercent
+                c.Id, c.Currency, Value = c.Value + c.ChangesValue, c.CommencementDate, DurationDays = c.DurationDays + c.ExtensionDays, c.JustifiedDays, c.ActualEndDate, c.DailyPenaltyPercent, c.PenaltyDoublesEveryDays, c.PenaltyCapPercent
             }).ToListAsync(ct))
             .Select(c =>
             {
                 var (from, to) = (SupervisionRules.PlannedEnd(c.CommencementDate, c.DurationDays)!.Value, (c.ActualEndDate ?? today).Date);
-                var (calendar, fridays, percent, amount) = SupervisionPenaltyRules.Estimate(from, to, c.DailyPenaltyPercent, c.PenaltyDoublesEveryDays, c.PenaltyCapPercent, c.Value);
-                return new Row(c.Id, c.Currency, c.Value, null, null, null, from, to, calendar, fridays, 0,
+                var (calendar, fridays, percent, amount) = SupervisionPenaltyRules.Estimate(from, to, c.JustifiedDays, c.DailyPenaltyPercent, c.PenaltyDoublesEveryDays, c.PenaltyCapPercent, c.Value);
+                return new Row(c.Id, c.Currency, c.Value, null, null, null, from, to, calendar, fridays, c.JustifiedDays,
                     percent, c.PenaltyCapPercent, amount);
             });
         }

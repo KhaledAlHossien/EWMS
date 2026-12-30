@@ -15,6 +15,9 @@ namespace Application.Features.EngineeringSupervision.Indicators
         public required IReadOnlyList<SupervisionGuaranteeIndicatorRow> GuaranteeDecisions { get; init; }
         public required IReadOnlyList<SupervisionHeldTotalRow> HeldGuarantees { get; init; }
         public required IReadOnlyList<SupervisionPenaltyIndicatorRow> Penalties { get; init; }
+        public required IReadOnlyList<SupervisionChangeIndicatorRow> Changes { get; init; }
+        public required IReadOnlyList<SupervisionWarningIndicatorRow> Warnings { get; init; }
+        public required IReadOnlyList<SupervisionChangeLimitRow> ChangedContracts { get; init; }
         public required IReadOnlyList<SupervisionDocumentCountRow> Documents { get; init; }
         public required IReadOnlyList<SupervisionComplaintIndicatorRow> Complaints { get; init; }
         public required SupervisionReturnsRow Returns { get; init; }

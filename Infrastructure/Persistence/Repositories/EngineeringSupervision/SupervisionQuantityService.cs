@@ -51,7 +51,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     Code = l.ContractItem.Code,
                     Description = l.ContractItem.Description,
                     Unit = l.ContractItem.Unit,
-                    ContractQuantity = l.ContractItem.Quantity,
+                    ContractQuantity = l.ContractItem.Quantity + l.ContractItem.QuantityChange,
                     ExecutionQuantity = l.ExecutionQuantity,
                     SupervisionQuantity = l.SupervisionQuantity,
                     SurveyQuantity = l.SurveyQuantity,

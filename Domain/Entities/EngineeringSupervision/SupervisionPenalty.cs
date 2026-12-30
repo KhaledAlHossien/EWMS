@@ -14,7 +14,7 @@ namespace Domain.Entities.EngineeringSupervision
         public DateTime DelayTo { get; set; }
         public int CalendarDays { get; set; }
         public int FridayDays { get; set; }
-        /// <summary>أيام مبررة تُكتب حتى يصل نموذج أمر التغيير</summary>
+        /// <summary>من أوامر التغيير المؤرشفة للعقد</summary>
         public int JustifiedDays { get; set; }
 
         public decimal DailyPercent { get; set; }
@@ -24,6 +24,7 @@ namespace Domain.Entities.EngineeringSupervision
         /// <summary>ما طُبّق بعد السقف</summary>
         public decimal AppliedPercent { get; set; }
 
+        /// <summary>بعد أوامر التغيير</summary>
         public decimal ContractValue { get; set; }
         /// <summary>مجموع الكشوف النهائية إن عُرف</summary>
         public decimal? StatementsTotal { get; set; }

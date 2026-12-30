@@ -21,7 +21,7 @@ namespace Application.Interfaces.EngineeringSupervision
         /// <summary>له كفالات أو وثائق أو مرفقات (لا يُحذف)</summary>
         Task<bool> HasContentAsync(int contractId);
         /// <summary>بنوده المستعملة في محاضر الحصر أو مطابقة الكشوف أو الزيارات أو الملاحظات (لا تُحذف منه)</summary>
-        Task<HashSet<int>> GetUsedItemIdsAsync(int contractId);
+        Task<HashSet<int>> GetUsedItemIdsAsync(int contractId, int? exceptChangeId = null);
         Task AddAsync(SupervisionContract contract);
         Task UpdateAsync(SupervisionContract contract, byte[]? expectedRowVersion = null);
         Task DeleteAsync(SupervisionContract contract);

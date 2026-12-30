@@ -21,7 +21,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 .Include(d => d.Approvals).Include(d => d.Members)
                 .Include(d => d.Visit).Include(d => d.QuantityReport).Include(d => d.MaterialReport)
                 .Include(d => d.Acceptance!.CommitteeDocument.Members).Include(d => d.PriceMatch)
-                .Include(d => d.InvestmentHandover).Include(d => d.Penalty).Include(d => d.Evaluation)
+                .Include(d => d.InvestmentHandover).Include(d => d.Penalty).Include(d => d.Evaluation).Include(d => d.Warning)
+                .Include(d => d.AnnexOf!.Document)
+                .Include(d => d.Change!.Lines).ThenInclude(l => l.ContractItem)
                 .Include(d => d.Tender!.Project).Include(d => d.Session!.CommitteeDocument.Members).Include(d => d.Session!.RecommendedBid!.Contractor)
                 .Include(d => d.Award!.Session.CommitteeDocument.Members).Include(d => d.Award!.Session.Document.Members).Include(d => d.Award!.Bid.Contractor)
                 .AsSplitQuery()
@@ -64,6 +66,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                         ContractDate = d.Contract.ContractDate,
                         CertifiedDate = d.Contract.CertifiedDate,
                         DurationDays = d.Contract.DurationDays,
+                        ExtensionDays = d.Contract.ExtensionDays,
                         CommencementDate = d.Contract.CommencementDate,
                         ActualEndDate = d.Contract.ActualEndDate,
                         WarrantyStart = d.Contract.WarrantyStart,
@@ -178,6 +181,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             if (filter.BranchId is int branchId) query = query.Where(d => d.BranchId == branchId);
             if (filter.ProjectId is int projectId) query = query.Where(d => d.ProjectId == projectId);
             if (filter.ContractId is int contractId) query = query.Where(d => d.ContractId == contractId);
+            if (filter.ContractorId is int contractorId) query = query.Where(d => d.Contract!.ContractorId == contractorId);
             if (filter.TenderId is int tenderId) query = query.Where(d => d.TenderId == tenderId);
             if (filter.ValidNow)
             {
@@ -255,8 +259,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             };
         }
 
-        private Task<SupervisionDocumentContent> CountsAsync(int id) =>
-            _context.SupervisionDocuments.AsNoTracking().Where(d => d.Id == id).Select(d => new SupervisionDocumentContent(
+        private Task<SupervisionDocumentContent> CountsAsync(int id)
+        {
+            var today = DateTime.Today;
+            return _context.SupervisionDocuments.AsNoTracking().Where(d => d.Id == id).Select(d => new SupervisionDocumentContent(
                 _context.SupervisionVisitChecks.Count(c => c.VisitId == d.Id) + _context.SupervisionFindings.Count(f => f.OpenedInDocumentId == d.Id)
                     + _context.SupervisionFindingFollowUps.Count(f => f.DocumentId == d.Id),
                 _context.SupervisionQuantityLines.Count(l => l.ReportId == d.Id && l.SurveyQuantity != null),
@@ -267,8 +273,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 (d.Acceptance == null || d.Acceptance.CommitteeDocument.Status == SupervisionDocumentStatus.Archived)
                     && (d.PriceMatch == null || d.PriceMatch.QuantityReport.Document.Status == SupervisionDocumentStatus.Archived)
                     && (d.Session == null || d.Session.CommitteeDocument.Status == SupervisionDocumentStatus.Archived)
-                    && (d.Award == null || d.Award.Session.Document.Status == SupervisionDocumentStatus.Archived),
-                d.Summary != null, null)).FirstAsync();
+                    && (d.Award == null || d.Award.Session.Document.Status == SupervisionDocumentStatus.Archived)
+                    && (d.AnnexOf == null || d.AnnexOf.Document.Status == SupervisionDocumentStatus.Archived),
+                d.Summary != null, d.Warning != null && d.Warning.Deadline < today, null)).FirstAsync();
+        }
 
         public Task<bool> HasAttachmentsAsync(int id) => _context.SupervisionAttachments.AnyAsync(a => a.DocumentId == id);
 
@@ -314,6 +322,13 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 .Where(d => d.Status == SupervisionDocumentStatus.PendingSignatures || d.Status == SupervisionDocumentStatus.Archived);
             var built = document.Kind switch
             {
+                SupervisionDocumentKind.Commencement => live.Where(d => d.ContractId == contractId && (d.Kind == SupervisionDocumentKind.ChangeOrder
+                    || d.Kind == SupervisionDocumentKind.ContractAnnex)),
+                // آخر أمر معتمد وحده يُعاد مسودة: ما بعده قِيس عليه. والمطابقة قامت على بنوده وأسعاره إن غيّر شيئاً منها
+                SupervisionDocumentKind.ChangeOrder => live.Where(d => d.ChangeDocumentId == id
+                    || (d.ContractId == contractId && (d.Kind == SupervisionDocumentKind.PenaltyLetter
+                        || (d.Kind == SupervisionDocumentKind.PriceMatch && (document.Change!.ValueChange != 0 || document.Change.Lines.Count > 0))
+                        || (d.Change != null && d.Change.Sequence > document.Change!.Sequence)))),
                 SupervisionDocumentKind.EndOfWorks => live.Where(d => d.ContractId == contractId && (d.Kind == SupervisionDocumentKind.ProvisionalCommittee
                     || d.Kind == SupervisionDocumentKind.ProvisionalAcceptance || d.Kind == SupervisionDocumentKind.PenaltyLetter)),
                 // محضر مرفوض أُرشف بلا أثر لا يُبنى عليه شيء
@@ -340,7 +355,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 .Where(d => (d.Acceptance != null && d.Acceptance.CommitteeDocumentId == id) || (d.PriceMatch != null && d.PriceMatch.QuantityReportId == id)
                     || (d.MaterialReport != null && d.MaterialReport.QuantityReportId == id)
                     || (d.Session != null && d.Session.CommitteeDocumentId == id) || (d.Award != null && d.Award.SessionDocumentId == id)
-                    || d.AwardDocumentId == id)
+                    || d.AwardDocumentId == id || d.ChangeDocumentId == id)
                 .OrderBy(d => d.Id).Select(d => new SupervisionDependantRow(d.Kind, d.Number)).ToListAsync();
 
         public async Task AddAsync(SupervisionDocument document)

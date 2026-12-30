@@ -2,6 +2,7 @@ using Application.Common;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.Approvals;
+using Application.Features.EngineeringSupervision.Changes;
 using Application.Features.EngineeringSupervision.Contracts;
 using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
@@ -22,16 +23,18 @@ namespace Application.Features.EngineeringSupervision.Documents
         private readonly IUserService _users;
         private readonly SupervisionContractSupport _contracts;
         private readonly SupervisionApprovalSupport _approvals;
+        private readonly SupervisionChangeMeter _changes;
         private readonly SupervisionKit _kit;
 
         public SupervisionDocumentSupport(ISupervisionDocumentService service, ISupervisionNumberService numbers, IUserService users,
-            SupervisionContractSupport contracts, SupervisionApprovalSupport approvals, SupervisionKit kit)
+            SupervisionContractSupport contracts, SupervisionApprovalSupport approvals, SupervisionChangeMeter changes, SupervisionKit kit)
         {
             _service = service;
             _numbers = numbers;
             _users = users;
             _contracts = contracts;
             _approvals = approvals;
+            _changes = changes;
             _kit = kit;
         }
 
@@ -87,6 +90,9 @@ namespace Application.Features.EngineeringSupervision.Documents
             SupervisionDocumentKind.MaterialReport => "تقرير مطابقة المواد غير موجود",
             SupervisionDocumentKind.QualityReport => "تقرير لجنة الجودة غير موجود",
             SupervisionDocumentKind.PriceMatch => "مطابقة الكشوف غير موجودة",
+            SupervisionDocumentKind.ChangeOrder => "أمر التغيير غير موجود",
+            SupervisionDocumentKind.ContractAnnex => "ملحق العقد غير موجود",
+            SupervisionDocumentKind.ContractorWarning => "الإنذار غير موجود",
             SupervisionDocumentKind.ProvisionalAcceptance => "محضر الاستلام غير موجود",
             SupervisionDocumentKind.InvestmentHandover => "محضر التسليم للاستثمار غير موجود",
             SupervisionDocumentKind.PenaltyLetter => "كتاب الغرامة غير موجود",
@@ -277,19 +283,21 @@ namespace Application.Features.EngineeringSupervision.Documents
 
         /// <summary>ما تقرؤه قواعد دورة الوثيقة، من قاعدة البيانات كما هي الآن</summary>
         public async Task<SupervisionDocumentFacts> FactsAsync(SupervisionDocument document) =>
-            FactsOf(await _service.GetDtoAsync(document.Id, 0) ?? throw NotFound(document.Kind));
+            FactsOf(await _service.GetDtoAsync(document.Id, 0) ?? throw NotFound(document.Kind),
+                document.Kind == SupervisionDocumentKind.ChangeOrder ? await _changes.ProblemAsync(document) : null);
 
-        private static SupervisionDocumentFacts FactsOf(SupervisionDocumentDto dto) => new((SupervisionDocumentKind)dto.Kind, (SupervisionDocumentStatus)dto.Status,
+        private static SupervisionDocumentFacts FactsOf(SupervisionDocumentDto dto, string? changeProblem = null) => new((SupervisionDocumentKind)dto.Kind, (SupervisionDocumentStatus)dto.Status,
             dto.HasSignedScan, dto.ResultsEntered, dto.EffectiveDate, (SupervisionContractStatus?)dto.Contract?.Status, dto.Contract?.CommencementDate,
             dto.Contract?.ActualEndDate, dto.SignaturesCount - dto.SignedCount, dto.PaperSigners, dto.OpenFindings,
             dto.Tender is not { } tender ? null : new SupervisionTenderFacts((SupervisionTenderPath)tender.Path, (SupervisionTenderStatus)tender.Status,
                 (SupervisionTenderPhase?)tender.Phase, tender.HasPrices, (SupervisionBidStatus?)tender.WinnerStatus, (SupervisionBidStatus?)tender.ReserveStatus,
-                tender.AwardDeadline));
+                tender.AwardDeadline), changeProblem);
 
         /// <summary>الأسماء والأعلام (القائمة والتفاصيل)</summary>
-        public static SupervisionDocumentDto Complete(SupervisionDocumentDto dto, Viewer viewer)
+        /// <param name="changeProblem">ما يمنع أمر تغيير الآن: يُحسب من بنود عقده، فللتفاصيل وحدها</param>
+        public static SupervisionDocumentDto Complete(SupervisionDocumentDto dto, Viewer viewer, string? changeProblem = null)
         {
-            var facts = FactsOf(dto);
+            var facts = FactsOf(dto, changeProblem);
             var (kind, status) = (facts.Kind, facts.Status);
             var permissions = SupervisionDocumentRules.PermissionsOf(kind);
             dto.KindName = SupervisionRules.Name(kind);
@@ -301,7 +309,7 @@ namespace Application.Features.EngineeringSupervision.Documents
             if (dto.Contract is { } contract)
             {
                 contract.StatusName = SupervisionRules.Name((SupervisionContractStatus)contract.Status);
-                contract.PlannedEndDate = SupervisionRules.PlannedEnd(contract.CommencementDate, contract.DurationDays);
+                contract.PlannedEndDate = SupervisionRules.PlannedEnd(contract.CommencementDate, contract.CurrentDurationDays);
             }
 
             if (dto.Tender is { } tender)
@@ -336,8 +344,9 @@ namespace Application.Features.EngineeringSupervision.Documents
         /// <summary>رأس الوثيقة كاملاً: من عليها وأعضاء لجنتها وتواقيعها وما ينقصها وتنبيهاتها</summary>
         public async Task<SupervisionDocumentDto> HeaderAsync(int id, Viewer viewer)
         {
-            var dto = Complete(await _service.GetDtoAsync(id, viewer.Id) ?? throw NotFound(), viewer);
+            var dto = await _service.GetDtoAsync(id, viewer.Id) ?? throw NotFound();
             var kind = (SupervisionDocumentKind)dto.Kind;
+            Complete(dto, viewer, kind == SupervisionDocumentKind.ChangeOrder ? await _changes.ProblemAsync((await _service.GetByIdAsync(id))!) : null);
             if (!dto.IsElectronic) dto.People = (await _service.GetPeopleAsync([id])).GetValueOrDefault(id) ?? [];
             else if (dto.SignaturesCount > 0) dto.Signatures = await _approvals.SignaturesAsync(dto, viewer);
             if (SupervisionDocumentRules.HasMembers(kind)) dto.Members = await MembersAsync(id, kind, dto.BranchId);
@@ -349,6 +358,10 @@ namespace Application.Features.EngineeringSupervision.Documents
             dto.Warnings = await WarningsAsync(dto);
             return dto;
         }
+
+        /// <summary>رأسها بأسمائه وحده، بلا تواقيع ولا تنبيهات: وثيقة تُعرض داخل أخرى</summary>
+        public async Task<SupervisionDocumentDto> SummaryAsync(int id, Viewer viewer) =>
+            Complete(await _service.GetDtoAsync(id, viewer.Id) ?? throw NotFound(), viewer);
 
         /// <summary>أعضاء لجنة بأسماء أدوارهم، ومن منهم يوقّع محضرها في النظام (لجنة التنفيذ لا توقّع فيه شيئاً)</summary>
         public async Task<List<SupervisionCommitteeMemberDto>> MembersAsync(int documentId, SupervisionDocumentKind kind, int branchId)

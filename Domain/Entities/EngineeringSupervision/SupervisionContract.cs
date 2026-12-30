@@ -5,7 +5,8 @@ namespace Domain.Entities.EngineeringSupervision
 {
     /// <summary>
     /// عقد مع مقاول — محور الإشراف: للمشروع عقد أو أكثر (كهرباء وحدها، مصاعد وحدها…)، ولكل عقد شروطه المالية وبنوده وكفالاته.
-    /// القيمة الأصلية لا تتغير بعد التوقيع؛ أوامر التغيير والأيام المبررة سجلات مستقلة (حين تصل نماذجها).
+    /// القيمة والمدة الأصليتان لا تتغيران بعد التوقيع: أثر أوامر التغيير المؤرشفة في حقوله، وما يُحسب عليه العقد هو CurrentValue
+    /// و CurrentDurationDays.
     /// </summary>
     public class SupervisionContract : ISupervisionTerms, ISupervisionStatusDated
     {
@@ -61,7 +62,21 @@ namespace Domain.Entities.EngineeringSupervision
         public int WarrantyMonths { get; set; }
         public string? PaymentTerms { get; set; }
 
-        /// <summary>آخر تنبيه مدة أُرسل: 25، 50، 75، 99 اقتربت نهايتها، 100 انتهت (SupervisionRules.TimeAlert)</summary>
+        /// <summary>أثر أوامر التغيير المؤرشفة: مجموع قيمها (±)، وأيام التمديد (±)، والأيام المبررة. تكتبه أرشفة الأمر وإعادته مسودة</summary>
+        public decimal ChangesValue { get; set; }
+        public int ExtensionDays { get; set; }
+        public int JustifiedDays { get; set; }
+        /// <summary>
+        /// ما يُقارن بحد أوامر التغيير، كلٌّ وحده: قيمة ما زاد على الأصل وقيمة ما نقص عنه. بند زاد في أمر ونقص في آخر يُحسب صافيه
+        /// </summary>
+        public decimal ChangeIncreases { get; set; }
+        public decimal ChangeDecreases { get; set; }
+
+        /// <summary>القيمة والمدة بعد أوامر التغيير (في الذاكرة؛ والاستعلام يجمع حقليها)</summary>
+        public decimal CurrentValue => Value + ChangesValue;
+        public int CurrentDurationDays => DurationDays + ExtensionDays;
+
+        /// <summary>آخر تنبيه مدة أُرسل: 25، 50، 75، 99 اقتربت نهايتها، 100 انتهت، 101 بلغت غرامة تأخيره سقفها (SupervisionRules.TimeAlert)</summary>
         public int? TimeAlertPercent { get; set; }
         /// <summary>آخر تنبيه بموعد خطوته (توقيع، تصديق، أمر مباشرة، بدء العمل)؛ ما سبق StatusSince كان لخطوة قبلها</summary>
         public DateTime? StepAlertAt { get; set; }
