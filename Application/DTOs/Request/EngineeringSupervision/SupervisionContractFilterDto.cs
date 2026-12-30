@@ -5,6 +5,8 @@ namespace Application.DTOs.Request.EngineeringSupervision
         /// <summary>رقم العقد أو موضوعه أو المقاول أو كود المشروع أو اسمه</summary>
         public string? Search { get; set; }
         public int? Status { get; set; }
+        /// <summary>true = الموقّعة ولو انتهى أمرها (المستلم نهائياً والمفسوخ منها)، false = قيد الإعداد والملغاة</summary>
+        public bool? Signed { get; set; }
         public int? BranchId { get; set; }
         public int? ProjectId { get; set; }
         /// <summary>عقود مقاول واحد (صفحة المقاول)</summary>

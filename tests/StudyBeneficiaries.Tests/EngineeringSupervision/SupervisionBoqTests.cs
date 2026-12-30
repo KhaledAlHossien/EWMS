@@ -159,6 +159,7 @@ public sealed class SupervisionBoqTests : IDisposable
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _w.As(Stranger, new ExportSupervisionBoqQuery(boq.Id, true)));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _w.As(Stranger, new ImportSupervisionBoqCommand(project.Id, 1, ItemsFile.With(["1", null, "أ", "م", 1]), "a.xlsx", true)));
 
+        await _w.AddFinished(project.Id);
         await _w.As(Head, new ChangeSupervisionProjectStatusCommand(project.Id, new SupervisionProjectStatusFormDto { Status = 3 }));
         Assert.Contains("المشروع مكتمل", (await Assert.ThrowsAsync<InvalidOperationException>(() => _w.AddBoq(project.Id, ("1", 1, null)))).Message);
         await Assert.ThrowsAsync<InvalidOperationException>(() => _w.As(Head, new DeleteSupervisionBoqCommand(boq.Id)));

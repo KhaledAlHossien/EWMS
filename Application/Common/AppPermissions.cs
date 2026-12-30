@@ -555,9 +555,17 @@
             ["AnySupervisionPenaltyWrite"] = ["CreateSupervisionPenalty", "EditSupervisionPenalty"],
             ["AnySupervisionEvaluationCriteria"] = ["ViewSupervisionEvaluations", "CreateSupervisionEvaluation", "EditSupervisionEvaluation"],
             ["AnySupervisionSign"] = SupervisionSigners,
-            // خطوات الاستلام في عقد: لمن يرى العقد أو أي وثيقة منها
+            // خطوات الاستلام في عقد (بلا مبالغ): لمن يرى العقد أو أي وثيقة منها، ومن يعمل فيها أو يصله إشعار يفتحها — من يضيف وثائق
+            // العقد ومن يوقّعها، ومن يعدّل العقود أو الزيارات (تنبيهات مشروع بلا متابع)، ومن يبتّ في الكفالات أو حالة المقاول
             ["AnySupervisionAcceptanceProgress"] = ["ViewSupervisionContracts", "ViewSupervisionDocuments", "ViewSupervisionQuantities", "ViewSupervisionMaterials",
-                .. SupervisionAcceptanceViews],
+                .. SupervisionAcceptanceViews, "CreateSupervisionDocument", "CreateSupervisionQuantityReport", "CreateSupervisionMaterialReport",
+                "CreateSupervisionQualityReport", "CreateSupervisionPriceMatch", "CreateSupervisionAcceptance", "CreateSupervisionPenalty", "CreateSupervisionEvaluation",
+                "EditSupervisionContract", "EditSupervisionVisit", "DecideSupervisionGuarantee", "ChangeSupervisionContractorStatus", .. SupervisionSigners],
+            // قوائم نماذج الوثائق: لمن يُعدّ الوثيقة ولو لم يملك عرض ما تُبنى عليه (الرقم والتاريخ والحالة فقط)
+            ["AnySupervisionQuantityReportPick"] = ["ViewSupervisionQuantities", "CreateSupervisionPriceMatch", "EditSupervisionPriceMatch",
+                "CreateSupervisionMaterialReport", "EditSupervisionMaterialReport"],
+            ["AnySupervisionAcceptanceWrite"] = ["CreateSupervisionAcceptance", "EditSupervisionAcceptance"],
+            ["AnySupervisionTenderSessionWrite"] = ["CreateSupervisionTenderSession", "EditSupervisionTenderSession"],
             // الزيارات: من يراها كلها، ومن يُدخل نتائج زياراته هو (يرى زياراته وحدها)
             ["AnySupervisionVisitView"] = ["ViewSupervisionVisits", "EnterSupervisionVisitResults"],
             ["AnySupervisionVisitResults"] = ["EditSupervisionVisit", "EnterSupervisionVisitResults"],

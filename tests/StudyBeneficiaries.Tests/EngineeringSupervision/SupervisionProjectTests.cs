@@ -172,7 +172,8 @@ public sealed class SupervisionProjectTests : IDisposable
     public async Task Status_moves_need_reasons_and_lock_the_project()
     {
         var project = await _w.Open();
-        Assert.Equal([2, 3, 4], project.AllowedStatuses);
+        await _w.AddFinished(project.Id);
+        Assert.Equal([2, 3, 4], (await _w.Project(project.Id)).AllowedStatuses);
 
         Task Move(SupervisionProjectStatus to, string? reason = null) =>
             _w.As(Head, new ChangeSupervisionProjectStatusCommand(project.Id, new SupervisionProjectStatusFormDto { Status = (int)to, Reason = reason }));
@@ -197,6 +198,38 @@ public sealed class SupervisionProjectTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => Move(SupervisionProjectStatus.Running));
         await Move(SupervisionProjectStatus.Running, "أعمال إضافية");
         Assert.Equal(5, _w.LogOf(SupervisionEntityType.Project, project.Id).Count);   // فتح + أربعة تغييرات
+    }
+
+    [Fact]
+    public async Task A_project_is_completed_only_after_a_contract_was_carried_out_in_it()
+    {
+        var project = await _w.Open();
+        Task Move(SupervisionProjectStatus to) =>
+            _w.As(Head, new ChangeSupervisionProjectStatusCommand(project.Id, new SupervisionProjectStatusFormDto { Status = (int)to, Reason = "سبب" }));
+        async Task NotYet()
+        {
+            Assert.Equal([2, 4], (await _w.Project(project.Id)).AllowedStatuses);
+            Assert.StartsWith("ليس في المشروع عقد مستلم نهائياً أو مفسوخ", (await Assert.ThrowsAsync<InvalidOperationException>(() => Move(SupervisionProjectStatus.Completed))).Message);
+        }
+
+        await NotYet();   // بلا عقود
+        var contract = await _w.AddContract(project.Id);
+        void Becomes(SupervisionContractStatus status) => _w.Change(db => db.SupervisionContracts.Single(c => c.Id == contract.Id).Status = status);
+        Becomes(SupervisionContractStatus.Cancelled);
+        await NotYet();   // الملغى لا يُحسب
+
+        Becomes(SupervisionContractStatus.Terminated);
+        Assert.Equal((1, 0, 1), ((await _w.Project(project.Id)).ContractsCount, (await _w.Project(project.Id)).OpenContractsCount, (await _w.Project(project.Id)).ExecutedContractsCount));
+        Assert.Equal([2, 3, 4], (await _w.Project(project.Id)).AllowedStatuses);
+        await Move(SupervisionProjectStatus.Completed);
+        Assert.Equal("مكتمل", (await _w.Project(project.Id)).StatusName);
+
+        // ما اكتمل بلا عقد قبل هذه القاعدة يُعاد إلى جارٍ، ثم يُلغى
+        var old = await _w.Open(ProjectForm("E-2"));
+        _w.Change(db => db.SupervisionProjects.Single(p => p.Id == old.Id).Status = SupervisionProjectStatus.Completed);
+        Assert.Equal([1], (await _w.Project(old.Id)).AllowedStatuses);
+        await _w.As(Head, new ChangeSupervisionProjectStatusCommand(old.Id, new SupervisionProjectStatusFormDto { Status = 1, Reason = "أُكمل خطأً" }));
+        Assert.Equal([2, 4], (await _w.Project(old.Id)).AllowedStatuses);
     }
 
     [Fact]

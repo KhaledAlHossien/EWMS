@@ -25,6 +25,12 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public string? EndOfWorksNumber { get; set; }
         public DateTime? EndOfWorksDate { get; set; }
 
+        /// <summary>
+        /// «مرحلة المشروع» على الورقة: حالة العقد في تاريخ الوثيقة، محسوبة من تواريخه، فلا تتغير بما جرى بعدها. null = لا عقد
+        /// </summary>
+        public int? ContractStatusAtDate { get; set; }
+        public string? ContractStatusAtDateName { get; set; }
+
         /// <summary>التواقيع بترتيبها على الورقة</summary>
         public List<SupervisionPrintSignatureDto> Signatures { get; set; } = [];
     }

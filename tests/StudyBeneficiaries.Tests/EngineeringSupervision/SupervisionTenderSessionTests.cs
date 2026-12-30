@@ -18,6 +18,7 @@ using Application.Features.EngineeringSupervision.TenderSessions.Commands.Delete
 using Application.Features.EngineeringSupervision.TenderSessions.Commands.Update;
 using Application.Features.EngineeringSupervision.TenderSessions.Queries.GetAll;
 using Application.Features.EngineeringSupervision.TenderSessions.Queries.GetById;
+using Application.Features.EngineeringSupervision.TenderSessions.Queries.GetCommittees;
 using Domain.Enums.EngineeringSupervision;
 using Domain.Enums.Notifications;
 using FluentValidation;
@@ -103,6 +104,33 @@ public sealed class SupervisionTenderSessionTests : IDisposable
             session.CommitteeDocumentId = _w.Read(db => db.SupervisionDocuments.Single(d => d.Kind == Kind.FinancialOpeningCommittee).Id);
             await _w.AddSession(session);
         }));
+    }
+
+    [Fact]
+    public async Task The_committees_of_the_current_opening_are_offered_with_the_one_in_term()
+    {
+        await _w.AddOpeningCommittees();
+        var expired = OpeningCommitteeForm(Kind.TechnicalOpeningCommittee);
+        expired.ValidUntil = Day(-5);
+        var old = await _w.AddDocument(expired);
+        Task<List<SupervisionDocumentPickDto>> Pick(int id, int user = Head) => _w.As(user, new GetSupervisionTenderSessionCommitteesQuery(id));
+
+        var waiting = await _w.Announce(TenderForm((await _w.Open(ProjectForm("E-2"))).Id));
+        Assert.Empty(await Pick(waiting.Id));   // لم يبدأ الفض
+
+        var (tender, a, b) = await Opened();
+        var items = await Pick(tender.Id);
+        Assert.All(items, i => Assert.Equal((int)Kind.TechnicalOpeningCommittee, i.Kind));
+        Assert.Equal((2, 1), (items.Count, items.Count(i => i.IsDefault)));
+        Assert.Equal((false, Day(-5)), (items.Single(i => i.Id == old.Id).IsDefault, items.Single(i => i.Id == old.Id).ValidUntil));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Pick(tender.Id, Stranger));
+
+        // بعد مغلف الوثائق: المالية
+        await _w.Score(a.Id, Phase.Documents);
+        await _w.Score(b.Id, Phase.Documents);
+        await _w.HoldSession(tender.Id);
+        items = await Pick(tender.Id);
+        Assert.Equal(((int)Kind.FinancialOpeningCommittee, true), (items.Single().Kind, items.Single().IsDefault));
     }
 
     [Fact]

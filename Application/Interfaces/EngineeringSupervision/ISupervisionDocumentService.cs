@@ -28,6 +28,11 @@ namespace Application.Interfaces.EngineeringSupervision
         Task<bool> HasArchivedAsync(int contractId, IReadOnlyCollection<SupervisionDocumentKind> kinds);
         /// <summary>آخر وثيقة مؤرشفة من هذا النوع على العقد كما يُشار إليها؛ null = لا شيء</summary>
         Task<SupervisionPaperRow?> GetArchivedAsync(int contractId, SupervisionDocumentKind kind);
+        /// <summary>
+        /// قرارات تشكيل غير ملغاة من هذا النوع لقائمة الاختيار: لعقد، أو بلا عقد لفرع (لجنتا الفض). المؤرشف أولاً ثم ما ينتظر التواقيع،
+        /// والأحدث منها
+        /// </summary>
+        Task<List<SupervisionDocumentPickDto>> GetCommitteesAsync(SupervisionDocumentKind committee, int branchId, int? contractId);
         Task<int> CountOpenFindingsAsync(int contractId);
         /// <summary>آخر وثيقة غير ملغاة من هذا النوع على العقد غير <paramref name="exceptId"/>، بحالتها؛ null = لا شيء</summary>
         Task<SupervisionOtherDocumentRow?> GetOtherAsync(int contractId, SupervisionDocumentKind kind, int exceptId);

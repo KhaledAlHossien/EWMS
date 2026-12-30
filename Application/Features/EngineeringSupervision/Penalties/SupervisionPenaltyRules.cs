@@ -8,27 +8,46 @@ namespace Application.Features.EngineeringSupervision.Penalties
     /// </summary>
     public static class SupervisionPenaltyRules
     {
+        private const string NotCommenced = "لم تُسجَّل مباشرة هذا العقد — لا مدة يُحسب منها التأخير";
+        private const string NoDaysLeft = "كل أيام التأخير مبررة أو أيام جمعة — لا غرامة";
+        private const string NoTerms = "شروط العقد بلا غرامة تأخير (نسبتها اليومية أو سقفها صفر)";
+
+        /// <summary>ما يمنع كتاب غرامة للعقد أياً كان ما يُكتب فيه (null = لا مانع). عقد مفسوخ لم تُسجَّل نهايته تُكتب في الكتاب</summary>
+        public static string? CreateProblem(SupervisionContract contract)
+        {
+            if (SupervisionRules.PlannedEnd(contract.CommencementDate, contract.DurationDays) is not DateTime from) return NotCommenced;
+            if (contract.ActualEndDate is DateTime to)
+            {
+                if (to <= from) return NoDelay(from, to);
+                if ((to - from).Days == Fridays(from, to)) return NoDaysLeft;
+            }
+            return contract.DailyPenaltyPercent > 0 && contract.PenaltyCapPercent > 0 ? null : NoTerms;
+        }
+
+        private static string NoDelay(DateTime from, DateTime to) =>
+            $"لا تأخير في هذا العقد: انتهت أعماله في {to:yyyy/MM/dd} والإنجاز التعاقدي {from:yyyy/MM/dd}";
+
         /// <summary>يملأ أرقام الكتاب من العقد وما كُتب فيه (الأيام المبررة ومجموع الكشوف)</summary>
         /// <param name="typedEnd">آخر يوم في التأخير لعقد مفسوخ لم يُسجَّل انتهاء أعماله؛ يُهمل لغيره</param>
         public static void Calculate(SupervisionPenalty penalty, SupervisionContract contract, DateTime? typedEnd)
         {
             var from = SupervisionRules.PlannedEnd(contract.CommencementDate, contract.DurationDays)
-                ?? throw new InvalidOperationException("لم تُسجَّل مباشرة هذا العقد — لا مدة يُحسب منها التأخير");
+                ?? throw new InvalidOperationException(NotCommenced);
             var to = contract.ActualEndDate ?? typedEnd?.Date
                 ?? throw new InvalidOperationException("العقد مفسوخ ولم يُسجَّل انتهاء أعماله — اكتب آخر يوم في التأخير");
-            if (to <= from) throw new InvalidOperationException($"لا تأخير في هذا العقد: انتهت أعماله في {to:yyyy/MM/dd} والإنجاز التعاقدي {from:yyyy/MM/dd}");
+            if (to <= from) throw new InvalidOperationException(NoDelay(from, to));
 
             var calendar = (to - from).Days;
             var fridays = Fridays(from, to);
             var days = calendar - fridays - penalty.JustifiedDays;
             if (days < 0) throw new InvalidOperationException($"الأيام المبررة أكثر من أيام التأخير عدا أيام الجمعة ({calendar - fridays})");
-            if (days == 0) throw new InvalidOperationException("كل أيام التأخير مبررة أو أيام جمعة — لا غرامة");
+            if (days == 0) throw new InvalidOperationException(NoDaysLeft);
 
             (penalty.DelayFrom, penalty.DelayTo) = (from, to);
             (penalty.CalendarDays, penalty.FridayDays) = (calendar, fridays);
             (penalty.DailyPercent, penalty.DoublesEveryDays, penalty.CapPercent) = (contract.DailyPenaltyPercent, contract.PenaltyDoublesEveryDays, contract.PenaltyCapPercent);
             penalty.AppliedPercent = Percent(days, penalty.DailyPercent, penalty.DoublesEveryDays, penalty.CapPercent);
-            if (penalty.AppliedPercent == 0) throw new InvalidOperationException("شروط العقد بلا غرامة تأخير (نسبتها اليومية أو سقفها صفر)");
+            if (penalty.AppliedPercent == 0) throw new InvalidOperationException(NoTerms);
             penalty.ContractValue = contract.Value;
             penalty.BaseAmount = Math.Max(contract.Value, penalty.StatementsTotal ?? 0);
             penalty.Amount = AmountOf(penalty.BaseAmount, penalty.AppliedPercent);

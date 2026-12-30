@@ -71,6 +71,13 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     && d.Status == SupervisionDocumentStatus.Archived && d.EffectiveDate != null)
                 .Select(d => d.EffectiveDate).FirstOrDefaultAsync();
 
+        public async Task<Dictionary<SupervisionDocumentKind, DateTime>> GetAcceptedDatesAsync(int contractId) =>
+            (await _context.SupervisionDocuments.AsNoTracking()
+                .Where(d => d.ContractId == contractId && (d.Kind == SupervisionDocumentKind.ProvisionalAcceptance || d.Kind == SupervisionDocumentKind.FinalAcceptance)
+                    && d.Status == SupervisionDocumentStatus.Archived && d.EffectiveDate != null)
+                .Select(d => new { d.Kind, Date = d.EffectiveDate!.Value }).ToListAsync())
+            .GroupBy(d => d.Kind).ToDictionary(g => g.Key, g => g.Max(d => d.Date));
+
         public async Task<List<SupervisionProgressRow>> GetProgressAsync(int contractId, IReadOnlyCollection<SupervisionDocumentKind> kinds) =>
             (await _context.SupervisionDocuments.AsNoTracking()
                 .Where(d => d.ContractId == contractId && kinds.Contains(d.Kind) && d.Status != SupervisionDocumentStatus.Cancelled)

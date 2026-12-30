@@ -16,6 +16,9 @@ namespace Application.Features.EngineeringSupervision.Acceptances
         public static SupervisionDocumentKind CommitteeOf(SupervisionDocumentKind acceptance) =>
             acceptance == SupervisionDocumentKind.FinalAcceptance ? SupervisionDocumentKind.FinalCommittee : SupervisionDocumentKind.ProvisionalCommittee;
 
+        public static string NoCommittee(SupervisionDocumentKind committee) =>
+            $"لا {SupervisionRules.Name(committee)} لهذا العقد — أضفه أولاً: أعضاؤه هم من يوقّع المحضر";
+
         /// <summary>تقارير تسبق محضر الاستلام المؤقت؛ غيابها تنبيه لا منع</summary>
         public static readonly SupervisionDocumentKind[] Reports =
         [
