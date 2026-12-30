@@ -19,5 +19,7 @@ namespace Application.DTOs.Response.Identity
         /// <summary>الدخول موقوف مؤقتاً حتى (UTC) بعد محاولات خاطئة متكررة — فارغ إن لم يكن مقفلاً الآن</summary>
         public DateTime? LockedUntil { get; set; }
         public DateTime CreatedAt { get; set; }
+        /// <summary>له توقيع محفوظ يُطبع على ما يعتمده. في Auth/Me وحده (null في غيره)</summary>
+        public bool? HasSignature { get; set; }
     }
 }

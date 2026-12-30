@@ -88,5 +88,17 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public bool CanCancel { get; set; }
         public bool CanTerminate { get; set; }
         public bool CanAddGuarantee { get; set; }
+        /// <summary>عقد بالدولار: كتابة سعر الصرف أو تعديله (ExchangeRate)، قبل التوقيع وبعده</summary>
+        public bool CanSetExchangeRate { get; set; }
+
+        /// <summary>ما أستطيع إضافته إلى العقد في مرحلته الآن (وثائق الاستلام بأسباب منعها في SupervisionAcceptances/Progress)</summary>
+        public bool CanAddDocument { get; set; }
+        /// <summary>أنواع SupervisionDocuments/Create المقبولة لهذا العقد الآن؛ فارغة = canAddDocument لا</summary>
+        public List<int> AddableDocumentKinds { get; set; } = [];
+        public bool CanAddVisit { get; set; }
+        /// <summary>محضر حصر كميات (النوع 5)</summary>
+        public bool CanAddQuantityReport { get; set; }
+        /// <summary>مطابقة مواد دورية (النوع 7)</summary>
+        public bool CanAddMaterialReport { get; set; }
     }
 }

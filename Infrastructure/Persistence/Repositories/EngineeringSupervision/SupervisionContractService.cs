@@ -108,6 +108,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             if (filter.ProjectId is int projectId) query = query.Where(c => c.ProjectId == projectId);
             if (filter.ContractorId is int contractorId) query = query.Where(c => c.ContractorId == contractorId);
             if (filter.Status is int status) query = query.Where(c => (int)c.Status == status);
+            // مطابق لـ SupervisionDocumentRules.IsSigned
+            if (filter.Signed is bool signed)
+                query = query.Where(c => (c.Status != SupervisionContractStatus.Preparing && c.Status != SupervisionContractStatus.Cancelled) == signed);
             if (filter.From is DateTime from) query = query.Where(c => c.ContractDate >= from.Date);
             if (filter.To is DateTime to) query = query.Where(c => c.ContractDate <= to.Date);
             if (filter.Delayed)
@@ -159,6 +162,12 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         public Task<bool> NumberExistsAsync(string number, int? excludeId = null) =>
             _context.SupervisionContracts.AnyAsync(c => c.Number == number && c.Id != excludeId);
+
+        public Task<bool> HasSignedSypAsync(int projectId) =>
+            _context.SupervisionContracts.AnyAsync(c => c.ProjectId == projectId && c.Currency == SupervisionCurrency.Syp
+                && c.Status != SupervisionContractStatus.Preparing && c.Status != SupervisionContractStatus.Cancelled && c.Status != SupervisionContractStatus.Terminated);
+
+        public Task<bool> HasItemsAsync(int contractId) => _context.SupervisionContractItems.AnyAsync(i => i.ContractId == contractId);
 
         public async Task<bool> HasContentAsync(int contractId) =>
             await _context.SupervisionGuarantees.AnyAsync(g => g.ContractId == contractId)

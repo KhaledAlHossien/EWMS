@@ -1,6 +1,8 @@
+using Application.Features.EngineeringSupervision.Acceptances;
 using Application.Features.EngineeringSupervision.Approvals;
 using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
+using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
 
 namespace Application.Features.EngineeringSupervision.Documents
@@ -77,6 +79,36 @@ namespace Application.Features.EngineeringSupervision.Documents
                 default:
                     return null;
             }
+        }
+
+        // ════════════════════ حالة العقد يوم الوثيقة ════════════════════
+
+        /// <summary>
+        /// «مرحلة المشروع» على الورقة: حالة العقد في تاريخ الوثيقة من تواريخه، لا حالته الآن ولا يوم أُدخلت. ما تغيّره الوثيقة نفسها
+        /// يأتي بعدها، ومثله ما تلاها من خطوات الاستلام في اليوم نفسه.
+        /// </summary>
+        /// <param name="accepted">يوم الكشف في محضري الاستلام المعمول بهما</param>
+        public static SupervisionContractStatus StatusOn(SupervisionDocumentKind kind, DateTime date, SupervisionContract contract,
+            IReadOnlyDictionary<SupervisionDocumentKind, DateTime> accepted)
+        {
+            // المفسوخ والملغى لا ورقة لتاريخهما: من يوم سُجّلا
+            if (contract.Status is SupervisionContractStatus.Terminated or SupervisionContractStatus.Cancelled && contract.StatusSince.Date <= date.Date) return contract.Status;
+
+            bool Reached(DateTime? day, SupervisionDocumentKind by)
+            {
+                if (day == null || kind == by || day.Value.Date > date.Date) return false;
+                var own = Array.IndexOf(SupervisionAcceptanceRules.Steps, kind);
+                return day.Value.Date < date.Date || own < 0 || own > Array.IndexOf(SupervisionAcceptanceRules.Steps, by);
+            }
+            DateTime? Accepted(SupervisionDocumentKind by) => accepted.TryGetValue(by, out var day) ? day : null;
+
+            return Reached(Accepted(SupervisionDocumentKind.FinalAcceptance), SupervisionDocumentKind.FinalAcceptance) ? SupervisionContractStatus.FinallyAccepted
+                : Reached(Accepted(SupervisionDocumentKind.ProvisionalAcceptance), SupervisionDocumentKind.ProvisionalAcceptance) ? SupervisionContractStatus.ProvisionallyAccepted
+                : Reached(contract.ActualEndDate, SupervisionDocumentKind.EndOfWorks) ? SupervisionContractStatus.WorksEnded
+                : Reached(contract.CommencementDate, SupervisionDocumentKind.Commencement) ? SupervisionContractStatus.Running
+                : contract.CertifiedDate?.Date <= date.Date ? SupervisionContractStatus.AwaitingCommencement
+                : contract.ContractDate?.Date <= date.Date ? SupervisionContractStatus.AwaitingCertification
+                : SupervisionContractStatus.Preparing;
         }
 
         // ════════════════════ الإرسال للتوقيع ════════════════════

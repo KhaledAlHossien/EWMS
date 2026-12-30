@@ -158,7 +158,10 @@ namespace Application.Features.EngineeringSupervision.Attachments
 
         /// <summary>مرفق مشروع (أو ما في داخله) في سجل المشروع، ومرفق قرار لجنة فض في سجل فرعها، ومرفق المقاول تعديل في سجل المقاول</summary>
         public Task LogAsync(SupervisionAttachmentOwner owner, int attachmentId, SupervisionLogAction action, string title, Viewer viewer, string? details = null) =>
-            owner.Project != null ? _kit.LogAsync(owner.Project, SupervisionEntityType.Attachment, attachmentId, action, title, details)
+            // مرفق حُذف لا يُعرف بعدها لأي وثيقة كان: حذفه تعديل في سجل الوثيقة نفسها
+            action == SupervisionLogAction.Deleted && owner.Document is { } held
+                ? _kit.LogAsync(held.BranchId, held.ProjectId, SupervisionEntityType.Document, held.Id, SupervisionLogAction.Edited, title, details)
+            : owner.Project != null ? _kit.LogAsync(owner.Project, SupervisionEntityType.Attachment, attachmentId, action, title, details)
             : owner.Document is { } document ? _kit.LogAsync(document.BranchId, null, SupervisionEntityType.Attachment, attachmentId, action, title, details)
             : _kit.LogAsync(viewer.User.BranchId, null, owner.Type, owner.Id, SupervisionLogAction.Edited, title, details);
     }

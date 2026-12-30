@@ -244,6 +244,7 @@ public sealed class SupervisionTenderTests : IDisposable
         Assert.Equal((again.Number, false), ((await _w.Tender(tender.Id)).NextTenderNumber, (await _w.Tender(tender.Id)).CanRetender));
 
         Assert.Equal("ملغاة", (await _w.As(Head, new CancelSupervisionTenderCommand(again.Id, Reason("أُوقف المشروع")))).StatusName);
+        await _w.AddFinished(project.Id);
         await _w.As(Head, new ChangeSupervisionProjectStatusCommand(project.Id, Close(SupervisionProjectStatus.Completed)));
         Assert.Contains("يكون", (await Refused(() => _w.AddTender(TenderForm(project.Id)))) + " يكون");
         Assert.False((await _w.Tender(again.Id)).CanRetender);

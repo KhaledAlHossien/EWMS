@@ -9,15 +9,18 @@ namespace Application.Features.Users.Queries.GetMe
     {
         private readonly IUserService _userService;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IUserSignatureService _signatures;
         private readonly IMapper _mapper;
 
         public GetMeQueryHandler(
             IUserService userService,
             ICurrentUserService currentUserService,
+            IUserSignatureService signatures,
             IMapper mapper)
         {
             _userService = userService;
             _currentUserService = currentUserService;
+            _signatures = signatures;
             _mapper = mapper;
         }
 
@@ -26,7 +29,9 @@ namespace Application.Features.Users.Queries.GetMe
             var user = await _userService.GetWithDetailsAsync(_currentUserService.UserId)
                 ?? throw new KeyNotFoundException("المستخدم غير موجود");
 
-            return _mapper.Map<UserResponseDto>(user);
+            var dto = _mapper.Map<UserResponseDto>(user);
+            dto.HasSignature = await _signatures.GetCurrentIdAsync(user.Id) != null;
+            return dto;
         }
     }
 }

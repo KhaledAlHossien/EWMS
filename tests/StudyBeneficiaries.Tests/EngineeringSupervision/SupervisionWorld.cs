@@ -284,6 +284,14 @@ internal sealed partial class SupervisionWorld : IDisposable
     public async Task<SupervisionContractDto> AddContract(int projectId, decimal? value = 10_000m, params SupervisionContractItemFormDto[] items) =>
         await As(Head, new CreateSupervisionContractCommand(ContractForm(projectId, (await AddContractor($"مقاول {Guid.NewGuid():N}")).Id, value, items)));
 
+    /// <summary>عقد مستلم نهائياً: بلا واحد منه لا يُكمَل المشروع</summary>
+    public async Task<SupervisionContractDto> AddFinished(int projectId)
+    {
+        var contract = await AddContract(projectId);
+        Change(db => db.SupervisionContracts.Single(c => c.Id == contract.Id).Status = SupervisionContractStatus.FinallyAccepted);
+        return await Contract(contract.Id);
+    }
+
     public Task<SupervisionContractDto> Sign(int contractId, string? number = null) =>
         As(Head, new SignSupervisionContractCommand(contractId, new SupervisionContractSignFormDto { Number = number ?? $"ع-{contractId}", ContractDate = DateTime.Today.AddDays(-1) }));
 

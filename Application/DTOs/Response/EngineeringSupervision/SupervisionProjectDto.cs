@@ -54,6 +54,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int ContractsCount { get; set; }
         /// <summary>عقود لم ينتهِ أمرها (تمنع إكمال المشروع وإلغاءه)</summary>
         public int OpenContractsCount { get; set; }
+        /// <summary>عقود مستلمة نهائياً أو مفسوخة: لا يُكمَل المشروع بلا واحد منها على الأقل</summary>
+        public int ExecutedContractsCount { get; set; }
         /// <summary>كفالات محجوزة لم يُقرَّر أمرها، ومنها تأمينات عروض التعاقد (تمنع الإكمال)</summary>
         public int HeldGuaranteesCount { get; set; }
         /// <summary>رقم نسخة جدول الكميات المعمول بها؛ null = لا جدول</summary>
@@ -80,5 +82,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public bool CanImportBoq { get; set; }
         public bool CanAddContract { get; set; }
         public bool CanAddTender { get; set; }
+        /// <summary>إضافة وثيقة من SupervisionDocuments: للمشروع كله، أو لعقد من عقوده (addableDocumentKinds في العقد)</summary>
+        public bool CanAddDocument { get; set; }
     }
 }

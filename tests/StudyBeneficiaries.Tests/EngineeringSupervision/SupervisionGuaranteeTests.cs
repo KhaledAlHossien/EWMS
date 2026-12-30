@@ -116,6 +116,7 @@ public sealed class SupervisionGuaranteeTests : IDisposable
 
         // المكتمل لا كفالة محجوزة فيه، فلا تراجع حتى يُعاد إلى جارٍ
         await _w.As(Head, new ChangeSupervisionProjectStatusCommand(project.Id, new SupervisionProjectStatusFormDto { Status = 1, Reason = "س" }));
+        await _w.AddFinished(project.Id);
         await _w.As(Head, new ChangeSupervisionProjectStatusCommand(project.Id, new SupervisionProjectStatusFormDto { Status = 3 }));
         Assert.Empty((await Get(guarantee.Id)).AllowedStatuses);
         Assert.Contains("المشروع مكتمل", (await Assert.ThrowsAsync<InvalidOperationException>(() => Decide(guarantee.Id, SupervisionGuaranteeStatus.Held, "س"))).Message);

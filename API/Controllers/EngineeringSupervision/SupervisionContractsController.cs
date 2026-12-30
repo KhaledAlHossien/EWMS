@@ -9,6 +9,7 @@ using Application.Features.EngineeringSupervision.Contracts.Commands.Delete;
 using Application.Features.EngineeringSupervision.Contracts.Commands.ImportItems;
 using Application.Features.EngineeringSupervision.Contracts.Commands.ReturnToPreparation;
 using Application.Features.EngineeringSupervision.Contracts.Commands.SaveChecklist;
+using Application.Features.EngineeringSupervision.Contracts.Commands.SetExchangeRate;
 using Application.Features.EngineeringSupervision.Contracts.Commands.Sign;
 using Application.Features.EngineeringSupervision.Contracts.Commands.Terminate;
 using Application.Features.EngineeringSupervision.Contracts.Commands.Update;
@@ -23,7 +24,7 @@ namespace API.Controllers.EngineeringSupervision
 {
     /// <summary>
     /// فرع الإشراف — العقود (للمشروع عدة عقود). قيد الإعداد ← موقّع بانتظار التصديق ← مصدَّق بانتظار المباشرة ← قيد التنفيذ ← انتهت
-    /// أعماله؛ والأخيرتان من أرشفة أمر المباشرة وكتاب الانتهاء. البيانات والبنود تُعدَّل قيد الإعداد فقط.
+    /// أعماله؛ والأخيرتان من أرشفة أمر المباشرة وكتاب الانتهاء. البيانات والبنود تُعدَّل قيد الإعداد فقط (وسعر الصرف بعده أيضاً).
     /// </summary>
     [ApiController]
     [Route("api/SupervisionContracts")]
@@ -84,6 +85,12 @@ namespace API.Controllers.EngineeringSupervision
         [Authorize(Policy = "SignSupervisionContract")]
         public async Task<ActionResult<SupervisionContractDto>> Sign(int id, [FromBody] SupervisionContractSignFormDto dto)
             => Ok(await _mediator.Send(new SignSupervisionContractCommand(id, dto)));
+
+        /// <summary>سعر صرف عقد بالدولار، قبل التوقيع وبعده ما دام مشروعه مفتوحاً (canSetExchangeRate)</summary>
+        [HttpPut("ExchangeRate/{id:int}")]
+        [Authorize(Policy = "EditSupervisionContract")]
+        public async Task<ActionResult<SupervisionContractDto>> ExchangeRate(int id, [FromBody] SupervisionExchangeRateFormDto dto)
+            => Ok(await _mediator.Send(new SetSupervisionContractExchangeRateCommand(id, dto)));
 
         [HttpPut("Certify/{id:int}")]
         [Authorize(Policy = "SignSupervisionContract")]

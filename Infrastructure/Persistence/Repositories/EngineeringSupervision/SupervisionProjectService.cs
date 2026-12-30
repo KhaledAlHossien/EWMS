@@ -66,7 +66,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     g.Key,
                     Count = g.Count(),
                     Open = g.Count(c => c.Status != SupervisionContractStatus.FinallyAccepted
-                        && c.Status != SupervisionContractStatus.Terminated && c.Status != SupervisionContractStatus.Cancelled)
+                        && c.Status != SupervisionContractStatus.Terminated && c.Status != SupervisionContractStatus.Cancelled),
+                    Executed = g.Count(c => c.Status == SupervisionContractStatus.FinallyAccepted || c.Status == SupervisionContractStatus.Terminated)
                 }).ToDictionaryAsync(g => g.Key);
             var tenders = await _context.SupervisionTenders.Where(t => ids.Contains(t.ProjectId)).GroupBy(t => t.ProjectId)
                 .Select(g => new
@@ -95,7 +96,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             foreach (var row in rows)
             {
                 if (activity.TryGetValue(row.Id, out var last)) row.LastActivityAt = last;
-                if (contracts.TryGetValue(row.Id, out var signed)) (row.ContractsCount, row.OpenContractsCount) = (signed.Count, signed.Open);
+                if (contracts.TryGetValue(row.Id, out var signed)) (row.ContractsCount, row.OpenContractsCount, row.ExecutedContractsCount) = (signed.Count, signed.Open, signed.Executed);
                 if (documents.TryGetValue(row.Id, out var papers)) (row.DocumentsCount, row.DraftDocumentsCount) = (papers.Count, papers.Drafts);
                 if (boqs[row.Id].FirstOrDefault() is { } boq) (row.CurrentBoqId, row.CurrentBoqVersion) = (boq.Id, boq.VersionNumber);
                 if (tenders.TryGetValue(row.Id, out var offered)) (row.TendersCount, row.OpenTendersCount) = (offered.Count, offered.Open);

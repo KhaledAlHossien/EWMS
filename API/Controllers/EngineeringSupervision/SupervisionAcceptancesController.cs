@@ -6,6 +6,7 @@ using Application.Features.EngineeringSupervision.Acceptances.Commands.Delete;
 using Application.Features.EngineeringSupervision.Acceptances.Commands.Update;
 using Application.Features.EngineeringSupervision.Acceptances.Queries.GetAll;
 using Application.Features.EngineeringSupervision.Acceptances.Queries.GetById;
+using Application.Features.EngineeringSupervision.Acceptances.Queries.GetCommittees;
 using Application.Features.EngineeringSupervision.Acceptances.Queries.GetProgress;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -31,6 +32,12 @@ namespace API.Controllers.EngineeringSupervision
         [Authorize(Policy = "AnySupervisionAcceptanceProgress")]
         public async Task<ActionResult<SupervisionAcceptanceProgressDto>> Progress(int contractId)
             => Ok(await _mediator.Send(new GetSupervisionAcceptanceProgressQuery(contractId)));
+
+        /// <summary>قرارات تشكيل لجنة المحضر في العقد (الرقم والتاريخ والحالة) لنموذجه. kind=45 أو 48</summary>
+        [HttpGet("Committees/{contractId:int}")]
+        [Authorize(Policy = "AnySupervisionAcceptanceWrite")]
+        public async Task<ActionResult<List<SupervisionDocumentPickDto>>> Committees(int contractId, [FromQuery] int kind)
+            => Ok(await _mediator.Send(new GetSupervisionAcceptanceCommitteesQuery(contractId, kind)));
 
         /// <summary>المؤقت والنهائي؛ kind=45 أو 48 لأحدهما</summary>
         [HttpGet("GetAll")]

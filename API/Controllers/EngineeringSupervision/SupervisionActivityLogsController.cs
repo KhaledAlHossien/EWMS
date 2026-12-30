@@ -1,6 +1,7 @@
 using Application.DTOs.Response.Common;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.ActivityLogs.Queries.GetByContractor;
+using Application.Features.EngineeringSupervision.ActivityLogs.Queries.GetByDocument;
 using Application.Features.EngineeringSupervision.ActivityLogs.Queries.GetByProject;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -22,6 +23,11 @@ namespace API.Controllers.EngineeringSupervision
         [HttpGet("ByProject/{projectId:int}")]
         public async Task<ActionResult<PagedResultDto<SupervisionActivityLogDto>>> ByProject(int projectId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
             => Ok(await _mediator.Send(new GetSupervisionProjectLogQuery(projectId, page, pageSize)));
+
+        /// <summary>وثيقة وحدها، ومنها تواقيع ما قبل إعادة إرسالها. يحتاج أيضاً أن يحق له عرض الوثيقة</summary>
+        [HttpGet("ByDocument/{documentId:int}")]
+        public async Task<ActionResult<PagedResultDto<SupervisionActivityLogDto>>> ByDocument(int documentId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
+            => Ok(await _mediator.Send(new GetSupervisionDocumentLogQuery(documentId, page, pageSize)));
 
         /// <summary>يحتاج أيضاً صلاحية عرض المقاولين</summary>
         [HttpGet("ByContractor/{contractorId:int}")]

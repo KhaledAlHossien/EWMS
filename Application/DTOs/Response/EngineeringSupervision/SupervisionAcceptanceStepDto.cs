@@ -22,7 +22,10 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public bool Done { get; set; }
         /// <summary>أستطيع إضافة وثيقة منه الآن</summary>
         public bool CanCreate { get; set; }
-        /// <summary>ما يمنع إضافتها في مرحلة العقد الآن؛ null = لا مانع أو تمت</summary>
+        /// <summary>
+        /// ما يمنع إضافتها الآن: المشروع مقفل، أو مرحلة العقد، أو ينقصها ما تُبنى عليه (تقرير كميات مؤرشف، قرار اللجنة، تأخير).
+        /// null = لا مانع (وإن كان canCreate لا فالصلاحية تنقص)، أو تمت، أو لها وثيقة لم تُؤرشف بعد
+        /// </summary>
         public string? BlockedReason { get; set; }
     }
 }
