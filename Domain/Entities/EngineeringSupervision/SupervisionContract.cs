@@ -63,6 +63,8 @@ namespace Domain.Entities.EngineeringSupervision
 
         /// <summary>آخر تنبيه مدة أُرسل: 25، 50، 75، 99 اقتربت نهايتها، 100 انتهت (SupervisionRules.TimeAlert)</summary>
         public int? TimeAlertPercent { get; set; }
+        /// <summary>آخر تنبيه بموعد خطوته (توقيع، تصديق، أمر مباشرة، بدء العمل)؛ ما سبق StatusSince كان لخطوة قبلها</summary>
+        public DateTime? StepAlertAt { get; set; }
         /// <summary>متى بلغ المنفَّذ 80% من الكميات (ونُبّه عنه)</summary>
         public DateTime? QuantityAlertAt { get; set; }
         /// <summary>تنبيه قرب نهاية الضمان — المرحلة 3</summary>

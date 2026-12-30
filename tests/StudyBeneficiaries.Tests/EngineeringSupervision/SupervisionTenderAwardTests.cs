@@ -32,7 +32,7 @@ public sealed class SupervisionTenderAwardTests : IDisposable
 
     private static async Task<string> Refused(Func<Task> run) => (await Assert.ThrowsAsync<InvalidOperationException>(run)).Message;
 
-    private Task<SupervisionContractDto> CreateContract(int tenderId) => _w.As(Head, new CreateSupervisionTenderContractCommand(tenderId, new SupervisionStepDto()));
+    private Task<SupervisionContractDto> CreateContract(int tenderId) => _w.As(Head, new CreateSupervisionTenderContractCommand(tenderId, new SupervisionTenderContractFormDto()));
 
     [Fact]
     public async Task An_award_follows_the_minutes_or_explains_another_choice()
@@ -144,6 +144,12 @@ public sealed class SupervisionTenderAwardTests : IDisposable
         }));
         Assert.Equal(1, card.Missing);
 
+        // بنود بلا أسعار: تنبيه قيد الإعداد، ومنع عند التوقيع
+        const string unpriced = "بنود بلا سعر: 2 — اكتب أسعارها قبل التوقيع، أو احذفها إن كان العقد بقيمة إجمالية";
+        Assert.Contains(unpriced, contract.Warnings);
+        Assert.Equal(unpriced, await Refused(() => _w.Sign(contract.Id)));
+        contract = await _w.PriceItems(contract.Id, 500);
+        Assert.DoesNotContain(contract.Warnings, x => x.Contains("بلا سعر"));
         await _w.Sign(contract.Id);
         Assert.Equal(("وُقّع عقدها", 0), ((await _w.Tender(tender.Id)).StatusName, (await _w.Tender(tender.Id)).Warnings.Count));
         Assert.Contains("الإعداد", await Refused(() => _w.As(Head, new SaveSupervisionContractChecklistCommand(contract.Id, new SupervisionContractChecklistDto()))));
@@ -207,12 +213,19 @@ public sealed class SupervisionTenderAwardTests : IDisposable
         var (tender, _, _) = await _w.Awarded(TenderForm((await _w.Open()).Id));
         await _w.Notice(tender.Id, Day(5));
         Task<int> Run(DateTime now) => _w.Background<SupervisionAlerts, int>(a => a.RunAsync(now));
-        int Alerts() => _w.NotesOf(Follower).Count(n => n.Type == NotificationType.SupervisionTenderAlert);
+        List<string> Alerts(int user) => _w.NotesOf(user).Where(n => n.Type == NotificationType.SupervisionTenderAlert && n.RelatedEntityId == tender.Id).Select(n => n.Title).ToList();
+        _w.AddUser(28, Branch, "منشئ العقود", SupervisionPermissions.CreateContract);
+        _w.AddUser(29, Branch, "موقّع العقود", SupervisionPermissions.SignContract);
+        await Run(Day(1));
+        Assert.Empty(Alerts(Follower));
+        await Run(Day(2));
         await Run(Day(5).AddHours(10));
-        Assert.Equal(0, Alerts());
+        const string soon = "اقترب موعد توقيع عقد ترسية";
+        foreach (var user in new[] { Follower, 28, 29 }) Assert.Equal([soon], Alerts(user));   // لا عقد بعد: لمن ينشئه أيضاً
+        Assert.Contains("بقي 3 أيام) ولم يُنشأ العقد بعد", _w.NotesOf(29).Last().Message, StringComparison.Ordinal);
         await Run(Day(6));
         await Run(Day(7));
-        Assert.Equal(1, Alerts());
-        Assert.Contains(_w.NotesOf(Follower), n => n.Type == NotificationType.SupervisionTenderAlert && n.RelatedEntityId == tender.Id);
+        Assert.Equal([soon, "انتهت مهلة الفائز ولم يُوقَّع العقد"], Alerts(Follower));
+        Assert.Equal([soon], Alerts(29));
     }
 }

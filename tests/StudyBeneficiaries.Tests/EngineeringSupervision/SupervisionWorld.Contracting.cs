@@ -5,6 +5,7 @@ using Application.Features.EngineeringSupervision.Bids.Commands.Create;
 using Application.Features.EngineeringSupervision.Bids.Commands.EnterPrice;
 using Application.Features.EngineeringSupervision.Bids.Commands.Evaluate;
 using Application.Features.EngineeringSupervision.Bids.Queries.GetById;
+using Application.Features.EngineeringSupervision.Contracts.Commands.Update;
 using Application.Features.EngineeringSupervision.Guarantees.Commands.Create;
 using Application.Features.EngineeringSupervision.TenderAwards.Commands.Create;
 using Application.Features.EngineeringSupervision.Tenders.Commands.Announce;
@@ -46,6 +47,14 @@ internal sealed partial class SupervisionWorld
     public Task<SupervisionTenderDto> AddTender(SupervisionTenderFormDto form, int user = Head) => As(user, new CreateSupervisionTenderCommand(form));
 
     public Task<SupervisionTenderDto> Tender(int id, int user = Head) => As(user, new GetSupervisionTenderByIdQuery(id));
+
+    /// <summary>طلب في حالته من أيام، وإن كان مسودة مكتملة فمكتمل منها</summary>
+    public void SetTenderSince(int id, int daysAgo) => Change(db =>
+    {
+        var tender = db.SupervisionTenders.Single(t => t.Id == id);
+        tender.StatusSince = Day(-daysAgo);
+        if (tender.ReadyAt != null) tender.ReadyAt = Day(-daysAgo);
+    });
 
     /// <summary>طلب معتمد معلن؛ انتهى تقديمه قبل أيام ما لم يُحدَّد غير ذلك</summary>
     public async Task<SupervisionTenderDto> Announce(SupervisionTenderFormDto form, DateTime? closesAt = null)
@@ -171,6 +180,14 @@ internal sealed partial class SupervisionWorld
         await HoldSession(tender.Id, cheap.Id);
         await Approve((await AddAward(AwardForm(tender.Id, reserve: dear.Id))).Document.Id);
         return (await Tender(tender.Id), await Bid(cheap.Id), await Bid(dear.Id));
+    }
+
+    /// <summary>بنود عقد جاء من عرض بسعر إجمالي: كلها بهذا السعر</summary>
+    public async Task<SupervisionContractDto> PriceItems(int contractId, decimal price)
+    {
+        var contract = await Contract(contractId);
+        return await As(Head, new UpdateSupervisionContractCommand(contractId, ContractForm(contract.ProjectId, contract.ContractorId, null,
+            [.. contract.Items.Select(i => new SupervisionContractItemFormDto { Id = i.Id, BoqItemId = i.BoqItemId, Quantity = i.Quantity, UnitPrice = price })])));
     }
 
     /// <summary>إخطار الفائز ومهلته</summary>

@@ -321,6 +321,7 @@ namespace Application.Features.EngineeringSupervision
 
         public static string Name(SupervisionWaitingStep v) => v switch
         {
+            SupervisionWaitingStep.Completion => "استكمال الطلب",
             SupervisionWaitingStep.Approval => "اعتماد الطلب",
             SupervisionWaitingStep.Announcement => "الإعلان",
             SupervisionWaitingStep.Opening => "بدء فتح العروض",

@@ -457,6 +457,9 @@
         /// <summary>أعمال التعاقد غير عرضه: من يملك إحداها يعمل في العملية فيختار من قوائمها</summary>
         private static readonly string[] SupervisionTenderForms = ["CreateSupervisionTender", "EditSupervisionTender"];
 
+        /// <summary>لوحة التعاقد والمؤشرات: من يملك إحداهما وحدها تلزمه قوائم فلاترها</summary>
+        private static readonly string[] SupervisionDashboards = ["ViewSupervisionContractingDashboard", "ViewSupervisionIndicators"];
+
         /// <summary>تعديل محاضر الفض وكتب الترسية: إرسالها للتوقيع وسحبها ومرفقاتها</summary>
         private static readonly string[] SupervisionTenderPapers = ["EditSupervisionTenderSession", "EditSupervisionTenderAward"];
 
@@ -535,7 +538,7 @@
             // فرع الإشراف: القراءة المشتركة (المرفقات والقيم) لمن يرى أي سجل، ورفع مرفق أو حذفه بصلاحية تعديل صاحبه (يفحصها الـ handler)
             ["AnySupervisionView"] = ["ViewSupervisionProjects", "ViewSupervisionContracts", "ViewSupervisionContractors", "ViewSupervisionGuarantees",
                 "ViewSupervisionDocuments", "ViewSupervisionVisits", "EnterSupervisionVisitResults", "ViewSupervisionQuantities", "ViewSupervisionMaterials",
-                "ViewSupervisionTenders", .. SupervisionAcceptanceViews, .. SupervisionSigners],
+                "ViewSupervisionTenders", .. SupervisionAcceptanceViews, .. SupervisionSigners, .. SupervisionDashboards],
             ["AnySupervisionAttachmentWrite"] = ["EditSupervisionTender", "ReceiveSupervisionBid", .. SupervisionTenderPapers,
                 "EditSupervisionProject", "EditSupervisionContract", "EditSupervisionContractor", "EditSupervisionGuarantee",
                 "EditSupervisionDocument", "EditSupervisionVisit", "EnterSupervisionVisitResults", "EditSupervisionQuantityReport", "EditSupervisionMaterialReport",
@@ -578,7 +581,11 @@
             ["AnySupervisionExecutingBranchPick"] = ["ViewSupervisionExecutingBranches", "CreateSupervisionExecutingBranch", "EditSupervisionExecutingBranch",
                 "DeleteSupervisionExecutingBranch", "ViewSupervisionProjects", "CreateSupervisionProject", "EditSupervisionProject"],
             ["AnySupervisionContractorPick"] = ["ViewSupervisionContractors", "CreateSupervisionContractor", "EditSupervisionContractor",
-                "DeleteSupervisionContractor", "ChangeSupervisionContractorStatus", "CreateSupervisionContract", "EditSupervisionContract", "ReceiveSupervisionBid"],
+                "DeleteSupervisionContractor", "ChangeSupervisionContractorStatus", "CreateSupervisionContract", "EditSupervisionContract", "ReceiveSupervisionBid",
+                .. SupervisionDashboards],
+            // المشاريع (الكود والاسم والحالة): لمن يصفّي بها قائمته أو لوحته، أو يختار مشروع عمليته أو عقده
+            ["AnySupervisionProjectPick"] = ["ViewSupervisionProjects", "ViewSupervisionContracts", "ViewSupervisionGuarantees", "ViewSupervisionDocuments",
+                "ViewSupervisionVisits", "ViewSupervisionTenders", "CreateSupervisionContract", .. SupervisionTenderForms, .. SupervisionDashboards],
             ["AnySupervisionSettingsRead"] = ["ViewSupervisionSettings", "EditSupervisionSettings", "CreateSupervisionContract", "EditSupervisionContract", .. SupervisionTenderForms],
             // التعاقد: ما يبدأ به طلب جديد (شروط الإعدادات ومعايير المسار)
             ["AnySupervisionTenderWrite"] = SupervisionTenderForms,

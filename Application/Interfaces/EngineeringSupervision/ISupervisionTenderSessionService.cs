@@ -8,6 +8,10 @@ namespace Application.Interfaces.EngineeringSupervision
     public interface ISupervisionTenderSessionService
     {
         Task<Dictionary<int, SupervisionTenderSessionDto>> GetDtosAsync(IReadOnlyCollection<int> ids);
+        /// <summary>جدول العروض المثبَّت لمحضر مؤرشف</summary>
+        Task<List<SupervisionTenderSessionResult>> GetResultsAsync(int documentId);
+        /// <summary>عاد المحضر مسودة: يُمحى جدوله المثبَّت مع حفظه</summary>
+        Task ClearResultsAsync(int documentId);
         /// <summary>آخر قرار تشكيل من هذا النوع في الفرع يسري في هذا اليوم: المؤرشف أولاً، ثم ما ينتظر التوقيع أو المسودة</summary>
         Task<int?> FindCommitteeAsync(int branchId, SupervisionDocumentKind kind, DateTime day);
         /// <summary>قرار تشكيل غير ملغى من هذا النوع في الفرع، متتبَّع بأعضائه</summary>

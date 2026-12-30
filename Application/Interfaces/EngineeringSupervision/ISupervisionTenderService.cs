@@ -32,6 +32,8 @@ namespace Application.Interfaces.EngineeringSupervision
 
         /// <summary>يمسح نتيجة المغلف الفني من عروضها المتتبَّعة (تراجع عن محضر الوثائق): الناجح والراسب يعودان مؤهلين</summary>
         Task ClearTechnicalAsync(SupervisionTender tender);
+        /// <summary>إخطارات الترسية التي لم تُؤرشف، متتبَّعة</summary>
+        Task<List<SupervisionDocument>> GetOpenNoticesAsync(int id);
         Task AddAsync(SupervisionTender tender);
         /// <summary>العملية متتبَّعة، ومعها ما تغيّر في عروضها: حفظ واحد</summary>
         Task UpdateAsync(SupervisionTender tender, byte[]? expectedRowVersion = null);
@@ -41,11 +43,13 @@ namespace Application.Interfaces.EngineeringSupervision
 
         // ==================== التنبيه الدوري ====================
         /// <summary>
-        /// في الاستلام وينتهي تقديمها حتى <paramref name="closingUntil"/>، أو انتهت مهلة الاعتراض عليها أو مهلة فائزها قبل اليوم
+        /// في الاستلام وينتهي تقديمها حتى <paramref name="closingUntil"/>، أو مرساة وتنتهي مهلة فائزها حتى <paramref name="awardUntil"/>،
+        /// أو انتهت مهلة الاعتراض عليها أو مهلة فائزها قبل اليوم
         /// </summary>
-        Task<List<SupervisionTenderAlertRow>> GetAlertRowsAsync(DateTime closingUntil, DateTime today);
+        Task<List<SupervisionTenderAlertRow>> GetAlertRowsAsync(DateTime closingUntil, DateTime awardUntil, DateTime today);
         /// <summary>للفرع لجنة فض من هذا النوع سارية (قرار مؤرشف لم تنته مدته) في هذا اليوم</summary>
         Task<bool> HasCommitteeAsync(int branchId, SupervisionDocumentKind kind, DateTime day);
-        Task MarkAlertsAsync(int id, DateTime? committee, DateTime? opening, DateTime? deadline);
+        /// <summary>ما أُرسل منها وحده؛ وغيره يبقى كما هو</summary>
+        Task MarkAlertsAsync(int id, DateTime? committee = null, DateTime? opening = null, DateTime? signing = null, DateTime? deadline = null);
     }
 }

@@ -37,6 +37,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 Id = t.Id,
                 Number = t.Number,
                 Title = t.Title,
+                Scope = t.Scope,
                 Path = (int)t.Path,
                 Status = (int)t.Status,
                 ProjectId = t.ProjectId,
@@ -74,12 +75,14 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 OpensAt = t.OpensAt,
                 ClosesAt = t.ClosesAt,
                 ReceivingPlace = t.ReceivingPlace,
+                InquiryContact = t.InquiryContact,
                 ShortPeriodReason = t.ShortPeriodReason,
                 ObjectionEndsOn = t.ObjectionEndsOn,
                 AwardDeadline = t.AwardDeadline,
                 ClosingReason = t.ClosingReason,
                 ClosingCause = (int?)t.ClosingCause,
                 StatusSince = t.StatusSince,
+                ReadyAt = t.ReadyAt,
                 Attempt = t.Attempt,
                 PreviousTenderId = t.PreviousTenderId,
                 PreviousTenderNumber = t.PreviousTender == null ? null : t.PreviousTender.Number,
@@ -214,6 +217,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             }
         }
 
+        public Task<List<SupervisionDocument>> GetOpenNoticesAsync(int id) =>
+            _context.SupervisionDocuments.Where(d => d.TenderId == id && d.Kind == SupervisionDocumentKind.AwardNotice
+                && d.Status != SupervisionDocumentStatus.Archived && d.Status != SupervisionDocumentStatus.Cancelled).ToListAsync();
+
         public async Task AddAsync(SupervisionTender tender)
         {
             _context.SupervisionTenders.Add(tender);
@@ -240,12 +247,13 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         // ════════════════════ التنبيه الدوري ════════════════════
 
-        public async Task<List<SupervisionTenderAlertRow>> GetAlertRowsAsync(DateTime closingUntil, DateTime today) =>
+        public async Task<List<SupervisionTenderAlertRow>> GetAlertRowsAsync(DateTime closingUntil, DateTime awardUntil, DateTime today) =>
             (await _context.SupervisionTenders.AsNoTracking()
                 .Where(t => (t.Project.Status == SupervisionProjectStatus.Running || t.Project.Status == SupervisionProjectStatus.Suspended)
                     && ((t.Status == SupervisionTenderStatus.Receiving && t.ClosesAt <= closingUntil && t.OpeningAlertAt == null)
                         || (t.Status == SupervisionTenderStatus.ObjectionPeriod && t.ObjectionEndsOn < today && t.DeadlineAlertAt == null)
-                        || (t.Status == SupervisionTenderStatus.Awarded && t.AwardDeadline < today && t.DeadlineAlertAt == null)))
+                        || (t.Status == SupervisionTenderStatus.Awarded && t.AwardDeadline < today && t.DeadlineAlertAt == null)
+                        || (t.Status == SupervisionTenderStatus.Awarded && t.AwardDeadline >= today && t.AwardDeadline <= awardUntil && t.SigningAlertAt == null)))
                 .Select(t => new
                 {
                     t.Id,
@@ -270,11 +278,12 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             _context.SupervisionDocuments.AnyAsync(d => d.BranchId == branchId && d.Kind == kind && d.Status == SupervisionDocumentStatus.Archived
                 && d.DocumentDate <= day.Date && (d.ValidUntil == null || d.ValidUntil >= day.Date));
 
-        public Task MarkAlertsAsync(int id, DateTime? committee, DateTime? opening, DateTime? deadline) =>
+        public Task MarkAlertsAsync(int id, DateTime? committee = null, DateTime? opening = null, DateTime? signing = null, DateTime? deadline = null) =>
             MarkAsync(_context.SupervisionTenders.Where(t => t.Id == id), t =>
             {
                 t.CommitteeAlertAt = committee ?? t.CommitteeAlertAt;
                 t.OpeningAlertAt = opening ?? t.OpeningAlertAt;
+                t.SigningAlertAt = signing ?? t.SigningAlertAt;
                 t.DeadlineAlertAt = deadline ?? t.DeadlineAlertAt;
             });
     }

@@ -14,6 +14,8 @@ namespace Application.Features.EngineeringSupervision.Tenders
         {
             RuleFor(x => x.Title).Must(v => !string.IsNullOrWhiteSpace(v)).WithMessage("موضوع التعاقد مطلوب")
                 .MaximumLength(200).WithMessage("موضوع التعاقد بحد أقصى 200 حرف");
+            RuleFor(x => x.Scope).MaximumLength(2000).WithMessage("نطاق الأعمال بحد أقصى 2000 حرف");
+            RuleFor(x => x.InquiryContact).MaximumLength(200).WithMessage("جهة الاستفسار بحد أقصى 200 حرف");
             RuleFor(x => x.Path).Must(v => Enum.IsDefined((SupervisionTenderPath)v)).WithMessage(PathMessage);
             RuleFor(x => x.RequestingParty).Must(v => !string.IsNullOrWhiteSpace(v)).WithMessage("الجهة الطالبة مطلوبة")
                 .MaximumLength(200).WithMessage("الجهة الطالبة بحد أقصى 200 حرف");

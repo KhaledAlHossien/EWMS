@@ -28,7 +28,7 @@ namespace Infrastructure.Reports.EngineeringSupervision
         public override async Task<List<ReportFilterDto>> GetFiltersAsync(Viewer viewer, CancellationToken ct)
         {
             var filters = await ScopeFiltersAsync(viewer, ct);
-            filters.Add(EnumFilter<SupervisionWaitingStep>(Step, "الخطوة", SupervisionRules.Name));
+            filters.Add(EnumFilter(Step, "الخطوة", SupervisionRules.Name, SupervisionWaitingRules.Steps));
             filters.Add(Select(All, "ضمن المهلة أيضاً", YesOnly("كل ما ينتظر، ولو لم يتأخر")));
             return filters;
         }

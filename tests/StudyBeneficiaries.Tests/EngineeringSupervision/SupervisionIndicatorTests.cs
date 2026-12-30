@@ -34,7 +34,7 @@ public sealed class SupervisionIndicatorTests : IDisposable
         var (tender, winner, _) = await _w.Awarded(TenderForm(project.Id));
         _w.Change(db => db.SupervisionTenders.Single(t => t.Id == tender.Id).SecretValue = 9_600);
         await _w.Notice(tender.Id);
-        var contract = await _w.As(Head, new CreateSupervisionTenderContractCommand(tender.Id, new SupervisionStepDto()));
+        var contract = await _w.As(Head, new CreateSupervisionTenderContractCommand(tender.Id, new SupervisionTenderContractFormDto()));
         await _w.Sign(contract.Id);
         return (project.Id, contract.Id, tender, winner);
     }

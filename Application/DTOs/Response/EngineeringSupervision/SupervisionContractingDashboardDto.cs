@@ -24,7 +24,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         /// <summary>أقدم المتعثر (عشرة على الأكثر)؛ وكلها في SupervisionDashboards/Waiting</summary>
         public List<SupervisionWaitingDto> Stalled { get; set; } = [];
 
-        /// <summary>المواعيد ضمن المدة وما فات منها ولم يُعالج، الأقرب أولاً (50 على الأكثر)</summary>
+        /// <summary>ما فات ولم يُعالج (الأقدم أولاً، 50 على الأكثر)، ثم ما يحين ضمن المدة (الأقرب أولاً، 50 على الأكثر)</summary>
         public List<SupervisionDeadlineDto> Deadlines { get; set; } = [];
         public int DeadlinesTotal { get; set; }
         public int OverdueDeadlines { get; set; }

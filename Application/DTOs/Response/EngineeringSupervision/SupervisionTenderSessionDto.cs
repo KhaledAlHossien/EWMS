@@ -6,6 +6,9 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public SupervisionDocumentDto Document { get; set; } = new();
         public int Phase { get; set; }
         public string PhaseName { get; set; } = string.Empty;
+        /// <summary>عملة العملية: أسعار عروض المحضر وتأميناتها</summary>
+        public int Currency { get; set; }
+        public string CurrencyName { get; set; } = string.Empty;
 
         /// <summary>قرار تشكيل اللجنة (رقم ورقته وإلا رقم النظام) ومدته</summary>
         public int CommitteeDocumentId { get; set; }
@@ -27,7 +30,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public string? RecommendedName { get; set; }
         public bool? IsUnanimous { get; set; }
 
-        /// <summary>العروض ونتائجها في هذه المرحلة — في التفاصيل فقط</summary>
+        /// <summary>العروض ونتائجها في هذه المرحلة، في التفاصيل فقط. لمحضر مؤرشف: كما كانت يوم اعتماده، لا كما صارت بعده</summary>
         public List<SupervisionBidDto> Bids { get; set; } = [];
     }
 }

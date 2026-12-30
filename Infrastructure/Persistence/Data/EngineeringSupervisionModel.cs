@@ -37,7 +37,7 @@ namespace Infrastructure.Persistence.Data
                 {
                     t.HasCheckConstraint("CK_SupervisionSettings_Percents", Percents);
                     t.HasCheckConstraint("CK_SupervisionSettings_Days",
-                        "[WarrantyMonths] >= 0 AND [StaleProjectDays] > 0 AND [VisitEntryDays] > 0 " +
+                        "[WarrantyMonths] >= 0 AND [StaleProjectDays] > 0 AND [VisitEntryDays] > 0 AND [ContractorStartDays] > 0 " +
                         "AND [GuaranteeFirstAlertDays] > [GuaranteeSecondAlertDays] AND [GuaranteeSecondAlertDays] >= 0");
                     t.HasCheckConstraint("CK_SupervisionSettings_Contracting",
                         "[MinAnnouncementDays] >= 0 AND [OfferValidityDays] >= 0 AND [ObjectionDays] >= 0 AND [CommitteeValidityMonths] > 0 AND [StepTargetDays] > 0 " +
@@ -296,6 +296,7 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.Contract).WithMany().HasForeignKey(x => x.ContractId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.Tender).WithMany().HasForeignKey(x => x.TenderId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(x => x.NoticeOf).WithMany().HasForeignKey(x => x.AwardDocumentId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(x => x.Number).IsUnique();
                 e.HasIndex(x => new { x.BranchId, x.Kind, x.DocumentDate });
@@ -314,7 +315,7 @@ namespace Infrastructure.Persistence.Data
                     // قرارا لجنتي الفض لكل عمليات الفرع؛ والمحضر وكتاب الترسية وإخطارها لعملية
                     t.HasCheckConstraint("CK_SupervisionDocuments_Owner",
                         "([Kind] IN (60, 61) OR [ProjectId] IS NOT NULL) AND ([Kind] NOT IN (62, 63, 64) OR [TenderId] IS NOT NULL) " +
-                        "AND ([Kind] NOT IN (60, 61, 64) OR [ValidUntil] IS NOT NULL)");
+                        "AND ([Kind] NOT IN (60, 61, 64) OR [ValidUntil] IS NOT NULL) AND ([Kind] = 64 OR [AwardDocumentId] IS NULL)");
                     t.HasCheckConstraint("CK_SupervisionDocuments_Effective", "[Status] <> 3 OR [Kind] NOT IN (3, 8) OR [EffectiveDate] IS NOT NULL");
                     // المرفوضة (4) والملغاة (5) بسبب دائماً
                     t.HasCheckConstraint("CK_SupervisionDocuments_Reason", "[Status] NOT IN (4, 5) OR [StatusReason] IS NOT NULL");

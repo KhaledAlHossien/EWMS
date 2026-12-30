@@ -1,6 +1,7 @@
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -68,6 +69,12 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         public async Task<SupervisionGuaranteeDto?> GetDtoAsync(int id) => (await RowsAsync([id])).SingleOrDefault();
 
+        // متى تنتهي الحاجة إلى تأمين: من القاعدتين نفسيهما اللتين تحسب بهما اللوحة (SupervisionDeadlineRules.IsReleasable)
+        private static readonly SupervisionContractStatus[] ClosedContracts = [.. Enum.GetValues<SupervisionContractStatus>().Where(SupervisionRules.IsClosed)];
+        private static readonly SupervisionTenderStatus[] ClosedTenders = [.. Enum.GetValues<SupervisionTenderStatus>().Where(SupervisionTenderRules.IsClosed)];
+        private static readonly SupervisionBidStatus[] OutOfRace =
+            [.. Enum.GetValues<SupervisionBidStatus>().Where(b => !SupervisionTenderRules.StillCompeting(SupervisionTenderStatus.Receiving, b))];
+
         public async Task<(List<SupervisionGuaranteeDto> Items, int Total)> SearchAsync(SupervisionGuaranteeFilterDto filter, int? branchLimit, DateTime today, int page, int pageSize)
         {
             var all = _context.SupervisionGuarantees.AsQueryable();
@@ -76,6 +83,12 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             if (filter.BidId is int bidId) all = all.Where(g => g.BidId == bidId);
             if (filter.Status is int status) all = all.Where(g => (int)g.Status == status);
             if (filter.Kind is int kind) all = all.Where(g => (int)g.Kind == kind);
+            if (filter.Currency is int currency) all = all.Where(g => (int)g.Currency == currency);
+            if (filter.Expired is bool expired)
+            {
+                var day = today.Date;
+                all = all.Where(g => g.Status == SupervisionGuaranteeStatus.Held && (g.ExpiryDate != null && g.ExpiryDate < day) == expired);
+            }
             if (filter.ExpiringWithinDays is int days)
             {
                 var limit = today.Date.AddDays(Math.Clamp(days, 0, 3650));
@@ -94,6 +107,12 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             {
                 ofContracts = ofContracts.Where(x => x.Contract.ProjectId == projectId);
                 ofBids = ofBids.Where(x => x.Bid.Tender.ProjectId == projectId);
+            }
+            if (filter.Releasable is bool releasable)
+            {
+                ofContracts = ofContracts.Where(x => x.Guarantee.Status == SupervisionGuaranteeStatus.Held && ClosedContracts.Contains(x.Contract.Status) == releasable);
+                ofBids = ofBids.Where(x => x.Guarantee.Status == SupervisionGuaranteeStatus.Held
+                    && (ClosedTenders.Contains(x.Bid.Tender.Status) || OutOfRace.Contains(x.Bid.Status)) == releasable);
             }
             if (!string.IsNullOrWhiteSpace(filter.Search))
             {

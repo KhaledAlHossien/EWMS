@@ -51,10 +51,11 @@ namespace Application.Features.EngineeringSupervision.Dashboards.Queries.GetCont
                 ContractsTotal = contracts.Count,
                 WaitingTotal = waiting.Count,
                 LateTotal = late.Count,
-                WaitingSteps = waiting.GroupBy(w => w.Step).OrderBy(g => g.Key)
+                WaitingSteps = waiting.GroupBy(w => w.Step).OrderBy(g => SupervisionWaitingRules.Order(g.Key))
                     .Select(g => new SupervisionWaitingStepDto((int)g.Key, SupervisionRules.Name(g.Key), g.Count(), lateSteps.GetValueOrDefault(g.Key))).ToList(),
                 Stalled = await _waiting.CompleteAsync(late.Take(MaxStalled).ToList(), now),
-                Deadlines = deadlines.Take(MaxDeadlines).ToList(),
+                // لكل منهما حدّه: كثرة ما فات لا تُخفي ما اقترب
+                Deadlines = [.. deadlines.Where(d => d.IsOverdue).Take(MaxDeadlines), .. deadlines.Where(d => !d.IsOverdue).Take(MaxDeadlines)],
                 DeadlinesTotal = deadlines.Count,
                 OverdueDeadlines = deadlines.Count(d => d.IsOverdue),
                 Guarantees = SupervisionDeadlineRules.Summary(guarantees, now, horizon)

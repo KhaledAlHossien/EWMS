@@ -27,6 +27,10 @@ namespace Application.Features.EngineeringSupervision.Tenders
             await _kit.NotifyAsync((await _kit.HoldersAsync(tender.Project.BranchId, permissions)).Select(u => u.Id).Where(told.Add).ToList(),
                 NotificationType.SupervisionTenderStep, title, Text(tender, message), SupervisionKit.TenderNotice, tender.Id, now);
 
+        /// <summary>اكتملت المسودة (بإضافتها أو تعديلها أو إعادة طرحها): لمن يعتمدها. الناقصة تنتظر من أعدّها فلا يُخبر بها</summary>
+        public Task ReadyAsync(SupervisionTender tender, Viewer viewer, DateTime now) =>
+            StepAsync(tender, [viewer.Id], "طلب تعاقد ينتظر الاعتماد", "اكتمل الطلب، ويُعتمد ليُعلن عنه", now, SupervisionPermissions.ApproveTender);
+
         /// <summary>حُسم شيء في العملية: لمتابع المشروع، وإلا لمن يعدّل طلبات التعاقد</summary>
         public async Task ProgressAsync(SupervisionTender tender, HashSet<int> told, string title, string message, DateTime now) =>
             await _kit.NotifyAsync((await _kit.FollowerOrHoldersAsync(tender.Project.FollowerUserId, tender.Project.BranchId, SupervisionPermissions.EditTender))

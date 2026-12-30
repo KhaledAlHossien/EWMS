@@ -135,7 +135,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             return rows.ToDictionary(r => r.Dto.Id, r => r.Dto);
         }
 
-        /// <summary>أُدخل سعر في عمليتها؛ ومهلة الفائز لآخر إخطار مؤرشف وحده (ما قبله لترسية انسحب فائزها)</summary>
+        /// <summary>أُدخل سعر في عمليتها؛ ومهلة الفائز لآخر إخطار مؤرشف وحده (ما قبله لترسية انسحب فائزها)، ومع كل إخطار كتاب ترسيته</summary>
         private async Task AddTenderFactsAsync(List<SupervisionDocumentDto> documents)
         {
             if (documents.Count == 0) return;
@@ -145,9 +145,27 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             var latest = documents.All(d => d.Kind != notice || d.Status != archived) ? [] : await _context.SupervisionDocuments
                 .Where(d => d.TenderId != null && ids.Contains(d.TenderId.Value) && d.Kind == SupervisionDocumentKind.AwardNotice && d.Status == SupervisionDocumentStatus.Archived)
                 .GroupBy(d => d.TenderId!.Value).Select(g => new { g.Key, Id = g.Max(d => d.Id) }).ToDictionaryAsync(g => g.Key, g => g.Id);
+            var noticeIds = documents.Where(d => d.Kind == notice).Select(d => d.Id).ToList();
+            var awards = noticeIds.Count == 0 ? [] : await _context.SupervisionDocuments.AsNoTracking().Where(d => noticeIds.Contains(d.Id) && d.AwardDocumentId != null)
+                .Select(d => new
+                {
+                    d.Id,
+                    Award = new SupervisionDocumentAwardDto
+                    {
+                        DocumentId = d.NoticeOf!.DocumentId,
+                        Number = d.NoticeOf.Document.PaperNumber ?? d.NoticeOf.Document.Number,
+                        DocumentDate = d.NoticeOf.Document.DocumentDate,
+                        WinnerName = d.NoticeOf.Bid.Contractor.Name,
+                        WinnerCompany = d.NoticeOf.Bid.Contractor.CompanyName,
+                        Value = d.NoticeOf.Value,
+                        Currency = (int)d.Tender!.Currency,
+                        DurationDays = d.NoticeOf.DurationDays
+                    }
+                }).ToDictionaryAsync(d => d.Id, d => d.Award);
             foreach (var document in documents)
             {
-                document.Tender!.HasPrices = priced.Contains(document.Tender.Id);
+                document.Tender!.Award = awards.GetValueOrDefault(document.Id);
+                document.Tender.HasPrices = priced.Contains(document.Tender.Id);
                 if (document.Kind == notice && document.Status == archived && latest.GetValueOrDefault(document.Tender.Id) != document.Id) document.Tender.AwardDeadline = null;
             }
         }
@@ -321,7 +339,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             _context.SupervisionDocuments.AsNoTracking()
                 .Where(d => (d.Acceptance != null && d.Acceptance.CommitteeDocumentId == id) || (d.PriceMatch != null && d.PriceMatch.QuantityReportId == id)
                     || (d.MaterialReport != null && d.MaterialReport.QuantityReportId == id)
-                    || (d.Session != null && d.Session.CommitteeDocumentId == id) || (d.Award != null && d.Award.SessionDocumentId == id))
+                    || (d.Session != null && d.Session.CommitteeDocumentId == id) || (d.Award != null && d.Award.SessionDocumentId == id)
+                    || d.AwardDocumentId == id)
                 .OrderBy(d => d.Id).Select(d => new SupervisionDependantRow(d.Kind, d.Number)).ToListAsync();
 
         public async Task AddAsync(SupervisionDocument document)

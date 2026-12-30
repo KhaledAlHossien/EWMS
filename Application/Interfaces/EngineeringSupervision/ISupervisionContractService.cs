@@ -33,5 +33,10 @@ namespace Application.Interfaces.EngineeringSupervision
         /// <summary>عقود مستلمة مؤقتاً ينتهي ضمانها حتى هذا اليوم، بلا قرار لجنة استلام نهائي بعد، ولم يُنبَّه عنها</summary>
         Task<List<SupervisionWarrantyRow>> GetWarrantyRowsAsync(DateTime until);
         Task MarkWarrantyAlertAsync(int contractId, DateTime at);
+        /// <summary>في مشاريع جارية، بلا ما موعد توقيعه مهلة الفائز في عمليته</summary>
+        Task<List<SupervisionContractStepRow>> GetStepRowsAsync();
+        Task MarkStepAlertAsync(int contractId, DateTime at);
+        /// <summary>ظهر بدء المقاول بالعمل: أعمال جارية أو نسبة إنجاز في زيارة، أو محضر حصر بعد المباشرة</summary>
+        Task<bool> HasStartedAsync(int contractId);
     }
 }

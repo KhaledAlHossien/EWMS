@@ -41,7 +41,7 @@ internal sealed partial class SupervisionWorld
         Change(db => db.SupervisionTenders.Single(t => t.Id == tender.Id).SecretValue = 9_600);
         await InitialGuarantee(reserve.Id, 200);
         await Notice(tender.Id);
-        var contract = await As(Head, new CreateSupervisionTenderContractCommand(tender.Id, new SupervisionStepDto()));
+        var contract = await As(Head, new CreateSupervisionTenderContractCommand(tender.Id, new SupervisionTenderContractFormDto()));
         await Sign(contract.Id);
         await AddGuarantee(contract.Id, 450, Day(10));
         var failed = await Announce(TenderForm(project.Id, SupervisionTenderPath.Direct));
@@ -49,7 +49,7 @@ internal sealed partial class SupervisionWorld
         var running = await AddRunning(project.Id, 100, Item("A", 10, 1_000));
         await Visited(running.Id, Day(-4).AddHours(9), [Finding("تشقق", Day(-1)), Finding("تنظيف")], percent: 40);
         var stalled = await AddTender(TenderForm(project.Id));
-        Change(db => db.SupervisionTenders.Single(t => t.Id == stalled.Id).StatusSince = Day(-15));
+        SetTenderSince(stalled.Id, 15);
         return (project.Id, contract.Id, tender, running);
     }
 }

@@ -309,6 +309,7 @@ namespace Application.Features.EngineeringSupervision.Documents
                 tender.PathName = SupervisionRules.Name((SupervisionTenderPath)tender.Path);
                 tender.StatusName = SupervisionRules.Name((SupervisionTenderStatus)tender.Status);
                 tender.PhaseName = tender.Phase is int phase ? SupervisionRules.Name((SupervisionTenderPhase)phase) : null;
+                if (tender.Award is { } award) award.CurrencyName = SupervisionRules.Name((SupervisionCurrency)award.Currency);
             }
 
             var open = IsOpen(dto) && SupervisionRules.InScope(viewer, dto.BranchId);

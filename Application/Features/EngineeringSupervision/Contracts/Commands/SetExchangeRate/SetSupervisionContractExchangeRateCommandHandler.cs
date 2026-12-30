@@ -26,7 +26,7 @@ namespace Application.Features.EngineeringSupervision.Contracts.Commands.SetExch
             if (!SupervisionRules.TakesExchangeRate(contract.Currency, contract.Status))
                 throw new InvalidOperationException(contract.Currency == SupervisionCurrency.Usd
                     ? $"العقد {SupervisionRules.Name(contract.Status)} — لا يدخل في إنجاز المشروع، فلا سعر صرف له"
-                    : "العقد بالليرة السورية — سعر الصرف لعقد بالدولار");
+                    : SupervisionContractSupport.RateForDollarOnly);
 
             var changes = new SupervisionChanges().Add("سعر الصرف", contract.UsdToSypRate, request.Dto.UsdToSypRate);
             if (!changes.Any) return await _support.DetailAsync(contract.Id, viewer);

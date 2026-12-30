@@ -1,10 +1,14 @@
 ﻿using Application.Common;
+using Application.Features.EngineeringSupervision.Tenders;
+using Application.Features.EngineeringSupervision.TenderSessions;
 using Domain.Entities.Identity;
 using Domain.Entities.Maintenance;
 using Domain.Entities.Vacations;
 using Domain.Enums.DeviceInventory;
+using Domain.Enums.EngineeringSupervision;
 using Domain.Enums.Maintenance;
 using Domain.Enums.Vacations;
+using Infrastructure.Persistence.Repositories.EngineeringSupervision;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -268,6 +272,28 @@ namespace Infrastructure.Persistence.Data
                     });
                 }
             }
+        }
+
+        /// <summary>
+        /// محاضر جلسات الفض المؤرشفة قبل الترحيل Supervision_Contracting_Details: يُثبَّت جدول عروضها من حالها الآن (رتبها تُحسب في الكود، فلا
+        /// تُملأ بالترحيل). فائز انسحب بعد ترسيته كان في الجلسة المالية ينافس.
+        /// </summary>
+        public static async Task BackfillTenderSessionResultsAsync(DataContext context)
+        {
+            var sessions = await context.SupervisionTenderSessions.Include(s => s.Document)
+                .Where(s => s.Document.Status == SupervisionDocumentStatus.Archived && !s.Results.Any()).ToListAsync();
+            var service = new SupervisionBidService(context);
+            foreach (var session in sessions)
+            {
+                var tenderId = session.Document.TenderId!.Value;
+                var tender = await context.SupervisionTenders.AsNoTracking().Include(t => t.Criteria).FirstAsync(t => t.Id == tenderId);
+                var awarded = await context.SupervisionTenderAwards.Where(a => a.Document.TenderId == tenderId && a.Document.Status == SupervisionDocumentStatus.Archived)
+                    .Select(a => a.BidId).ToListAsync();
+                var bids = await service.GetForTenderAsync(tenderId);
+                foreach (var bid in bids.Where(b => awarded.Contains(b.Id))) (bid.Status, bid.ExclusionReason) = ((int)SupervisionTenderRules.Finalist(tender.Path), null);
+                session.Results.AddRange(SupervisionTenderSessionResults.Of(tender, session.Phase, bids));
+            }
+            if (sessions.Count > 0) await context.SaveChangesAsync();
         }
 
         /// <summary>

@@ -85,6 +85,7 @@ using (var scope = app.Services.CreateScope())
     await DbSeeder.BackfillVacationSegmentsAsync(db);
     await DbSeeder.EncryptDevicePasswordsAsync(db, scope.ServiceProvider.GetRequiredService<Application.Interfaces.DeviceInventory.IDevicePasswordProtector>());
     await DbSeeder.BackfillInstallationUnitsAsync(db, app.Configuration);
+    await DbSeeder.BackfillTenderSessionResultsAsync(db);
     await DbSeeder.BackfillStudyAttachmentSizesAsync(db, scope.ServiceProvider.GetRequiredService<Application.Interfaces.Common.IFileStore>(), app.Logger);
 }
 

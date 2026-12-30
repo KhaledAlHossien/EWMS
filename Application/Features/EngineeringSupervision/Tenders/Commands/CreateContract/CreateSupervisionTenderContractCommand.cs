@@ -4,5 +4,5 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Tenders.Commands.CreateContract
 {
-    public record CreateSupervisionTenderContractCommand(int Id, SupervisionStepDto Dto) : IRequest<SupervisionContractDto>;
+    public record CreateSupervisionTenderContractCommand(int Id, SupervisionTenderContractFormDto Dto) : IRequest<SupervisionContractDto>;
 }

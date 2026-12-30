@@ -1,3 +1,4 @@
+using Application.Features.EngineeringSupervision.TenderSessions;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -11,17 +12,24 @@ namespace Application.Features.EngineeringSupervision.Tenders
     public class SupervisionTenderEffects
     {
         private readonly ISupervisionTenderService _service;
+        private readonly ISupervisionTenderSessionService _sessions;
+        private readonly ISupervisionBidService _bids;
         private readonly SupervisionKit _kit;
 
-        public SupervisionTenderEffects(ISupervisionTenderService service, SupervisionKit kit)
+        public SupervisionTenderEffects(ISupervisionTenderService service, ISupervisionTenderSessionService sessions, ISupervisionBidService bids, SupervisionKit kit)
         {
             _service = service;
+            _sessions = sessions;
+            _bids = bids;
             _kit = kit;
         }
 
         public async Task ApplyAsync(SupervisionDocument document, DateTime now)
         {
             var tender = await LoadAsync(document, now);
+            // جدول الجلسة كما اعتُمد، قبل أن يغيّر أي أثر حالات العروض
+            if (document.Session is { } session)
+                session.Results.AddRange(SupervisionTenderSessionResults.Of(tender, session.Phase, await _bids.GetForTenderAsync(tender.Id)));
             switch (document.Kind)
             {
                 case SupervisionDocumentKind.TenderSession when document.Session!.Phase == SupervisionTenderPhase.Documents:
@@ -34,9 +42,11 @@ namespace Application.Features.EngineeringSupervision.Tenders
                     break;
                 case SupervisionDocumentKind.TenderAward:
                     SupervisionTenderRules.Award(tender, document.Award!.BidId, document.Award.ReserveBidId);
+                    // مسودة إخطار بقيت من ترسية انسحب فائزها تصير لهذه
+                    foreach (var notice in await _service.GetOpenNoticesAsync(tender.Id)) notice.AwardDocumentId = document.Id;
                     break;
                 case SupervisionDocumentKind.AwardNotice:
-                    (tender.AwardDeadline, tender.DeadlineAlertAt) = (document.ValidUntil, null);
+                    (tender.AwardDeadline, tender.DeadlineAlertAt, tender.SigningAlertAt) = (document.ValidUntil, null, null);
                     break;
             }
         }
@@ -44,6 +54,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
         public async Task UndoAsync(SupervisionDocument document, DateTime now)
         {
             var tender = await LoadAsync(document, now);
+            if (document.Session != null) await _sessions.ClearResultsAsync(document.Id);
             switch (document.Kind)
             {
                 case SupervisionDocumentKind.TenderSession when document.Session!.Phase == SupervisionTenderPhase.Documents:
@@ -59,7 +70,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
                     SupervisionTenderRules.Unaward(tender);
                     break;
                 case SupervisionDocumentKind.AwardNotice:
-                    (tender.AwardDeadline, tender.DeadlineAlertAt) = (null, null);
+                    (tender.AwardDeadline, tender.DeadlineAlertAt, tender.SigningAlertAt) = (null, null, null);
                     break;
             }
         }

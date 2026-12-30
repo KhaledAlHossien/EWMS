@@ -4,7 +4,7 @@ using MediatR;
 
 namespace Application.Features.EngineeringSupervision.Tenders.Commands.ReturnToDraft
 {
-    /// <summary>طلب معتمد لم يُعلن بعد يعود مسودة لتصحيحه</summary>
+    /// <summary>طلب معتمد لم يُعلن بعد يعود مسودة لتصحيحه: ينتظر من أعدّه حتى يحفظ تعديله، ثم يعود إلى من يعتمده</summary>
     public class ReturnSupervisionTenderCommandHandler : IRequestHandler<ReturnSupervisionTenderCommand, SupervisionTenderDto>
     {
         private readonly SupervisionTenderSupport _support;
@@ -21,7 +21,7 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.ReturnToD
             var viewer = await _kit.ViewerAsync();
             var tender = await _support.LoadOpenAsync(request.Id, viewer);
             SupervisionTenderRules.Ensure(tender, SupervisionTenderStatus.Approved, "يُعاد الطلب إلى مسودة");
-            tender.Status = SupervisionTenderStatus.Draft;
+            (tender.Status, tender.ReadyAt) = (SupervisionTenderStatus.Draft, null);
             return await _support.SaveAsync(tender, request.Dto.RowVersion, viewer, SupervisionLogAction.StatusChanged, "أعاد إلى مسودة", $"السبب: {request.Dto.Reason.Trim()}");
         }
     }

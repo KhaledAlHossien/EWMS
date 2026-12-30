@@ -32,7 +32,7 @@ namespace Application.Features.EngineeringSupervision.Tenders.Queries.GetDefault
                 DocsPassScore = SupervisionTenderRules.HasDocuments(path) ? settings.DocsPassScore : 0,
                 TechnicalPassScore = technical ? settings.TechnicalPassScore : null,
                 TechnicalWeightPercent = technical ? settings.TechnicalWeightPercent : null,
-                MinAnnouncementDays = SupervisionTenderRules.HasDocuments(path) ? settings.MinAnnouncementDays : 0,
+                MinAnnouncementDays = SupervisionTenderRules.MinAnnouncementDays(path, settings),
                 Terms = terms,
                 Criteria = SupervisionTenderRules.DefaultCriteria(path).Select(ToDto).ToList(),
                 OptionalCriteria = SupervisionTenderRules.HasDocuments(path) ? [ToDto(SupervisionTenderRules.MachineryCriterion())] : []

@@ -29,9 +29,10 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.Create
             SupervisionRules.EnsureOpen(project);
             var tender = SupervisionTenderSupport.New(project, viewer);
             await _support.ApplyAsync(request.Dto, tender, viewer);
+            var ready = SupervisionTenderRules.MarkReady(tender, tender.CreatedAt);
             await _support.AddAsync(tender);
             await _support.LogAsync(tender, SupervisionLogAction.Created, "أضاف", $"المسار: {SupervisionRules.Name(tender.Path)}\nالجهة الطالبة: {tender.RequestingParty}");
-            await _notices.StepAsync(tender, [viewer.Id], "طلب تعاقد جديد", "ينتظر استكماله واعتماده للإعلان", tender.CreatedAt, SupervisionPermissions.ApproveTender);
+            if (ready) await _notices.ReadyAsync(tender, viewer, tender.CreatedAt);
             return await _support.DetailAsync(tender.Id, viewer);
         }
     }
