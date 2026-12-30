@@ -20,12 +20,14 @@ namespace Application.Features.EngineeringSupervision.Contracts.Commands.Sign
         public async Task<SupervisionContractDto> Handle(SignSupervisionContractCommand request, CancellationToken ct)
         {
             var viewer = await _kit.ViewerAsync();
-            var contract = await _support.LoadOpenAsync(request.Id, viewer);
+            var contract = await _support.LoadOpenAsync(request.Id, viewer, withItems: true);
             if (contract.Status != SupervisionContractStatus.Preparing)
                 throw new InvalidOperationException($"العقد {SupervisionRules.Name(contract.Status)} — يُسجَّل التوقيع لعقد قيد الإعداد");
             var number = SupervisionRules.Clean(request.Dto.Number) ?? contract.Number ?? throw new InvalidOperationException("رقم العقد مطلوب عند تسجيل التوقيع");
             await _support.EnsureNumberFreeAsync(number, contract.Id);
             if (contract.Value <= 0) throw new InvalidOperationException("قيمة العقد صفر — أكملها قبل تسجيل التوقيع");
+            if (SupervisionContractSupport.UnpricedProblem(contract.Items.Count(i => i.UnitPrice == 0)) is string unpriced)
+                throw new InvalidOperationException(unpriced);
             SupervisionRules.EnsureEligible(contract.Contractor, DateTime.Today);
 
             contract.Number = number;

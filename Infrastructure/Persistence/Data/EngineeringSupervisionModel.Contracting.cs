@@ -14,6 +14,7 @@ namespace Infrastructure.Persistence.Data
             {
                 e.Property(x => x.Number).HasMaxLength(30).IsRequired();
                 e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+                e.Property(x => x.Scope).HasMaxLength(2000);
                 e.Property(x => x.Path).HasConversion<int>();
                 e.Property(x => x.Status).HasConversion<int>();
                 e.Property(x => x.RequestingParty).HasMaxLength(200).IsRequired();
@@ -32,6 +33,7 @@ namespace Infrastructure.Persistence.Data
                 e.Property(x => x.TechnicalWeightPercent).HasPrecision(5, 2);
                 e.Property(x => x.AnnouncementNumber).HasMaxLength(50);
                 e.Property(x => x.ReceivingPlace).HasMaxLength(300);
+                e.Property(x => x.InquiryContact).HasMaxLength(200);
                 e.Property(x => x.ShortPeriodReason).HasMaxLength(500);
                 e.Property(x => x.ObjectionEndsOn).HasColumnType("date");
                 e.Property(x => x.AwardDeadline).HasColumnType("date");
@@ -140,6 +142,22 @@ namespace Infrastructure.Persistence.Data
                 e.HasOne(x => x.Document).WithOne(d => d.Session).HasForeignKey<SupervisionTenderSession>(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(x => x.CommitteeDocument).WithMany().HasForeignKey(x => x.CommitteeDocumentId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(x => x.RecommendedBid).WithMany().HasForeignKey(x => x.RecommendedBidId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<SupervisionTenderSessionResult>(e =>
+            {
+                e.HasKey(x => new { x.SessionDocumentId, x.BidId });
+                e.Property(x => x.Status).HasConversion<int>();
+                e.Property(x => x.ExclusionReason).HasMaxLength(500);
+                e.Property(x => x.DocsScore).HasPrecision(7, 2);
+                e.Property(x => x.TechnicalScore).HasPrecision(7, 2);
+                e.Property(x => x.Price).HasPrecision(18, 2);
+                e.Property(x => x.TechnicalPercent).HasPrecision(7, 2);
+                e.Property(x => x.FinancialPercent).HasPrecision(7, 2);
+                e.Property(x => x.FinalPercent).HasPrecision(7, 2);
+                e.Property(x => x.GuaranteeHeld).HasPrecision(18, 2);
+                e.HasOne(x => x.Session).WithMany(s => s.Results).HasForeignKey(x => x.SessionDocumentId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(x => x.Bid).WithMany().HasForeignKey(x => x.BidId).OnDelete(DeleteBehavior.Restrict);
             });
 
             builder.Entity<SupervisionTenderAward>(e =>

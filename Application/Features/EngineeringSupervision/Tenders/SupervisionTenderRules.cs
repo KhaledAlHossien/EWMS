@@ -103,6 +103,16 @@ namespace Application.Features.EngineeringSupervision.Tenders
                 ?? (HasTechnical(tender.Path) ? CriteriaProblem(tender, SupervisionTenderPhase.Technical, tender.TechnicalPassScore ?? 0) : null);
         }
 
+        /// <summary>
+        /// بعد كل حفظ للمسودة: مكتملة منذ متى، أو ناقصة. true = اكتملت بهذا الحفظ (أو حُفظت بعد إعادتها)، فيُخبر من يعتمدها
+        /// </summary>
+        public static bool MarkReady(SupervisionTender tender, DateTime now)
+        {
+            var wasReady = tender.ReadyAt != null;
+            tender.ReadyAt = ApprovalProblem(tender) == null ? tender.ReadyAt ?? now : null;
+            return !wasReady && tender.ReadyAt != null;
+        }
+
         private static string? CriteriaProblem(SupervisionTender tender, SupervisionTenderPhase phase, decimal pass)
         {
             var total = tender.Criteria.Where(c => c.Phase == phase).Sum(c => c.MaxScore);
@@ -113,6 +123,9 @@ namespace Application.Features.EngineeringSupervision.Tenders
         }
 
         // ════════════════════ الإعلان والاستلام ════════════════════
+
+        /// <summary>أقل مدة للتقديم في هذا المسار: من الإعدادات، والمباشر بلا حد</summary>
+        public static int MinAnnouncementDays(SupervisionTenderPath path, SupervisionSettings settings) => HasDocuments(path) ? settings.MinAnnouncementDays : 0;
 
         /// <summary>مدة إعلان أقصر من الإعدادات بقرار معلل؛ والشراء المباشر بلا حد أدنى</summary>
         public static string? PeriodProblem(SupervisionTenderPath path, DateTime opensAt, DateTime closesAt, int minDays, string? reason)
@@ -220,7 +233,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
         {
             foreach (var bid in tender.Bids.Where(b => IsDecided(b.Status))) bid.Status = Finalist(tender.Path);
             tender.Status = SupervisionTenderStatus.FinancialOpening;
-            (tender.AwardDeadline, tender.DeadlineAlertAt) = (null, null);
+            (tender.AwardDeadline, tender.DeadlineAlertAt, tender.SigningAlertAt) = (null, null, null);
         }
 
         /// <summary>العملية تتبع عقدها: وُقّع = انتهت به، وأُعيد إلى الإعداد أو أُلغي = عادت مرساة تنتظر عقداً. يُحفظ مع العقد</summary>

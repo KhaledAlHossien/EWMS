@@ -121,7 +121,7 @@
 | محضر الجلسة | `canAddSession` | `POST SupervisionTenderSessions/Create` |
 | كتاب الاعتماد | `canAddAward` | `POST SupervisionTenderAwards/Create` |
 | إخطار الفائز | `canAddNotice` | `POST SupervisionDocuments/Create` بـ`kind=64` |
-| إنشاء العقد | `canCreateContract` | `POST CreateContract/{id}` `{rowVersion}`، يعيد **العقد** |
+| إنشاء العقد | `canCreateContract` | `POST CreateContract/{id}` `{usdToSypRate, rowVersion}`، يعيد **العقد**. السعر اختياري ولعملية بالدولار فقط |
 | انسحب الفائز | `canRecordWinnerWithdrawal` | `PUT WinnerWithdrew/{id}` `{reason, rowVersion}` |
 | إعلان الفشل، إلغاء | `canFail`، `canCancel` | `PUT Fail/{id}`، `PUT Cancel/{id}` `{reason, rowVersion}` |
 | إعادة الطرح | `canRetender` | `POST Retender/{id}` `{rowVersion}`، يعيد **العملية الجديدة** |
@@ -139,7 +139,7 @@
   "receivingPlace": "ديوان الإدارة", "shortPeriodReason": null, "rowVersion": "…" }
 ```
 
-المدة الأقصر من `minAnnouncementDays` (من `Defaults`، وهي `0` للمسار `1`) تحتاج `shortPeriodReason`. أظهر الحقل حين تقصر المدة.
+المدة الأقصر من `minAnnouncementDays` (من `SupervisionTenders/Get`، وهي `0` للمسار `1`) تحتاج `shortPeriodReason`. أظهر الحقل حين تقصر المدة.
 
 ## 5. سجل استلام العروض — `api/SupervisionBids`
 
@@ -232,7 +232,7 @@
 - المرحلة يحددها الخادم من حالة العملية، و`committeeDocumentId=null` يأخذ آخر لجنة سارية. وقائمة لجان المرحلة من `SupervisionTenderSessions/Committees/{tenderId}`.
 - **الإقرارات الثلاثة:** إن كان أحدها `false` لزم `summary`.
 - **للمالية وحدها:** `recommendedBidId` و`isUnanimous`. ترك `recommendedBidId` فارغاً يعني أن اللجنة **توصي بإعلان الفشل**، ويلزم معه `summary`. اجعله خياراً صريحاً في النموذج لا حقلاً منسياً.
-- `bids` في التفاصيل جدول نتائج العروض في هذه المرحلة، للعرض والطباعة.
+- `bids` في التفاصيل جدول نتائج العروض في هذه المرحلة، للعرض والطباعة. بعد الأرشفة يبقى كما كان يوم الاعتماد.
 - لا يُرسل للتوقيع وفي مرحلته عرض بلا نتيجة أو بلا سعر (`submitBlockedReason`).
 - **التوقيع:** أعضاء اللجنة ← العقود ← رئيس الفرع. وبآخر توقيع تنتقل العملية وحدها إلى الخطوة التالية.
 
@@ -266,7 +266,7 @@
 
 - `POST SupervisionTenders/CreateContract/{id}` ينشئ عقداً قيد الإعداد بمقاوله وقيمته وشروطه وبنوده بأسعار الفائز. افتح صفحته بعده.
 - في العقد: `tenderId` و`tenderNumber` رابط إلى العملية. **المقاول لا يتغير** في عقد من ترسية، فعطّل حقله.
-- إن كان العرض بسعر إجمالي وللعملية بنود، دخلت البنود بسعر صفر لتُستكمل قبل التوقيع.
+- إن كان العرض بسعر إجمالي وللعملية بنود، دخلت البنود بسعر صفر، ولا يُوقَّع العقد قبل تسعيرها أو حذفها.
 - توقيع العقد يُنهي العملية (`9`). وإعادته إلى الإعداد أو إلغاؤه يعيدها إلى `8`.
 - **بطاقة التحقق قبل التوقيع** (10 بنود، لكل عقد ولو أُضيف مباشرة): `GET SupervisionContracts/Checklist/{id}` و`PUT` على المسار نفسه `{answers: [{itemId, isAvailable, note}], rowVersion}`. أرسل الإجابات كلها، فما غاب عنها يعود «لم يُفحص». `missing` عدد ما ينقص، وينبّه في نافذة التوقيع ولا يمنعه.
 

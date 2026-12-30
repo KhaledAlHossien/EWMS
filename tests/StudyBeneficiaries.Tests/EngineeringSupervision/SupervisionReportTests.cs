@@ -55,7 +55,7 @@ public sealed class SupervisionReportTests : IDisposable
         var project = await _w.Open();
         var late = await _w.AddTender(TenderForm(project.Id));
         await _w.AddTender(TenderForm(project.Id));
-        _w.Change(db => db.SupervisionTenders.Single(t => t.Id == late.Id).StatusSince = Day(-10));
+        _w.SetTenderSince(late.Id, 10);
         var table = await _w.Report("stalled");
         var row = Assert.Single(table.Rows);
         Assert.Equal((late.Number, 10, 3, "رئيس الإشراف"), (Cell<string>(table, row, "الرقم"), Cell<int>(table, row, "أيام الانتظار"), Cell<int?>(table, row, "التأخر عن المهلة (يوم)"), Cell<string>(table, row, "عند من")));

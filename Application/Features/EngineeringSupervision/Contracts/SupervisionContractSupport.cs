@@ -16,6 +16,8 @@ namespace Application.Features.EngineeringSupervision.Contracts
     /// </summary>
     public class SupervisionContractSupport
     {
+        public const string RateForDollarOnly = "العقد بالليرة السورية — سعر الصرف لعقد بالدولار";
+
         private readonly ISupervisionContractService _service;
         private readonly ISupervisionBoqService _boqs;
         private readonly ISupervisionContractorService _contractors;
@@ -158,6 +160,12 @@ namespace Application.Features.EngineeringSupervision.Contracts
                 : throw new InvalidOperationException("مجموع بنود العقد أكبر من الحد المسموح — راجع الكميات والأسعار");
         }
 
+        /// <summary>
+        /// بند بسعر صفر لا يُوقَّع: لا يدخل في نسبة الإنجاز ولا في قيمة المنفَّذ ولا في مطابقة الكشوف. (عقد بقيمة إجمالية بلا بنود مسموح.)
+        /// </summary>
+        public static string? UnpricedProblem(int count) =>
+            count == 0 ? null : $"بنود بلا سعر: {count} — اكتب أسعارها قبل التوقيع، أو احذفها إن كان العقد بقيمة إجمالية";
+
         // ════════════════════ الحفظ مع السجل ════════════════════
 
         /// <summary>إجراء على العقد (توقيع، تصديق، إعادة، إلغاء، فسخ): يحفظ ويسجّل ويعيد التفاصيل</summary>
@@ -253,6 +261,7 @@ namespace Application.Features.EngineeringSupervision.Contracts
             }
             if (dto.ItemsTotal is decimal total && total != dto.Value)
                 warnings.Add($"قيمة العقد ({SupervisionChanges.Number(dto.Value)}) لا تساوي مجموع بنوده ({SupervisionChanges.Number(total)})");
+            if (SupervisionRules.IsEditable(status) && UnpricedProblem(dto.Items.Count(i => i.UnitPrice == 0)) is string unpriced) warnings.Add(unpriced);
             var over = dto.Items.Count(i => i.BoqQuantity is decimal limit && i.Quantity + (i.OtherContractsQuantity ?? 0) > limit);
             if (over > 0) warnings.Add($"بنود كميتها مع عقود المشروع الأخرى أكبر من كمية جدول الكميات: {over}");
             if (SupervisionRules.IsEditable(status) && (await _boqs.GetForProjectAsync(dto.ProjectId)).FirstOrDefault(b => b.IsCurrent) is { } current
@@ -275,6 +284,9 @@ namespace Application.Features.EngineeringSupervision.Contracts
                 if (dto.Terms.MaxDelayDays is int limit && followUp.DelayDays > limit)
                     warnings.Add($"التأخير أكبر من الحد المتفق عليه في العقد ({SupervisionRules.DaysText(limit)})");
             }
+            if (status == SupervisionContractStatus.Running && dto.CommencementDate is DateTime commencement
+                && DateTime.Today > SupervisionContractStepRules.StartDeadline(commencement, await _kit.SettingsAsync(dto.BranchId)) && !await _service.HasStartedAsync(dto.Id))
+                warnings.Add(SupervisionContractStepRules.StartProblem(commencement));
             if (followUp.ExecutedValue > dto.Value)
                 warnings.Add($"قيمة المنفَّذ ({SupervisionChanges.Number(followUp.ExecutedValue)}) أكبر من قيمة العقد ({SupervisionChanges.Number(dto.Value)} {dto.CurrencyName})");
             if (followUp.MeasuredPercent != null)

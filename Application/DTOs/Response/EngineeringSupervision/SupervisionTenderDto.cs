@@ -8,6 +8,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int Id { get; set; }
         public string Number { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
+        /// <summary>نطاق الأعمال في الإعلان</summary>
+        public string? Scope { get; set; }
         public int Path { get; set; }
         public string PathName { get; set; } = string.Empty;
         public int Status { get; set; }
@@ -45,6 +47,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public DateTime? OpensAt { get; set; }
         public DateTime? ClosesAt { get; set; }
         public string? ReceivingPlace { get; set; }
+        /// <summary>جهة الاستفسار في الإعلان</summary>
+        public string? InquiryContact { get; set; }
         public string? ShortPeriodReason { get; set; }
         /// <summary>يبقى العارضون ملتزمين بعروضهم حتى هذا اليوم</summary>
         public DateTime? OffersValidUntil { get; set; }
@@ -57,6 +61,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public string? ClosingCauseName { get; set; }
         /// <summary>منذ متى هي في حالتها</summary>
         public DateTime StatusSince { get; set; }
+        /// <summary>للمسودة: منذ متى هي مكتملة تنتظر الاعتماد؛ null = تنتظر من يكمّلها (أو أُعيدت إليه ولم يحفظ تعديلها)</summary>
+        public DateTime? ReadyAt { get; set; }
 
         /// <summary>ترتيب الطرح (2 = أُعيد طرحها مرة)، والعملية التي أُعيد طرحها بهذه، والتي أعادت طرح هذه</summary>
         public int Attempt { get; set; }
@@ -95,6 +101,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public List<string> Warnings { get; set; } = [];
         /// <summary>ما ينقص المسودة لاعتمادها (null = مكتملة أو ليست مسودة)</summary>
         public string? ApprovalProblem { get; set; }
+        /// <summary>أقل مدة للتقديم في إعدادات فرعها، وأقصر منها بقرار معلل؛ 0 للمسار المباشر، وnull في القائمة</summary>
+        public int? MinAnnouncementDays { get; set; }
 
         // ==================== ما يستطيعه المستخدم الآن ====================
         public bool CanEdit { get; set; }

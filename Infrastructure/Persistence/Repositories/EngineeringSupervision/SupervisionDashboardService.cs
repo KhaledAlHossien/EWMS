@@ -19,9 +19,13 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             .Where(t => !ClosedTenders.Contains(t.Status) && OpenProjects.Contains(t.Project.Status)
                 && (branchId == null || t.Project.BranchId == branchId) && (projectId == null || t.ProjectId == projectId));
 
-        public Task<List<SupervisionTenderStageRow>> GetOpenTendersAsync(int? branchId, int? projectId) =>
-            OpenTenders(branchId, projectId).Select(t => new SupervisionTenderStageRow(t.Id, t.Project.BranchId, t.ProjectId, t.Project.Code, t.Project.Name, t.Project.Status,
-                t.Number, t.Title, t.Path, t.Status, t.StatusSince, t.ClosesAt, t.OfferValidityDays, t.ObjectionEndsOn, t.AwardDeadline)).ToListAsync();
+        public async Task<List<SupervisionTenderStageRow>> GetOpenTendersAsync(int? branchId, int? projectId)
+        {
+            var rows = await OpenTenders(branchId, projectId).Select(t => new SupervisionTenderStageRow(t.Id, t.Project.BranchId, t.ProjectId, t.Project.Code, t.Project.Name, t.Project.Status,
+                t.Number, t.Title, t.Path, t.Status, t.StatusSince, t.ClosesAt, t.OfferValidityDays, t.ObjectionEndsOn, t.AwardDeadline, t.ReadyAt, t.CreatedByUserId, string.Empty)).ToListAsync();
+            var names = await UserNamesAsync(rows.Where(t => t.Status == SupervisionTenderStatus.Draft).Select(t => t.CreatedByUserId));
+            return rows.Select(t => t.Status == SupervisionTenderStatus.Draft ? t with { CreatedByName = names[t.CreatedByUserId] } : t).ToList();
+        }
 
         public async Task<List<SupervisionTenderPaperRow>> GetTenderPapersAsync(int? branchId, int? projectId)
         {

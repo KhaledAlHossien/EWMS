@@ -100,6 +100,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
             var tender = New(previous.Project, viewer);
             (tender.PreviousTenderId, tender.Attempt) = (previous.Id, previous.Attempt + 1);
             (tender.Title, tender.Path, tender.RequestingParty, tender.Justification) = (previous.Title, previous.Path, previous.RequestingParty, previous.Justification);
+            (tender.Scope, tender.InquiryContact) = (previous.Scope, previous.InquiryContact);
             (tender.BudgetLine, tender.ReservationNumber, tender.ReservedAmount) = (previous.BudgetLine, previous.ReservationNumber, previous.ReservedAmount);
             (tender.Currency, tender.EstimatedValue, tender.MaxDurationDays) = (previous.Currency, previous.EstimatedValue, previous.MaxDurationDays);
             (tender.InitialGuaranteeAmount, tender.OfferValidityDays, tender.PaymentTerms) = (previous.InitialGuaranteeAmount, previous.OfferValidityDays, previous.PaymentTerms);
@@ -132,6 +133,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
             var pathChanged = isNew || path != tender.Path;
             tender.Path = path;
             tender.Title = dto.Title.Trim();
+            tender.Scope = SupervisionRules.Clean(dto.Scope);
             tender.RequestingParty = dto.RequestingParty.Trim();
             tender.Justification = SupervisionRules.Clean(dto.Justification);
             tender.BudgetLine = SupervisionRules.Clean(dto.BudgetLine);
@@ -146,6 +148,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
             if (dto.Terms != null) SupervisionRules.CopyTerms(dto.Terms, tender);
             else if (isNew) SupervisionRules.CopyTerms(settings, tender);
             tender.PaymentTerms = SupervisionRules.Clean(dto.PaymentTerms);
+            tender.InquiryContact = SupervisionRules.Clean(dto.InquiryContact);
 
             tender.DocsPassScore = SupervisionTenderRules.HasDocuments(path) ? dto.DocsPassScore ?? (pathChanged ? settings.DocsPassScore : tender.DocsPassScore) : 0;
             tender.TechnicalPassScore = SupervisionTenderRules.HasTechnical(path) ? dto.TechnicalPassScore ?? tender.TechnicalPassScore ?? settings.TechnicalPassScore : null;
@@ -272,6 +275,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
             dto.Warnings = await WarningsAsync(dto, secret, viewer);
             if (dto.Status == (int)SupervisionTenderStatus.Draft) dto.ApprovalProblem = ApprovalProblem(dto);
             dto.CanApprove = dto.CanApprove && dto.ApprovalProblem == null;
+            dto.MinAnnouncementDays = SupervisionTenderRules.MinAnnouncementDays((SupervisionTenderPath)dto.Path, await _kit.SettingsAsync(dto.BranchId));
             return dto;
         }
 

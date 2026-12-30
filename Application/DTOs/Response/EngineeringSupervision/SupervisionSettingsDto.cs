@@ -13,6 +13,8 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int StaleProjectDays { get; set; }
         /// <summary>مهلة إدخال نتائج الزيارة بعد العودة، ثم يُذكَّر بها</summary>
         public int VisitEntryDays { get; set; }
+        /// <summary>كم يوماً بعد المباشرة يُنتظر بدء المقاول بالعمل؛ يُنبَّه قبل نهايتها إن لم يظهر في زيارة أو محضر حصر</summary>
+        public int ContractorStartDays { get; set; }
         public int GuaranteeFirstAlertDays { get; set; }
         public int GuaranteeSecondAlertDays { get; set; }
         /// <summary>ما تبدأ به كل عملية تعاقد جديدة</summary>

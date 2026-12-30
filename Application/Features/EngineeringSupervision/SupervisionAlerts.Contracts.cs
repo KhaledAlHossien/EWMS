@@ -1,8 +1,10 @@
+using Application.Features.EngineeringSupervision.Contracts;
+using Domain.Enums.EngineeringSupervision;
 using Domain.Enums.Notifications;
 
 namespace Application.Features.EngineeringSupervision
 {
-    /// <summary>تنبيهات العقود: مدتها، ونتائج زياراتها، وموعد زيارتها التالية، وملاحظاتها المتأخرة، ونهاية ضمانها</summary>
+    /// <summary>تنبيهات العقود: مواعيد خطواتها حتى بدء العمل، ومدتها، ونتائج زياراتها، وموعد زيارتها التالية، وملاحظاتها المتأخرة، ونهاية ضمانها</summary>
     public sealed partial class SupervisionAlerts
     {
         /// <summary>موعد الزيارة التالية يُذكَّر به قبله بيوم، ليُسجَّل من يخرج إليها</summary>
@@ -106,6 +108,36 @@ namespace Application.Features.EngineeringSupervision
                     $"{ContractLabel(c.ProjectCode, c.ProjectName, c.Number, c.Title)}: {when} ({c.WarrantyEnd:yyyy/MM/dd}) — تُشكَّل لجنة استلامه النهائي",
                     SupervisionKit.ContractNotice, c.ContractId, now);
                 await _contracts.MarkWarrantyAlertAsync(c.ContractId, now);
+            }
+            return sent;
+        }
+
+        /// <summary>لصاحب الخطوة ولمتابع المشروع؛ وبدء المقاول للمتابع وحده: لا خطوة له في النظام غير زيارة تثبته</summary>
+        private async Task<int> ContractStepsAsync(DateTime now)
+        {
+            var sent = 0;
+            foreach (var c in await _contracts.GetStepRowsAsync())
+            {
+                var deadline = SupervisionContractStepRules.Deadline(c, await _kit.SettingsAsync(c.BranchId));
+                if (!SupervisionContractStepRules.IsNoticeDue(deadline, c.StatusSince, now)) continue;
+                var late = deadline < now.Date;
+                var limit = $"مهلة الخطوة حتى {deadline:yyyy/MM/dd} ({SupervisionContractStepRules.Left(deadline, now)})";
+                var (title, message, permission) = c.Status switch
+                {
+                    SupervisionContractStatus.Running => ("لم يظهر بدء المقاول بالعمل",
+                        $"{SupervisionContractStepRules.StartProblem(c.CommencementDate ?? c.StatusSince)}. {limit} — سجّل زيارة تثبت ما في الموقع", (string?)null),
+                    SupervisionContractStatus.AwaitingCertification => (late ? "تأخر تصديق عقد" : "اقترب موعد تصديق عقد",
+                        $"وُقّع في {c.ContractDate:yyyy/MM/dd} وينتظر التصديق. {limit}", SupervisionPermissions.SignContract),
+                    SupervisionContractStatus.AwaitingCommencement => (late ? "تأخر أمر مباشرة عقد" : "اقترب موعد أمر مباشرة عقد",
+                        $"صُدّق في {c.CertifiedDate:yyyy/MM/dd} وينتظر أمر المباشرة. {limit}", SupervisionPermissions.CreateDocument),
+                    _ => (late ? "تأخر توقيع عقد" : "اقترب موعد توقيع عقد", $"قيد الإعداد منذ {c.StatusSince:yyyy/MM/dd}. {limit}", SupervisionPermissions.SignContract)
+                };
+                var recipients = await _kit.FollowerOrHoldersAsync(c.FollowerUserId, c.BranchId, SupervisionPermissions.EditContract);
+                if (permission != null) recipients = [.. recipients, .. (await _kit.HoldersAsync(c.BranchId, permission)).Select(u => u.Id)];
+                if (recipients.Count == 0) continue;
+                sent += await _kit.NotifyAsync(recipients, NotificationType.SupervisionContractStep, title,
+                    $"{ContractLabel(c.ProjectCode, c.ProjectName, c.Number, c.Title)}: {message}", SupervisionKit.ContractNotice, c.ContractId, now);
+                await _contracts.MarkStepAlertAsync(c.ContractId, now);
             }
             return sent;
         }

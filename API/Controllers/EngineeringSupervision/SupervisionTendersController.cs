@@ -158,10 +158,13 @@ namespace API.Controllers.EngineeringSupervision
         public async Task<ActionResult<SupervisionTenderDto>> Retender(int id, [FromBody] SupervisionStepDto dto)
             => Ok(await _mediator.Send(new RetenderSupervisionTenderCommand(id, dto)));
 
-        /// <summary>عقد قيد الإعداد من الترسية: مقاولها وقيمتها ومدتها وشروط الطلب وبنوده بأسعار الفائز. يرجع العقد</summary>
+        /// <summary>
+        /// عقد قيد الإعداد من الترسية: مقاولها وقيمتها ومدتها وشروط الطلب ونطاقه وبنوده بأسعار الفائز، ومعه سعر الصرف إن كان بالدولار
+        /// (اختياري). يرجع العقد
+        /// </summary>
         [HttpPost("CreateContract/{id:int}")]
         [Authorize(Policy = "CreateSupervisionContract")]
-        public async Task<ActionResult<SupervisionContractDto>> CreateContract(int id, [FromBody] SupervisionStepDto dto)
+        public async Task<ActionResult<SupervisionContractDto>> CreateContract(int id, [FromBody] SupervisionTenderContractFormDto dto)
             => Ok(await _mediator.Send(new CreateSupervisionTenderContractCommand(id, dto)));
     }
 }

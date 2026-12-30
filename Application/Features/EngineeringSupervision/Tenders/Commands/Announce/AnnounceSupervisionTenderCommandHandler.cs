@@ -32,11 +32,14 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.Announce
             tender.AnnouncementNumber = SupervisionRules.Clean(dto.AnnouncementNumber);
             (tender.OpensAt, tender.ClosesAt) = (opensAt, closesAt);
             tender.ReceivingPlace = SupervisionRules.Clean(dto.ReceivingPlace);
+            var inquiry = dto.InquiryContact == null ? tender.InquiryContact : SupervisionRules.Clean(dto.InquiryContact);
+            var contact = new SupervisionChanges().Add("جهة الاستفسار", tender.InquiryContact, inquiry);
+            tender.InquiryContact = inquiry;
             // السبب المكتوب مع مدة كافية لا يُحفظ: وجوده يعني أن المدة قُصّرت بقرار
             tender.ShortPeriodReason = SupervisionTenderRules.PeriodProblem(tender.Path, opensAt, closesAt, minDays, null) == null ? null : reason;
             tender.Status = SupervisionTenderStatus.Receiving;
             var detail = await _support.SaveAsync(tender, dto.RowVersion, viewer, SupervisionLogAction.StatusChanged, "أعلن",
-                $"التقديم من {opensAt:yyyy/MM/dd HH:mm} إلى {closesAt:yyyy/MM/dd HH:mm}{(tender.ShortPeriodReason is string why ? $"\nمدة أقصر من المعتاد: {why}" : string.Empty)}");
+                $"التقديم من {opensAt:yyyy/MM/dd HH:mm} إلى {closesAt:yyyy/MM/dd HH:mm}{(tender.ShortPeriodReason is string why ? $"\nمدة أقصر من المعتاد: {why}" : string.Empty)}{(contact.Any ? $"\n{contact.Text}" : string.Empty)}");
             await _notices.StepAsync(tender, [viewer.Id], "بدأ استلام عروض عملية تعاقد", $"التقديم حتى {closesAt:yyyy/MM/dd HH:mm}", DateTime.Now, SupervisionPermissions.ReceiveBid);
             return detail;
         }

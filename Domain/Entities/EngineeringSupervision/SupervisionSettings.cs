@@ -25,6 +25,8 @@ namespace Domain.Entities.EngineeringSupervision
         public int StaleProjectDays { get; set; }
         /// <summary>مهلة إدخال نتائج الزيارة الميدانية بعد العودة، ثم يُذكَّر بها</summary>
         public int VisitEntryDays { get; set; }
+        /// <summary>كم يوماً بعد المباشرة يُنتظر أن يبدأ المقاول العمل، ويُنبَّه إن لم يظهر ذلك في زيارة أو حصر</summary>
+        public int ContractorStartDays { get; set; }
         /// <summary>التنبيهان قبل انتهاء الكفالة: الأول أبعد من الثاني</summary>
         public int GuaranteeFirstAlertDays { get; set; }
         public int GuaranteeSecondAlertDays { get; set; }

@@ -18,17 +18,19 @@ namespace Application.Features.EngineeringSupervision.Documents.Commands.Create
         private readonly SupervisionProjectSupport _projects;
         private readonly SupervisionContractSupport _contracts;
         private readonly SupervisionTenderSupport _tenders;
+        private readonly ISupervisionTenderAwardService _awards;
         private readonly SupervisionDocumentSupport _support;
         private readonly SupervisionGeneralDocumentSupport _general;
         private readonly SupervisionKit _kit;
 
         public CreateSupervisionDocumentCommandHandler(ISupervisionDocumentService service, SupervisionProjectSupport projects, SupervisionContractSupport contracts,
-            SupervisionTenderSupport tenders, SupervisionDocumentSupport support, SupervisionGeneralDocumentSupport general, SupervisionKit kit)
+            SupervisionTenderSupport tenders, ISupervisionTenderAwardService awards, SupervisionDocumentSupport support, SupervisionGeneralDocumentSupport general, SupervisionKit kit)
         {
             _service = service;
             _projects = projects;
             _contracts = contracts;
             _tenders = tenders;
+            _awards = awards;
             _support = support;
             _general = general;
             _kit = kit;
@@ -55,7 +57,11 @@ namespace Application.Features.EngineeringSupervision.Documents.Commands.Create
                 return SupervisionDocumentSupport.New(kind, branchId, viewer);
             }
             if (kind == SupervisionDocumentKind.AwardNotice)
-                return SupervisionDocumentSupport.New(kind, await _tenders.TenderForAsync(kind, dto.TenderId!.Value, viewer), viewer);
+            {
+                var notice = SupervisionDocumentSupport.New(kind, await _tenders.TenderForAsync(kind, dto.TenderId!.Value, viewer), viewer);
+                notice.AwardDocumentId = (await _awards.GetCurrentAsync(dto.TenderId.Value))?.DocumentId;
+                return notice;
+            }
             var project = await _projects.LoadAsync(dto.ProjectId, viewer);
             SupervisionRules.EnsureOpen(project);
             return SupervisionDocumentSupport.New(kind, project, await ContractAsync(dto, kind, project, viewer), viewer);

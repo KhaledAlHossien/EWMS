@@ -16,6 +16,7 @@ namespace Domain.Enums.EngineeringSupervision
         Certification = 11,      // تصديق العقد
         Commencement = 12,       // أمر المباشرة
         Preparation = 13,        // وثيقة عند من أعدّها: مسودة أو مرفوضة أو تنقصها صورتها الموقّعة
-        Signature = 14           // وثيقة تنتظر توقيعاً
+        Signature = 14,          // وثيقة تنتظر توقيعاً
+        Completion = 15          // طلب ناقص عند من أعدّه: قبل الاعتماد في الترتيب، ورقمه بعد غيره لأنه أُضيف بعدها
     }
 }

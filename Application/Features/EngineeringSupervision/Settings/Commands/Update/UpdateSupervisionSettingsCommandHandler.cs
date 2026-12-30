@@ -38,6 +38,7 @@ namespace Application.Features.EngineeringSupervision.Settings.Commands.Update
             SupervisionRules.CopyTerms(dto.Terms, settings);
             settings.StaleProjectDays = dto.StaleProjectDays;
             settings.VisitEntryDays = dto.VisitEntryDays;
+            settings.ContractorStartDays = dto.ContractorStartDays ?? settings.ContractorStartDays;
             settings.GuaranteeFirstAlertDays = dto.GuaranteeFirstAlertDays;
             settings.GuaranteeSecondAlertDays = dto.GuaranteeSecondAlertDays;
             SupervisionSettingsSupport.Apply(contracting, settings);
@@ -62,6 +63,7 @@ namespace Application.Features.EngineeringSupervision.Settings.Commands.Update
             .Add("الضمان (شهر)", before.WarrantyMonths, after.Terms.WarrantyMonths)
             .Add("تنبيه مشروع بلا تحديث (يوم)", before.StaleProjectDays, after.StaleProjectDays)
             .Add("مهلة إدخال الزيارة (يوم)", before.VisitEntryDays, after.VisitEntryDays)
+            .Add("مهلة بدء المقاول بعد المباشرة (يوم)", before.ContractorStartDays, after.ContractorStartDays ?? before.ContractorStartDays)
             .Add("تنبيه الكفالة الأول (يوم)", before.GuaranteeFirstAlertDays, after.GuaranteeFirstAlertDays)
             .Add("تنبيه الكفالة الثاني (يوم)", before.GuaranteeSecondAlertDays, after.GuaranteeSecondAlertDays)
             .Add("أقل مدة إعلان (يوم)", before.MinAnnouncementDays, contracting.MinAnnouncementDays)

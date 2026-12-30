@@ -242,5 +242,31 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         public Task MarkWarrantyAlertAsync(int contractId, DateTime at) =>
             MarkAsync(_context.SupervisionContracts.Where(c => c.Id == contractId), c => c.WarrantyAlertAt = at);
+
+        /// <summary>عقود لم يظهر بدء العمل فيها</summary>
+        private IQueryable<SupervisionContract> NotStarted(IQueryable<SupervisionContract> contracts) => contracts
+            .Where(c => !_context.SupervisionVisits.Any(v => v.Document.ContractId == c.Id && v.Document.Status != SupervisionDocumentStatus.Cancelled
+                    && v.VisitedAt != null && (v.WorksInProgress != null || v.WorkProgressPercent > 0))
+                && !_context.SupervisionDocuments.Any(d => d.ContractId == c.Id && d.Kind == SupervisionDocumentKind.QuantityReport
+                    && d.Status != SupervisionDocumentStatus.Cancelled && d.DocumentDate >= c.CommencementDate));
+
+        public async Task<List<SupervisionContractStepRow>> GetStepRowsAsync()
+        {
+            var waiting = _context.SupervisionContracts.AsNoTracking()
+                .Where(c => c.Project.Status == SupervisionProjectStatus.Running && (c.StepAlertAt == null || c.StepAlertAt < c.StatusSince));
+            var before = waiting.Where(c => c.Status == SupervisionContractStatus.AwaitingCertification || c.Status == SupervisionContractStatus.AwaitingCommencement
+                || (c.Status == SupervisionContractStatus.Preparing && (c.TenderId == null || c.Tender!.AwardDeadline == null)));
+            var running = NotStarted(waiting.Where(c => c.Status == SupervisionContractStatus.Running));
+            return [.. await RowsAsync(before), .. await RowsAsync(running)];
+
+            static async Task<List<SupervisionContractStepRow>> RowsAsync(IQueryable<SupervisionContract> contracts) =>
+                await contracts.Select(c => new SupervisionContractStepRow(c.Id, c.Number, c.Title, c.Status, c.StatusSince, c.ContractDate, c.CertifiedDate, c.CommencementDate,
+                    c.Project.BranchId, c.Project.FollowerUserId, c.Project.Code, c.Project.Name)).ToListAsync();
+        }
+
+        public Task MarkStepAlertAsync(int contractId, DateTime at) =>
+            MarkAsync(_context.SupervisionContracts.Where(c => c.Id == contractId), c => c.StepAlertAt = at);
+
+        public async Task<bool> HasStartedAsync(int contractId) => !await NotStarted(_context.SupervisionContracts.Where(c => c.Id == contractId)).AnyAsync();
     }
 }

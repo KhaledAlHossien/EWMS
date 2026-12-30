@@ -241,6 +241,7 @@ namespace Infrastructure.Persistence.Data
         public DbSet<SupervisionBidScore> SupervisionBidScores { get; set; }
         public DbSet<SupervisionBidPrice> SupervisionBidPrices { get; set; }
         public DbSet<SupervisionTenderSession> SupervisionTenderSessions { get; set; }
+        public DbSet<SupervisionTenderSessionResult> SupervisionTenderSessionResults { get; set; }
         public DbSet<SupervisionTenderAward> SupervisionTenderAwards { get; set; }
         public DbSet<SupervisionComplaint> SupervisionComplaints { get; set; }
         public DbSet<SupervisionChecklistItem> SupervisionChecklistItems { get; set; }

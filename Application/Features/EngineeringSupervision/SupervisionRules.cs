@@ -268,6 +268,7 @@ namespace Application.Features.EngineeringSupervision
             WarrantyMonths = 12,
             StaleProjectDays = 30,
             VisitEntryDays = 3,
+            ContractorStartDays = 7,
             GuaranteeFirstAlertDays = 30,
             GuaranteeSecondAlertDays = 15,
             MinAnnouncementDays = 15,

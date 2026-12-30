@@ -9,12 +9,14 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.Update
     public class UpdateSupervisionTenderCommandHandler : IRequestHandler<UpdateSupervisionTenderCommand, SupervisionTenderDto>
     {
         private readonly ISupervisionTenderService _service;
+        private readonly SupervisionTenderNotices _notices;
         private readonly SupervisionTenderSupport _support;
         private readonly SupervisionKit _kit;
 
-        public UpdateSupervisionTenderCommandHandler(ISupervisionTenderService service, SupervisionTenderSupport support, SupervisionKit kit)
+        public UpdateSupervisionTenderCommandHandler(ISupervisionTenderService service, SupervisionTenderNotices notices, SupervisionTenderSupport support, SupervisionKit kit)
         {
             _service = service;
+            _notices = notices;
             _support = support;
             _kit = kit;
         }
@@ -27,12 +29,15 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.Update
             var before = await _support.DetailAsync(tender.Id, viewer);
             if (request.Dto.Items != null) await _service.LoadItemsAsync(tender);
             await _support.ApplyAsync(request.Dto, tender, viewer);
-            tender.UpdatedAt = DateTime.Now;
+            var now = DateTime.Now;
+            tender.UpdatedAt = now;
+            var ready = SupervisionTenderRules.MarkReady(tender, now);
             await _service.UpdateAsync(tender, request.Dto.RowVersion);
 
             var after = await _support.DetailAsync(tender.Id, viewer);
             var changes = SupervisionTenderChanges.Between(before, after);
             if (changes.Any) await _support.LogAsync(tender, SupervisionLogAction.Edited, "عدّل", changes.Text);
+            if (ready) await _notices.ReadyAsync(tender, viewer, now);
             return after;
         }
     }

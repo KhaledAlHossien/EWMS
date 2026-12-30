@@ -76,6 +76,7 @@ namespace Application.Features.EngineeringSupervision.TenderSessions
         private static void Complete(SupervisionTenderSessionDto dto)
         {
             dto.PhaseName = SupervisionRules.Name((SupervisionTenderPhase)dto.Phase);
+            dto.CurrencyName = SupervisionRules.Name((SupervisionCurrency)dto.Currency);
             dto.CommitteeStatusName = SupervisionRules.Name((SupervisionDocumentStatus)dto.CommitteeStatus);
         }
 
@@ -94,15 +95,14 @@ namespace Application.Features.EngineeringSupervision.TenderSessions
             Complete(dto);
             var phase = (SupervisionTenderPhase)dto.Phase;
             header.Members = [.. await _documents.MembersAsync(dto.CommitteeDocumentId, SupervisionTenderDocumentRules.CommitteeOf(phase), header.BranchId), .. header.Members];
-            // جدول الجلسة: ما فُتح فيها، ومعه من أُخرج من المنافسة فيها
             var bids = await _bids.ListAsync(header.Tender!.Id, viewer);
-            dto.Bids = bids.Where(b => phase switch
+            if (header.Status == (int)SupervisionDocumentStatus.Archived)
             {
-                SupervisionTenderPhase.Documents => true,
-                SupervisionTenderPhase.Technical => b.TechnicalScore != null || b.Status == (int)SupervisionBidStatus.Qualified,
-                _ => b.Price != null || SupervisionTenderRules.ReachedFinancial((SupervisionTenderPath)header.Tender.Path, (SupervisionBidStatus)b.Status)
-            }).ToList();
-            if (header.Status == (int)SupervisionDocumentStatus.Archived || phase != SupervisionTenderPhase.Financial) return dto;
+                dto.Bids = SupervisionTenderSessionResults.Restore(bids, await _service.GetResultsAsync(id));
+                return dto;
+            }
+            dto.Bids = bids.Where(b => SupervisionTenderSessionResults.Lists((SupervisionTenderPath)header.Tender.Path, phase, b)).ToList();
+            if (phase != SupervisionTenderPhase.Financial) return dto;
 
             var ranked = dto.Bids.Where(b => b.Rank != null).ToList();
             if (ranked.Count == 1) header.Warnings.Add(SupervisionTenderRules.LoneBid((SupervisionTenderPath)header.Tender.Path));

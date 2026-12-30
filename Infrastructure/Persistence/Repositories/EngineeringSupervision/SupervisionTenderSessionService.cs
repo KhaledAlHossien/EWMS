@@ -21,6 +21,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     Dto = new SupervisionTenderSessionDto
                     {
                         Phase = (int)s.Phase,
+                        Currency = (int)s.Document.Tender!.Currency,
                         CommitteeDocumentId = s.CommitteeDocumentId,
                         CommitteeNumber = s.CommitteeDocument.PaperNumber ?? s.CommitteeDocument.Number,
                         CommitteeDate = s.CommitteeDocument.DocumentDate,
@@ -39,6 +40,12 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 })
                 .ToListAsync())
             .ToDictionary(s => s.DocumentId, s => s.Dto);
+
+        public Task<List<SupervisionTenderSessionResult>> GetResultsAsync(int documentId) =>
+            _context.SupervisionTenderSessionResults.AsNoTracking().Where(r => r.SessionDocumentId == documentId).ToListAsync();
+
+        public async Task ClearResultsAsync(int documentId) =>
+            _context.SupervisionTenderSessionResults.RemoveRange(await _context.SupervisionTenderSessionResults.Where(r => r.SessionDocumentId == documentId).ToListAsync());
 
         public async Task<int?> FindCommitteeAsync(int branchId, SupervisionDocumentKind kind, DateTime day) =>
             (await _context.SupervisionDocuments.AsNoTracking()

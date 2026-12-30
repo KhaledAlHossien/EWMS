@@ -8,6 +8,7 @@ using Application.Features.EngineeringSupervision.Projects.Commands.Delete;
 using Application.Features.EngineeringSupervision.Projects.Commands.Update;
 using Application.Features.EngineeringSupervision.Projects.Queries.GetAll;
 using Application.Features.EngineeringSupervision.Projects.Queries.GetById;
+using Application.Features.EngineeringSupervision.Projects.Queries.GetOptions;
 using Application.Features.EngineeringSupervision.Studies.Queries.GetDrawingFile;
 using Application.Features.EngineeringSupervision.Studies.Queries.GetPackage;
 using Application.Features.EngineeringSupervision.Studies.Queries.GetQualityReportFile;
@@ -47,6 +48,12 @@ namespace API.Controllers.EngineeringSupervision
         [Authorize(Policy = "ViewSupervisionProjects")]
         public async Task<ActionResult<SupervisionProjectDto>> Get(int id)
             => Ok(await _mediator.Send(new GetSupervisionProjectByIdQuery(id)));
+
+        /// <summary>قائمة اختيار أو فلتر (أول 50 بالكود): لمن يصفّي بالمشروع ولو لم يرَ صفحة المشاريع</summary>
+        [HttpGet("Options")]
+        [Authorize(Policy = "AnySupervisionProjectPick")]
+        public async Task<ActionResult<List<SupervisionProjectOptionDto>>> Options([FromQuery] string? search, [FromQuery] int? branchId)
+            => Ok(await _mediator.Send(new GetSupervisionProjectOptionsQuery(search, branchId)));
 
         /// <summary>
         /// يُفتح بعد وصول أمر التنفيذ (رقمه وتاريخه إلزاميان). مع studyProjectId تُنسخ هوية المشروع من الدراسة ويُتجاهل ما أُرسل منها؛

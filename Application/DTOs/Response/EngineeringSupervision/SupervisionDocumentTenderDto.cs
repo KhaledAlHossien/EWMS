@@ -20,5 +20,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int? ReserveStatus { get; set; }
         /// <summary>مهلة الفائز (لإخطار مؤرشف: فارغة إن كان لترسية انسحب فائزها)</summary>
         public DateTime? AwardDeadline { get; set; }
+        /// <summary>لإخطار الترسية وحده: كتاب الترسية الذي يُخطر به</summary>
+        public SupervisionDocumentAwardDto? Award { get; set; }
     }
 }
