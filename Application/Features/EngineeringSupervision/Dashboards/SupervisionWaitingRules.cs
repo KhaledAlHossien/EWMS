@@ -16,6 +16,11 @@ namespace Application.Features.EngineeringSupervision.Dashboards
 
         public static bool IsLate(int days, int targetDays) => days > targetDays;
 
+        /// <summary>الخطوات بترتيب حدوثها؛ استكمال الطلب أولها</summary>
+        public static int Order(SupervisionWaitingStep step) => step == SupervisionWaitingStep.Completion ? 0 : (int)step;
+
+        public static IEnumerable<SupervisionWaitingStep> Steps => Enum.GetValues<SupervisionWaitingStep>().OrderBy(Order);
+
         // ════════════════════ عمليات التعاقد ════════════════════
 
         /// <param name="papers">محاضر العملية وكتاب ترسيتها وإخطارها</param>
@@ -43,8 +48,11 @@ namespace Application.Features.EngineeringSupervision.Dashboards
 
             switch (tender.Status)
             {
+                // الناقص (أو المُعاد ولم يُعدَّل) عند من أعدّه، ومهلة من يعتمده من يوم اكتماله
+                case SupervisionTenderStatus.Draft when tender.ReadyAt == null:
+                    return At(SupervisionWaitingStep.Completion, tender.StatusSince) with { Parties = [new SupervisionWaitingParty(null, tender.CreatedByUserId, tender.CreatedByName)] };
                 case SupervisionTenderStatus.Draft:
-                    return At(SupervisionWaitingStep.Approval, tender.StatusSince, SupervisionPermissions.ApproveTender);
+                    return At(SupervisionWaitingStep.Approval, tender.ReadyAt.Value, SupervisionPermissions.ApproveTender);
                 case SupervisionTenderStatus.Approved:
                     return At(SupervisionWaitingStep.Announcement, tender.StatusSince, SupervisionPermissions.AnnounceTender);
                 case SupervisionTenderStatus.Receiving:

@@ -18,10 +18,14 @@ namespace Domain.Entities.EngineeringSupervision
         public string Number { get; set; } = string.Empty;
         /// <summary>موضوع التعاقد (ويصير موضوع العقد)</summary>
         public string Title { get; set; } = string.Empty;
+        /// <summary>نطاق الأعمال كما يُكتب في الإعلان (ويصير نطاق العقد)</summary>
+        public string? Scope { get; set; }
         public SupervisionTenderPath Path { get; set; }
         public SupervisionTenderStatus Status { get; set; }
         /// <summary>منذ متى هي في حالتها (يكتبه المستودع)</summary>
         public DateTime StatusSince { get; set; }
+        /// <summary>منذ متى اكتملت المسودة فصارت بانتظار الاعتماد؛ فارغ = تنتظر من يكمّلها. إعادتها إلى مسودة تمسحه حتى يُحفظ تعديلها</summary>
+        public DateTime? ReadyAt { get; set; }
 
         /// <summary>الجهة الطالبة</summary>
         public string RequestingParty { get; set; } = string.Empty;
@@ -66,6 +70,8 @@ namespace Domain.Entities.EngineeringSupervision
         public DateTime? OpensAt { get; set; }
         public DateTime? ClosesAt { get; set; }
         public string? ReceivingPlace { get; set; }
+        /// <summary>جهة الاستفسار ورقمها في الإعلان</summary>
+        public string? InquiryContact { get; set; }
         /// <summary>القرار المعلل بإعلان أقصر من المدة في الإعدادات</summary>
         public string? ShortPeriodReason { get; set; }
 
@@ -82,9 +88,13 @@ namespace Domain.Entities.EngineeringSupervision
         public string? ClosingReason { get; set; }
         public SupervisionTenderClosingCause? ClosingCause { get; set; }
 
-        /// <summary>تنبيهات العامل، مرة لكل منها: لا لجنة سارية والاستلام ينتهي قريباً، انتهى الاستلام ولم يبدأ الفض، مضت مهلة الفائز</summary>
+        /// <summary>
+        /// تنبيهات العامل، مرة لكل منها: لا لجنة سارية والاستلام ينتهي قريباً، انتهى الاستلام ولم يبدأ الفض، اقتربت مهلة الفائز ولم
+        /// يُوقَّع العقد، مضت المهلة
+        /// </summary>
         public DateTime? CommitteeAlertAt { get; set; }
         public DateTime? OpeningAlertAt { get; set; }
+        public DateTime? SigningAlertAt { get; set; }
         public DateTime? DeadlineAlertAt { get; set; }
 
         public int CreatedByUserId { get; set; }

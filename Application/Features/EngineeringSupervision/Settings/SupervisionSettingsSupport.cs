@@ -57,6 +57,7 @@ namespace Application.Features.EngineeringSupervision.Settings
                 Terms = terms,
                 StaleProjectDays = settings.StaleProjectDays,
                 VisitEntryDays = settings.VisitEntryDays,
+                ContractorStartDays = settings.ContractorStartDays,
                 GuaranteeFirstAlertDays = settings.GuaranteeFirstAlertDays,
                 GuaranteeSecondAlertDays = settings.GuaranteeSecondAlertDays,
                 Contracting = Contracting(settings),

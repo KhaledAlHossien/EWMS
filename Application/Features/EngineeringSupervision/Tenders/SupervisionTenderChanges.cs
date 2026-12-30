@@ -7,6 +7,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
     {
         public static SupervisionChanges Between(SupervisionTenderDto before, SupervisionTenderDto after) => new SupervisionChanges()
             .Add("الموضوع", before.Title, after.Title)
+            .AddLong("نطاق الأعمال", before.Scope, after.Scope)
             .Add("المسار", before.PathName, after.PathName)
             .Add("الجهة الطالبة", before.RequestingParty, after.RequestingParty)
             .AddLong("المبررات", before.Justification, after.Justification)
@@ -20,6 +21,7 @@ namespace Application.Features.EngineeringSupervision.Tenders
             .Add("التزام العارض بعرضه بالأيام", (int?)before.OfferValidityDays, after.OfferValidityDays)
             .AddTerms(before.Terms, after.Terms)
             .AddLong("شروط الدفع", before.PaymentTerms, after.PaymentTerms)
+            .Add("جهة الاستفسار", before.InquiryContact, after.InquiryContact)
             .Add("حد نجاح الوثائق", (decimal?)before.DocsPassScore, after.DocsPassScore)
             .Add("حد النجاح الفني", before.TechnicalPassScore, after.TechnicalPassScore)
             .Add("وزن العلامة الفنية %", before.TechnicalWeightPercent, after.TechnicalWeightPercent)

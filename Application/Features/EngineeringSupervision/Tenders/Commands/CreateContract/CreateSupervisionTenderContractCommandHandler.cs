@@ -36,6 +36,8 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.CreateCon
             var tender = await _support.LoadOpenAsync(request.Id, viewer);
             SupervisionTenderRules.Ensure(tender, SupervisionTenderStatus.Awarded, "يُنشأ العقد");
             await _support.EnsureNoContractAsync(tender.Id, "إنشاء عقد جديد");
+            if (request.Dto.UsdToSypRate != null && tender.Currency != SupervisionCurrency.Usd)
+                throw new InvalidOperationException(SupervisionContractSupport.RateForDollarOnly);
             var award = await _awards.GetCurrentAsync(tender.Id) ?? throw new InvalidOperationException("لا كتاب ترسية مؤرشف لهذه العملية");
             var winner = tender.Bids.First(b => b.Id == award.BidId);
 
@@ -47,8 +49,10 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.CreateCon
                 Tender = tender,
                 ContractorId = await _contracts.EligibleContractorAsync(winner.ContractorId),
                 Title = tender.Title,
+                Scope = tender.Scope,
                 Status = SupervisionContractStatus.Preparing,
                 Currency = tender.Currency,
+                UsdToSypRate = request.Dto.UsdToSypRate,
                 Value = award.Value,
                 DurationDays = award.DurationDays,
                 PaymentTerms = tender.PaymentTerms,
@@ -56,7 +60,7 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.CreateCon
                 CreatedAt = DateTime.Now
             };
             SupervisionRules.CopyTerms(tender, contract);
-            // بلا أسعار إفرادية (عرض بسعر إجمالي) تدخل البنود بسعر صفر، وتُستكمل قبل التوقيع
+            // بلا أسعار إفرادية (عرض بسعر إجمالي) تدخل البنود بسعر صفر، ولا يُوقَّع العقد قبل تسعيرها
             contract.Items = (await _bids.GetPricesAsync(winner.Id, tender.Id)).Select((p, i) => new SupervisionContractItem
             {
                 BoqItemId = p.BoqItemId,

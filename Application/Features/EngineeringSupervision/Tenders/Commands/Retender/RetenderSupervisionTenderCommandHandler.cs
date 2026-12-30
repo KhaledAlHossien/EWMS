@@ -9,12 +9,14 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.Retender
     public class RetenderSupervisionTenderCommandHandler : IRequestHandler<RetenderSupervisionTenderCommand, SupervisionTenderDto>
     {
         private readonly ISupervisionTenderService _service;
+        private readonly SupervisionTenderNotices _notices;
         private readonly SupervisionTenderSupport _support;
         private readonly SupervisionKit _kit;
 
-        public RetenderSupervisionTenderCommandHandler(ISupervisionTenderService service, SupervisionTenderSupport support, SupervisionKit kit)
+        public RetenderSupervisionTenderCommandHandler(ISupervisionTenderService service, SupervisionTenderNotices notices, SupervisionTenderSupport support, SupervisionKit kit)
         {
             _service = service;
+            _notices = notices;
             _support = support;
             _kit = kit;
         }
@@ -28,8 +30,10 @@ namespace Application.Features.EngineeringSupervision.Tenders.Commands.Retender
             await _service.LoadItemsAsync(previous);
 
             var tender = SupervisionTenderSupport.CopyOf(previous, viewer);
+            var ready = SupervisionTenderRules.MarkReady(tender, tender.CreatedAt);
             await _support.AddAsync(tender);
             await _support.LogAsync(tender, SupervisionLogAction.Created, "أعاد طرح", $"العملية السابقة: {previous.Number} ({SupervisionRules.Name(previous.Status)}: {previous.ClosingReason})");
+            if (ready) await _notices.ReadyAsync(tender, viewer, tender.CreatedAt);
             return await _support.DetailAsync(tender.Id, viewer);
         }
     }

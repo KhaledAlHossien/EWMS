@@ -38,7 +38,7 @@ public sealed class SupervisionWaitingTests : IDisposable
     private Task<SupervisionContractingDashboardDto> Dashboard(int user = Head, int? branch = null, int? days = null) =>
         _w.As(user, new GetSupervisionContractingDashboardQuery(branch, days));
 
-    private void SetSince(int tenderId, int daysAgo) => _w.Change(db => db.SupervisionTenders.Single(t => t.Id == tenderId).StatusSince = Day(-daysAgo));
+    private void SetSince(int tenderId, int daysAgo) => _w.SetTenderSince(tenderId, daysAgo);
 
     // ════════════════════ الخطوات ════════════════════
 
@@ -82,7 +82,7 @@ public sealed class SupervisionWaitingTests : IDisposable
         Assert.Equal(SupervisionWaitingStep.ContractCreation, await StepOf(priced.Id));
 
         // للعقد سطره، فلا تُعدّ العملية مرتين
-        var contract = await _w.As(Head, new CreateSupervisionTenderContractCommand(priced.Id, new SupervisionStepDto()));
+        var contract = await _w.As(Head, new CreateSupervisionTenderContractCommand(priced.Id, new SupervisionTenderContractFormDto()));
         Assert.DoesNotContain(await Waiting(), w => w.EntityType == (int)SupervisionEntityType.Tender && w.EntityId == priced.Id);
         row = await Row(SupervisionEntityType.Contract, contract.Id);
         Assert.Equal((SupervisionWaitingStep.ContractSigning, priced.Id, "شركة النور"), ((SupervisionWaitingStep)row.Step, row.TenderId, row.ContractorName));
@@ -193,7 +193,7 @@ public sealed class SupervisionWaitingTests : IDisposable
     // ════════════════════ المواعيد ════════════════════
 
     private static SupervisionTenderStageRow TenderRow(SupervisionTenderStatus status, DateTime? closes = null, int validity = 0, DateTime? objection = null, DateTime? award = null, int branch = 1) =>
-        new(1, branch, 1, "E-1", "مشروع", SupervisionProjectStatus.Running, "TN-26-0001", "عملية", SupervisionTenderPath.Public, status, Day(-1), closes, validity, objection, award);
+        new(1, branch, 1, "E-1", "مشروع", SupervisionProjectStatus.Running, "TN-26-0001", "عملية", SupervisionTenderPath.Public, status, Day(-1), closes, validity, objection, award, Day(-5), Head, "رئيس");
 
     private static SupervisionHeldGuaranteeRow Held(DateTime? expiry, SupervisionContractStatus? contract = SupervisionContractStatus.Running, SupervisionTenderStatus? tender = null, SupervisionBidStatus? bid = null) =>
         new(1, 1, 1, "E-1", "مشروع", "شركة", SupervisionGuaranteeKind.Final, SupervisionGuaranteeForm.BankGuarantee, "ك-1", 100, SupervisionCurrency.Usd, expiry, contract, tender, bid);

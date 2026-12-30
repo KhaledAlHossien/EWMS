@@ -139,6 +139,18 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             return ((await RowsAsync(ids)).OrderBy(r => ids.IndexOf(r.Id)).ToList(), total);
         }
 
+        public Task<List<SupervisionProjectOptionDto>> GetOptionsAsync(string? search, int? branchLimit, int? branchId, int limit)
+        {
+            var query = _context.SupervisionProjects.AsNoTracking().Where(p => (branchLimit == null || p.BranchId == branchLimit) && (branchId == null || p.BranchId == branchId));
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var text = search.Trim();
+                query = query.Where(p => p.Code.Contains(text) || p.Name.Contains(text));
+            }
+            return query.OrderBy(p => p.Code).ThenBy(p => p.Id).Take(limit)
+                .Select(p => new SupervisionProjectOptionDto { Id = p.Id, Code = p.Code, Name = p.Name, BranchId = p.BranchId, Status = (int)p.Status }).ToListAsync();
+        }
+
         public Task<bool> CodeExistsAsync(int branchId, string code, int? excludeId = null) =>
             _context.SupervisionProjects.AnyAsync(p => p.BranchId == branchId && p.Code == code && p.Id != excludeId);
 

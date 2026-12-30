@@ -35,5 +35,8 @@ namespace Domain.Entities.EngineeringSupervision
         public SupervisionBid? RecommendedBid { get; set; }
         /// <summary>للمالية: بالإجماع (true) أو بالأغلبية</summary>
         public bool? IsUnanimous { get; set; }
+
+        /// <summary>جدول نتائجها كما اعتُمد (يُكتب عند أرشفتها ويُمحى بعودتها مسودة)</summary>
+        public List<SupervisionTenderSessionResult> Results { get; set; } = [];
     }
 }

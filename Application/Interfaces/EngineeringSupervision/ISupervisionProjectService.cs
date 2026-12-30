@@ -14,6 +14,8 @@ namespace Application.Interfaces.EngineeringSupervision
         /// <param name="branchLimit">null = كل الفروع، 0 = لا شيء</param>
         /// <param name="viewerId">لفلتر «مشاريعي»</param>
         Task<(List<SupervisionProjectDto> Items, int Total)> SearchAsync(SupervisionProjectFilterDto filter, int? branchLimit, int viewerId, int page, int pageSize);
+        /// <summary>قائمة اختيار: من يطابق الكود أو الاسم، بترتيب الكود</summary>
+        Task<List<SupervisionProjectOptionDto>> GetOptionsAsync(string? search, int? branchLimit, int? branchId, int limit);
         Task<bool> CodeExistsAsync(int branchId, string code, int? excludeId = null);
         /// <summary>له جدول كميات أو عقود أو وثائق أو مرفقات (لا يُحذف)</summary>
         Task<bool> HasContentAsync(int projectId);

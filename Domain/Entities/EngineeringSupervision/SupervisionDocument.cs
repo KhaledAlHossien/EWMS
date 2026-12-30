@@ -29,6 +29,10 @@ namespace Domain.Entities.EngineeringSupervision
         public int? TenderId { get; set; }
         public SupervisionTender? Tender { get; set; }
 
+        /// <summary>لإخطار الترسية وحده: كتاب الترسية الذي يُخطر به (بعد انسحاب الفائز يصير للعملية كتابان)</summary>
+        public int? AwardDocumentId { get; set; }
+        public SupervisionTenderAward? NoticeOf { get; set; }
+
         public SupervisionDocumentKind Kind { get; set; }
         public SupervisionDocumentSource Source { get; set; }
 

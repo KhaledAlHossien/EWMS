@@ -1,5 +1,6 @@
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.CentralStudies;
+using Application.Features.EngineeringSupervision.Dashboards;
 using Application.Features.EngineeringSupervision.Visits;
 using Domain.Enums.CentralStudiesBranch;
 using Domain.Enums.EngineeringSupervision;
@@ -43,7 +44,7 @@ namespace Application.Features.EngineeringSupervision.Lookups.Queries.GetEnums
                 ["tenderStatus"] = Values<SupervisionTenderStatus>(SupervisionRules.Name),
                 ["tenderPhase"] = Values<SupervisionTenderPhase>(SupervisionRules.Name),
                 ["tenderClosingCause"] = Values<SupervisionTenderClosingCause>(SupervisionRules.Name),
-                ["waitingStep"] = Values<SupervisionWaitingStep>(SupervisionRules.Name),
+                ["waitingStep"] = [.. SupervisionWaitingRules.Steps.Select(s => new SupervisionEnumValueDto((int)s, SupervisionRules.Name(s)))],
                 ["deadlineKind"] = Values<SupervisionDeadlineKind>(SupervisionRules.Name),
                 ["bidStatus"] = Values<SupervisionBidStatus>(SupervisionRules.Name),
                 ["complaintDecision"] = Values<SupervisionComplaintDecision>(SupervisionRules.Name),

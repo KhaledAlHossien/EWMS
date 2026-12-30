@@ -11,7 +11,8 @@ namespace Application.Features.EngineeringSupervision
     /// - مشروع جارٍ انقطع تحديثه مدة الإعدادات (30 يوماً): مرة لكل انقطاع، فالعمل ميداني ويُدخل بعد العودة.
     /// - العقود (SupervisionAlerts.Contracts.cs): مدة العقد عند 25% و50% و75% وقرب نهايتها وانتهائها، ونتائج زيارة لم تُدخل بعد
     ///   مهلتها، وموعد الزيارة التالية، وملاحظات فات موعد معالجتها، وقرب نهاية الضمان. مرة لكل منها.
-    /// - عمليات التعاقد (SupervisionAlerts.Tenders.cs): موعد فض بلا لجنة، وفتح تأخر، ومهلة انتهت.
+    /// - خطوات العقد (SupervisionAlerts.Contracts.cs): توقيع أو تصديق أو أمر مباشرة اقترب موعده، ومقاول لم يظهر بدء عمله. مرة لكل خطوة.
+    /// - عمليات التعاقد (SupervisionAlerts.Tenders.cs): موعد فض بلا لجنة، وفتح تأخر، ومهلة فائز اقتربت، ومهلة انتهت.
     /// من لا مستقبِل له لا يُعلَّم مُرسلاً، فيصل حين يوجد متابع أو صاحب صلاحية.
     /// </summary>
     public sealed partial class SupervisionAlerts
@@ -39,7 +40,7 @@ namespace Application.Features.EngineeringSupervision
         public async Task<int> RunAsync(DateTime now) =>
             await GuaranteesAsync(now) + await StaleProjectsAsync(now)
             + await ContractTimeAsync(now) + await VisitResultsAsync(now) + await NextVisitsAsync(now) + await OverdueFindingsAsync(now)
-            + await WarrantiesAsync(now) + await TendersAsync(now);
+            + await WarrantiesAsync(now) + await ContractStepsAsync(now) + await TendersAsync(now);
 
         private async Task<int> GuaranteesAsync(DateTime now)
         {
