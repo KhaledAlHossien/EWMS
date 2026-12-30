@@ -13,12 +13,15 @@ namespace Application.Features.EngineeringSupervision.Penalties
     {
         private readonly ISupervisionPenaltyService _service;
         private readonly ISupervisionDocumentService _headers;
+        private readonly ISupervisionChangeService _changes;
         private readonly SupervisionDocumentSupport _documents;
 
-        public SupervisionPenaltySupport(ISupervisionPenaltyService service, ISupervisionDocumentService headers, SupervisionDocumentSupport documents)
+        public SupervisionPenaltySupport(ISupervisionPenaltyService service, ISupervisionDocumentService headers, ISupervisionChangeService changes,
+            SupervisionDocumentSupport documents)
         {
             _service = service;
             _headers = headers;
+            _changes = changes;
             _documents = documents;
         }
 
@@ -26,7 +29,6 @@ namespace Application.Features.EngineeringSupervision.Penalties
         {
             SupervisionDocumentSupport.ApplyHeader(document, dto);
             var penalty = document.Penalty!;
-            penalty.JustifiedDays = dto.JustifiedDays;
             penalty.StatementsTotal = dto.StatementsTotal;
             SupervisionPenaltyRules.Calculate(penalty, document.Contract!, dto.DelayTo);
         }
@@ -38,7 +40,7 @@ namespace Application.Features.EngineeringSupervision.Penalties
                 throw new InvalidOperationException($"للعقد كتاب غرامة: {other.Number} ({SupervisionRules.Name(other.Status)}) — عدّله بدل كتابة كتاب ثانٍ");
         }
 
-        /// <summary>عند الإرسال للتوقيع: الأرقام من العقد كما هو الآن (قد يتغير انتهاء أعماله بعد كتابة المسودة)</summary>
+        /// <summary>عند الإرسال للتوقيع: الأرقام من العقد كما هو الآن (قد يتغير انتهاء أعماله أو يُعتمد له أمر تغيير بعد كتابة المسودة)</summary>
         public static void Freeze(SupervisionDocument document) =>
             SupervisionPenaltyRules.Calculate(document.Penalty!, document.Contract!, document.Penalty!.DelayTo);
 
@@ -84,9 +86,16 @@ namespace Application.Features.EngineeringSupervision.Penalties
                 ?? throw SupervisionDocumentSupport.NotFound(SupervisionDocumentKind.PenaltyLetter));
             dto.Document = header;
             if (dto.StatementsTotal == null) header.Warnings.Add("لم يُكتب مجموع الكشوف النهائية — حُسبت الغرامة من قيمة العقد");
-            if (document.Contract!.Status == SupervisionContractStatus.Terminated) return dto;
+            var contract = document.Contract!;
+            if (document.Status is SupervisionDocumentStatus.Draft or SupervisionDocumentStatus.Rejected
+                && (SupervisionRules.PlannedEnd(contract.CommencementDate, contract.CurrentDurationDays), contract.CurrentValue, contract.JustifiedDays) != (dto.DelayFrom, dto.ContractValue, dto.JustifiedDays))
+                header.Warnings.Add("تغيّرت مدة العقد أو قيمته أو أيامه المبررة بعد كتابة المسودة — تُحسب الغرامة من جديد عند الإرسال");
+            if (document.Status is SupervisionDocumentStatus.Draft or SupervisionDocumentStatus.Rejected or SupervisionDocumentStatus.PendingSignatures
+                && await _changes.GetUndecidedAsync(contract.Id) is { Count: > 0 } orders)
+                header.Warnings.Add($"للعقد أوامر تغيير لم تُعتمد بعد: {string.Join("، ", orders)} — لا يُعتمد أمر بعد إرسال كتاب الغرامة");
+            if (contract.Status == SupervisionContractStatus.Terminated) return dto;
             if (dto.IsCapped) header.Warnings.Add($"بلغت الغرامة سقفها ({SupervisionChanges.Number(dto.CapPercent)}%) — يُنظر في فسخ العقد");
-            if (document.Contract.MaxDelayDays is int limit && dto.EffectiveDays > limit)
+            if (contract.MaxDelayDays is int limit && dto.EffectiveDays > limit)
                 header.Warnings.Add($"التأخير ({SupervisionRules.DaysText(dto.EffectiveDays)}) أكبر من الحد المتفق عليه في العقد ({SupervisionRules.DaysText(limit)}) — يُنظر في فسخه");
             return dto;
         }

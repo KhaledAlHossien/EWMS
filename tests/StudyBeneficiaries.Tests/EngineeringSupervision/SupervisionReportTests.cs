@@ -132,7 +132,7 @@ public sealed class SupervisionReportTests : IDisposable
         var (project, contract, _, running) = await _w.FillForReports();
         var table = await _w.Report("contracts");
         var row = Row(table, "رقم العقد", $"ع-{running.Id}");
-        Assert.Equal((10_000m, null, Day(-10), 10, 40m, "مقدّر", 2), (Cell<decimal?>(table, row, "القيمة (دولار)"), Cell<decimal?>(table, row, "القيمة (ل.س)"), Cell<DateTime?>(table, row, "الإنجاز التعاقدي"),
+        Assert.Equal((10_000m, null, Day(-10), 10, 40m, "مقدّر", 2), (Cell<decimal?>(table, row, "القيمة الأصلية (دولار)"), Cell<decimal?>(table, row, "القيمة الأصلية (ل.س)"), Cell<DateTime?>(table, row, "الإنجاز التعاقدي"),
             Cell<int?>(table, row, "التأخر (يوم)"), Cell<decimal?>(table, row, "الإنجاز %"), Cell<string?>(table, row, "مصدر الإنجاز"), Cell<int?>(table, row, "ملاحظات مفتوحة")));
         Assert.Equal([$"ع-{running.Id}"], Values<string>(await _w.Report("contracts", Head, ("late", 1)), "رقم العقد"));
         Assert.Equal([$"ع-{contract}"], Values<string>(await _w.Report("contracts", Head, ("status", (int)SupervisionContractStatus.AwaitingCertification)), "رقم العقد"));
@@ -147,6 +147,51 @@ public sealed class SupervisionReportTests : IDisposable
         table = await _w.Report("contracts", Clerk);
         row = Row(table, "رقم العقد", $"ع-{running.Id}");
         Assert.Equal((null, null, 10), (Cell<decimal?>(table, row, "الإنجاز %"), Cell<int?>(table, row, "ملاحظات مفتوحة"), Cell<int?>(table, row, "التأخر (يوم)")));
+    }
+
+    [Fact]
+    public async Task The_changes_report_sums_only_what_was_approved()
+    {
+        _w.AddSigners();
+        var project = await _w.Open();
+        var contract = await _w.AddRunning(project.Id, 30, Item("1", 100, 10));
+        var form = ChangeForm(contract.Id, Line(contract.Items[0].Id, 20));
+        form.ExtensionDays = 15;
+        var order = await _w.Changed(form);
+        var annex = await _w.AddAnnex(order.Document.Id);
+        var draft = await _w.AddChange(ChangeForm(contract.Id, Line(contract.Items[0].Id, 2)));
+        var table = await _w.Report("changes");
+        var row = Row(table, "رقم الأمر", order.Document.Number);
+        Assert.Equal((200m, null, 1_200m, 15, 20m, annex.Document.Number), (Cell<decimal?>(table, row, "التغيير (دولار)"), Cell<decimal?>(table, row, "التغيير (ل.س)"), Cell<decimal?>(table, row, "القيمة بعده"),
+            Cell<int?>(table, row, "التمديد (يوم)"), Cell<decimal?>(table, row, "الزيادات من الأصل %"), Cell<string?>(table, row, "الملحق")));
+        var waiting = Row(table, "رقم الأمر", draft.Document.Number);
+        Assert.Equal((null, null, true), (Cell<decimal?>(table, waiting, "التغيير (دولار)"), Cell<decimal?>(table, waiting, "القيمة بعده"),
+            Cell<string>(table, waiting, "أثر لم يُعتمد بعد").Contains("20", StringComparison.Ordinal)));
+        Assert.Equal(1, (await _w.Report("changes", Head, ("status", (int)SupervisionDocumentStatus.Archived))).Total);
+        // وتقرير العقود يعرض الأصل وأثر الأوامر
+        table = await _w.Report("contracts");
+        row = Assert.Single(table.Rows);
+        Assert.Equal((1_000m, 200m, 15, Day(-30 + 105)), (Cell<decimal?>(table, row, "القيمة الأصلية (دولار)"), Cell<decimal?>(table, row, "أوامر التغيير (دولار)"),
+            Cell<int?>(table, row, "التمديد (يوم)"), Cell<DateTime?>(table, row, "الإنجاز التعاقدي")));
+    }
+
+    [Fact]
+    public async Task The_warnings_report_and_the_contractors_report_count_the_letters()
+    {
+        _w.AddSigners();
+        var project = await _w.Open();
+        var contract = await _w.AddRunning(project.Id);
+        var warning = await _w.Warned(WarningForm(contract.Id));
+        await _w.AddWarning(WarningForm(contract.Id, SupervisionWarningReason.Documents));
+        _w.PassDeadline(warning.Document.Id, 1);
+        var table = await _w.Report("warnings");
+        Assert.Equal(2, table.Total);
+        var row = Row(table, "رقم الإنذار", warning.Document.Number);
+        Assert.Equal((warning.ReasonName, "ضاعف ورش العمل", Day(-1), "نعم"), (Cell<string>(table, row, "المخالفة"), Cell<string>(table, row, "المطلوب من المقاول"), Cell<DateTime>(table, row, "المهلة حتى"), Cell<string?>(table, row, "انتهت المهلة")));
+        table = await _w.Report("contractors");
+        Assert.Equal([1], Values<int>(table, "الإنذارات"));
+        _w.AddUser(Clerk, Branch, "بلا إنذارات", "ExportSupervisionContractorsReport");
+        Assert.DoesNotContain("الإنذارات", Headers(await _w.Report("contractors", Clerk)));
     }
 
     [Fact]

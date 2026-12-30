@@ -230,6 +230,9 @@ namespace Infrastructure.Persistence.Data
         public DbSet<SupervisionInvestmentHandover> SupervisionInvestmentHandovers { get; set; }
         public DbSet<SupervisionPriceMatch> SupervisionPriceMatches { get; set; }
         public DbSet<SupervisionPriceMatchLine> SupervisionPriceMatchLines { get; set; }
+        public DbSet<SupervisionContractChange> SupervisionContractChanges { get; set; }
+        public DbSet<SupervisionContractChangeLine> SupervisionContractChangeLines { get; set; }
+        public DbSet<SupervisionWarning> SupervisionWarnings { get; set; }
         public DbSet<SupervisionPenalty> SupervisionPenalties { get; set; }
         public DbSet<SupervisionEvaluation> SupervisionEvaluations { get; set; }
         public DbSet<SupervisionEvaluationScore> SupervisionEvaluationScores { get; set; }

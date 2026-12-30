@@ -32,6 +32,12 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 .ToDictionary(d => d.ContractId, d => new SupervisionPaperRow(d.Number, d.DocumentDate));
         }
 
+        /// <summary>عقود تُنفَّذ (وفيها وحدها تُضاف الأوامر) غيّرت أوامر معتمدة قيمتها، بما بلغته من حدها</summary>
+        protected static Task<List<SupervisionChangeLimitRow>> ChangedAsync(IQueryable<SupervisionContract> contracts) => contracts
+            .Where(c => (c.Status == SupervisionContractStatus.Running || c.Status == SupervisionContractStatus.WorksEnded) && (c.ChangeIncreases > 0 || c.ChangeDecreases > 0))
+            .Select(c => new SupervisionChangeLimitRow(c.Id, c.Number, c.Title, c.Contractor.Name, c.Project.BranchId, c.ProjectId, c.Project.Code, c.Project.Name,
+                c.Currency, c.Value, c.ChangeLimitPercent, c.ChangeIncreases, c.ChangeDecreases)).ToListAsync();
+
         /// <summary>يجعل نسخة السجل التي رآها المستخدم هي المرجع، فيفشل الحفظ إن عدّله غيره بعدها</summary>
         protected void ExpectVersion<T>(T entity, byte[]? expectedRowVersion) where T : class
         {
@@ -135,6 +141,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 return "أرشف مستخدم آخر وثيقة من النوع نفسه لهذا العقد في اللحظة نفسها — لكل عقد أمر مباشرة واحد وكتاب انتهاء واحد واستلام مؤقت ونهائي واحد";
             if (sqlMessage.Contains("IX_SupervisionDocuments_Penalty"))
                 return "أضاف مستخدم آخر كتاب غرامة لهذا العقد في اللحظة نفسها — لكل عقد كتاب واحد";
+            if (sqlMessage.Contains("IX_SupervisionDocuments_Annex"))
+                return "أضاف مستخدم آخر ملحقاً لأمر التغيير نفسه في اللحظة نفسها — لكل أمر ملحق واحد";
+            if (sqlMessage.Contains("IX_SupervisionContractChangeLines_"))
+                return "بند من العقد مكرر في أمر التغيير — يُدرج مرة واحدة";
             if (sqlMessage.Contains("IX_SupervisionApprovals_"))
                 return "أُرسلت الوثيقة للتوقيع في اللحظة نفسها من مستخدم آخر — أعد تحميل الصفحة";
             if (sqlMessage.Contains("IX_SupervisionPriceMatchLines_"))

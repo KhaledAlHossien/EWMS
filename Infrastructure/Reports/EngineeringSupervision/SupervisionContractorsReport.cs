@@ -13,7 +13,7 @@ using static Application.Features.Reports.ReportFilters;
 namespace Infrastructure.Reports.EngineeringSupervision
 {
     /// <summary>
-    /// سجل المقاولين المشترك بين الفروع، بلا أرقامهم الوطنية وهواتفهم. وأرقام كل مقاول (عروضه وعقوده وغراماته) من فرع المستخدم؛
+    /// سجل المقاولين المشترك بين الفروع، بلا أرقامهم الوطنية وهواتفهم. وأرقام كل مقاول (عروضه وعقوده وغراماته وإنذاراته) من فرع المستخدم؛
     /// وتقييمه من بطاقات كل الفروع كما في صفحته.
     /// </summary>
     public class SupervisionContractorsReport : SupervisionReport
@@ -73,6 +73,10 @@ namespace Infrastructure.Reports.EngineeringSupervision
                     .Where(p => p.Document.Status == SupervisionDocumentStatus.Archived && ids.Contains(p.Document.Contract!.ContractorId) && (branch == null || p.Document.BranchId == branch))
                     .GroupBy(p => new { p.Document.Contract!.ContractorId, p.Document.Contract.Currency })
                     .Select(g => new { g.Key.ContractorId, g.Key.Currency, Amount = g.Sum(p => p.Amount) }), ct)).ToLookup(p => p.ContractorId);
+            var seesWarnings = run.Viewer.Has(SupervisionPermissions.ViewWarnings);
+            var warnings = (!seesWarnings ? [] : await ForAsync(contractors, ids => Db.SupervisionWarnings.AsNoTracking()
+                    .Where(w => w.Document.Status == SupervisionDocumentStatus.Archived && ids.Contains(w.Document.Contract!.ContractorId) && (branch == null || w.Document.BranchId == branch))
+                    .GroupBy(w => w.Document.Contract!.ContractorId).Select(g => new { g.Key, Count = g.Count() }), ct)).ToDictionary(w => w.Key, w => w.Count);
             var seesRating = run.Viewer.Has(SupervisionPermissions.ViewEvaluations);
             var ratings = (seesRating ? await ForAsync(contractors, _evaluations.GetRatingsAsync) : []).ToLookup(r => r.ContractorId);
 
@@ -102,6 +106,7 @@ namespace Infrastructure.Reports.EngineeringSupervision
                 new(Col("قيمة العقود (دولار)", Ct.Money, sum: true), r => r.Contracts.FirstOrDefault(c => c.Currency == SupervisionCurrency.Usd)?.Value),
                 new(Col("الغرامات (ل.س)", Ct.Money, print: false, sum: true), r => r.Penalties.FirstOrDefault(p => p.Currency == SupervisionCurrency.Syp)?.Amount, seesPenalties),
                 new(Col("الغرامات (دولار)", Ct.Money, print: false, sum: true), r => r.Penalties.FirstOrDefault(p => p.Currency == SupervisionCurrency.Usd)?.Amount, seesPenalties),
+                new(Col("الإنذارات", Ct.Number, sum: true), r => warnings.GetValueOrDefault(r.C.Id), seesWarnings),
                 new(Col("متوسط التقييم %", Ct.Decimal), r => r.Rating?.AveragePercent, seesRating),
                 new(Col("التصنيف"), r => r.Rating?.AverageGradeName, seesRating),
                 new(Col("آخر توصية", print: false), r => r.Rating?.LastRecommendationName, seesRating)

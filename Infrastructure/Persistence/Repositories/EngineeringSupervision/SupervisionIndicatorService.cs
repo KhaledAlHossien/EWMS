@@ -99,7 +99,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     || ((c.Status == SupervisionContractStatus.Cancelled || c.Status == SupervisionContractStatus.Terminated) && c.StatusSince >= s.From && c.StatusSince < s.Until))
                 .Select(c => new
                 {
-                    c.ContractorId, c.Status, c.StatusSince, c.Currency, c.Value, c.ContractDate, c.CertifiedDate, c.CommencementDate, c.TenderId,
+                    c.ContractorId, c.Status, c.StatusSince, c.Currency, c.Value, CurrentValue = c.Value + c.ChangesValue, c.ContractDate, c.CertifiedDate, c.CommencementDate, c.TenderId,
                     RequestedAt = c.Tender == null ? (DateTime?)null : c.Tender.CreatedAt,
                     SameCurrency = c.Tender != null && c.Tender.Currency == c.Currency,
                     Estimate = withEstimates && c.Tender != null ? c.Tender.EstimatedValue : null,
@@ -111,7 +111,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     .Where(d => d.Kind == SupervisionDocumentKind.TenderAward && d.Status == SupervisionDocumentStatus.Archived && tenderIds.Contains(d.TenderId))
                     .Select(d => new { d.TenderId, d.DocumentDate }).ToListAsync())
                 .GroupBy(d => d.TenderId!.Value).ToDictionary(g => g.Key, g => g.Max(d => d.DocumentDate));
-            return rows.Select(c => new SupervisionContractIndicatorRow(c.ContractorId, c.Status, c.StatusSince, c.Currency, c.Value, c.ContractDate, c.CertifiedDate, c.CommencementDate,
+            return rows.Select(c => new SupervisionContractIndicatorRow(c.ContractorId, c.Status, c.StatusSince, c.Currency, c.Value, c.CurrentValue, c.ContractDate, c.CertifiedDate, c.CommencementDate,
                 c.RequestedAt, c.TenderId is int tender && awards.TryGetValue(tender, out var awarded) ? awarded : null,
                 c.SameCurrency ? c.Estimate : null, c.SameCurrency ? c.Secret : null)).ToList();
         }
@@ -144,6 +144,24 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                     .Select(g => new SupervisionHeldTotalRow(g.Key.Kind, g.Key.Currency, g.Count(), g.Sum(x => x.Amount), g.Count(x => x.ExpiryDate <= expiringUntil))).ToListAsync());
             return rows.GroupBy(r => (r.Kind, r.Currency)).Select(g => new SupervisionHeldTotalRow(g.Key.Kind, g.Key.Currency, g.Sum(r => r.Count), g.Sum(r => r.Amount), g.Sum(r => r.Expiring))).ToList();
         }
+
+        public Task<List<SupervisionChangeIndicatorRow>> GetChangesAsync(SupervisionIndicatorScope s)
+        {
+            var contracts = Contracts(s).Select(c => (int?)c.Id);
+            return _context.SupervisionContractChanges.AsNoTracking()
+                .Where(c => c.Document.Status == SupervisionDocumentStatus.Archived && c.Document.DocumentDate >= s.From && c.Document.DocumentDate < s.Until && contracts.Contains(c.Document.ContractId))
+                .Select(c => new SupervisionChangeIndicatorRow(c.Document.DocumentDate, c.RequestedBy, c.Document.Contract!.Currency, c.ValueChange, c.ExtensionDays, c.JustifiedDays)).ToListAsync();
+        }
+
+        public Task<List<SupervisionWarningIndicatorRow>> GetWarningsAsync(SupervisionIndicatorScope s)
+        {
+            var contracts = Contracts(s).Select(c => (int?)c.Id);
+            return _context.SupervisionWarnings.AsNoTracking()
+                .Where(w => w.Document.Status == SupervisionDocumentStatus.Archived && w.Document.DocumentDate >= s.From && w.Document.DocumentDate < s.Until && contracts.Contains(w.Document.ContractId))
+                .Select(w => new SupervisionWarningIndicatorRow(w.Document.DocumentDate, w.Reason)).ToListAsync();
+        }
+
+        public Task<List<SupervisionChangeLimitRow>> GetChangedContractsAsync(SupervisionIndicatorScope s) => ChangedAsync(Contracts(s));
 
         public Task<List<SupervisionPenaltyIndicatorRow>> GetPenaltiesAsync(SupervisionIndicatorScope s)
         {

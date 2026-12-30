@@ -20,7 +20,7 @@ namespace Application.Features.EngineeringSupervision.Penalties.Queries.Calculat
         public async Task<SupervisionPenaltyCalculationDto> Handle(CalculateSupervisionPenaltyQuery request, CancellationToken ct)
         {
             var contract = await _documents.ContractForAsync(SupervisionDocumentKind.PenaltyLetter, request.ContractId, await _kit.ViewerAsync());
-            var penalty = new SupervisionPenalty { JustifiedDays = request.JustifiedDays, StatementsTotal = request.StatementsTotal };
+            var penalty = new SupervisionPenalty { StatementsTotal = request.StatementsTotal };
             SupervisionPenaltyRules.Calculate(penalty, contract, request.DelayTo);
             return SupervisionPenaltySupport.ToDto(penalty, contract.Currency);
         }

@@ -148,7 +148,7 @@ public sealed class SupervisionRegistersTests : IDisposable
         Assert.Equal(2, (await _w.As(Organization, new GetSupervisionEmployeesQuery(Branch))).Count);
 
         var enums = await _w.As(Head, new GetSupervisionEnumsQuery());
-        Assert.Equal(37, enums.Count);
+        Assert.Equal(39, enums.Count);
         // كل نموذج يعرض نتائجه وحدها: فحص الزيارة، وفحص لجنة الجودة
         Assert.Equal([1, 3, 5], enums["checkResult"].Select(v => v.Value));
         Assert.Equal([(1, "مطابق"), (2, "مطابق مع ملاحظات"), (3, "غير مطابق جزئياً"), (4, "عدم مطابقة جسيمة أو حرجة")], enums["qualityCheckResult"].Select(v => (v.Value, v.Name)));

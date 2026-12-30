@@ -1,8 +1,7 @@
 namespace Domain.Enums.EngineeringSupervision
 {
     /// <summary>
-    /// نوع الوثيقة = نموذجها الورقي. القيم لا يُعاد ترقيمها، والمحجوز منها ينتظر نموذجه: 6 الكشف المالي ST_01، و20–22 أمر
-    /// التغيير والأيام المبررة والإنذار.
+    /// نوع الوثيقة = نموذجها الورقي. القيم لا يُعاد ترقيمها، والمحجوز منها ينتظر نموذجه: 6 الكشف المالي ST_01.
     /// </summary>
     public enum SupervisionDocumentKind
     {
@@ -18,6 +17,9 @@ namespace Domain.Enums.EngineeringSupervision
         MeetingMinutes = 11,      // محضر اجتماع (أرشفة)
         OtherPaper = 12,          // كتاب أو وثيقة أخرى (أرشفة)
 
+        ChangeOrder = 20,             // أمر تغيير: كميات وبنود جديدة، ومدة أو أيام مبررة
+        ContractAnnex = 21,           // ملحق عقد يصدر عن أمر تغيير معتمد
+        ContractorWarning = 22,       // إنذار مقاول
         PenaltyLetter = 23,           // كتاب غرامة التأخير
         ContractorEvaluation = 24,    // بطاقة تقييم المقاول
 

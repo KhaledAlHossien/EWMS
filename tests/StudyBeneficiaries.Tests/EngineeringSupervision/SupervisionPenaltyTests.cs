@@ -26,8 +26,8 @@ public sealed class SupervisionPenaltyTests : IDisposable
 
     public void Dispose() => _w.Dispose();
 
-    private static SupervisionPenaltyFormDto Form(int contractId, int justified = 0, decimal? statements = null, DateTime? to = null) =>
-        new() { ContractId = contractId, DocumentDate = DateTime.Today, JustifiedDays = justified, StatementsTotal = statements, DelayTo = to };
+    private static SupervisionPenaltyFormDto Form(int contractId, decimal? statements = null, DateTime? to = null) =>
+        new() { ContractId = contractId, DocumentDate = DateTime.Today, StatementsTotal = statements, DelayTo = to };
 
     private Task<SupervisionPenaltyDto> Add(SupervisionPenaltyFormDto form, int user = Head) => _w.As(user, new CreateSupervisionPenaltyCommand(form));
 
@@ -46,9 +46,10 @@ public sealed class SupervisionPenaltyTests : IDisposable
         var to = from.AddDays(147);
         var contract = new SupervisionContract
         {
-            CommencementDate = from.AddDays(-90), DurationDays = 90, ActualEndDate = to, Value = 40_000, DailyPenaltyPercent = 1, PenaltyCapPercent = 20
+            CommencementDate = from.AddDays(-90), DurationDays = 90, ActualEndDate = to, Value = 40_000, DailyPenaltyPercent = 1, PenaltyCapPercent = 20,
+            JustifiedDays = 45
         };
-        var penalty = new SupervisionPenalty { JustifiedDays = 45, StatementsTotal = 52_000.5m };
+        var penalty = new SupervisionPenalty { StatementsTotal = 52_000.5m };
         SupervisionPenaltyRules.Calculate(penalty, contract, typedEnd: DateTime.MaxValue);   // يُهمل: انتهت أعماله
         Assert.Equal((from, to, 147, 21, 81), (penalty.DelayFrom, penalty.DelayTo, penalty.CalendarDays, penalty.FridayDays,
             SupervisionPenaltyRules.EffectiveDays(penalty.CalendarDays, penalty.FridayDays, penalty.JustifiedDays)));
@@ -100,8 +101,9 @@ public sealed class SupervisionPenaltyTests : IDisposable
         var contract = await _w.AddEnded(project.Id, 110, 3);   // الإنجاز قبل 20 يوماً
         var fridays = SupervisionPenaltyRules.Fridays(Day(-20), Day(-3));
         var days = 17 - fridays - 4;
-        var calculated = await _w.As(Head, new CalculateSupervisionPenaltyQuery(contract.Id, null, 4, 12_000));
-        var letter = await Add(Form(contract.Id, 4, 12_000));
+        _w.Justify(contract.Id, 4);
+        var calculated = await _w.As(Head, new CalculateSupervisionPenaltyQuery(contract.Id, null, 12_000));
+        var letter = await Add(Form(contract.Id, 12_000));
         Assert.Equal((Day(-20), Day(-3), 17, fridays, 4, days), (letter.DelayFrom, letter.DelayTo, letter.CalendarDays, letter.FridayDays, letter.JustifiedDays, letter.EffectiveDays));
         Assert.Equal((1m, 20m, days, false, 10_000m, 12_000m, 12_000m, 120m * days),
             (letter.DailyPercent, letter.CapPercent, letter.AppliedPercent, letter.IsCapped, letter.ContractValue, letter.StatementsTotal!.Value, letter.BaseAmount, letter.Amount));
@@ -113,6 +115,7 @@ public sealed class SupervisionPenaltyTests : IDisposable
         await Refused<InvalidOperationException>("عدّله بدل كتابة كتاب ثانٍ", () => Add(Form(contract.Id)));
 
         // تغيّر انتهاء الأعمال بعد كتابته: تُحسب أرقامه من جديد عند الإرسال، ثم تثبت
+        _w.Justify(contract.Id, 0);
         var edited = await _w.As(Head, new UpdateSupervisionPenaltyCommand(letter.Document.Id, Form(contract.Id)));
         Assert.Equal((0, 10_000m), (edited.JustifiedDays, edited.BaseAmount));
         Assert.Contains("لم يُكتب مجموع الكشوف النهائية", Assert.Single(edited.Document.Warnings), StringComparison.Ordinal);
@@ -139,12 +142,16 @@ public sealed class SupervisionPenaltyTests : IDisposable
         await Refused<InvalidOperationException>("لم تُسجَّل مباشرة هذا العقد", () => Add(Form(waiting.Id)));
 
         var late = await _w.AddEnded(project.Id, 100, 3);   // 7 أيام فيها جمعة
-        await Refused<InvalidOperationException>("كل أيام التأخير مبررة أو أيام جمعة", () => Add(Form(late.Id, 6)));
-        await Refused<InvalidOperationException>("الأيام المبررة أكثر من أيام التأخير عدا أيام الجمعة (6)", () => Add(Form(late.Id, 7)));
-        foreach (var bad in new[] { Form(late.Id, -1), Form(late.Id, 0, 0), Form(late.Id, 0, 10.123m), Form(late.Id, 0, null, Day(1)) })
+        foreach (var days in new[] { 6, 7 })
+        {
+            _w.Justify(late.Id, days);
+            await Refused<InvalidOperationException>("كل أيام التأخير مبررة أو أيام جمعة", () => Add(Form(late.Id)));
+        }
+        _w.Justify(late.Id, 0);
+        foreach (var bad in new[] { Form(late.Id, 0), Form(late.Id, 10.123m), Form(late.Id, null, Day(1)) })
         {
             await Assert.ThrowsAsync<ValidationException>(() => Add(bad));
-            await Assert.ThrowsAsync<ValidationException>(() => _w.As(Head, new CalculateSupervisionPenaltyQuery(bad.ContractId, bad.DelayTo, bad.JustifiedDays, bad.StatementsTotal)));
+            await Assert.ThrowsAsync<ValidationException>(() => _w.As(Head, new CalculateSupervisionPenaltyQuery(bad.ContractId, bad.DelayTo, bad.StatementsTotal)));
         }
 
         // شروط عقد بلا غرامة

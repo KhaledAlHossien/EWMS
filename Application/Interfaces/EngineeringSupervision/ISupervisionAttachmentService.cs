@@ -13,8 +13,8 @@ namespace Application.Interfaces.EngineeringSupervision
         Task<SupervisionAttachmentDto?> GetDtoAsync(int id);
         Task<SupervisionAttachment?> GetByIdAsync(int id);
         Task<int> CountForOwnerAsync(SupervisionEntityType ownerType, int ownerId);
-        /// <summary>الصور الموقّعة لوثيقة</summary>
-        Task<int> CountScansAsync(int documentId);
+        /// <summary>مرفقات وثيقة من نوع واحد</summary>
+        Task<int> CountForDocumentAsync(int documentId, SupervisionAttachmentKind kind);
         Task AddAsync(SupervisionAttachment attachment);
         Task UpdateAsync(SupervisionAttachment attachment);
         Task DeleteAsync(SupervisionAttachment attachment);

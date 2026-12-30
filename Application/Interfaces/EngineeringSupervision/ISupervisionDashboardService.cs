@@ -22,6 +22,8 @@ namespace Application.Interfaces.EngineeringSupervision
         Task<List<SupervisionCommitteeValidityRow>> GetOpeningCommitteesAsync(int? branchId);
         /// <summary>كل الكفالات المحجوزة؛ واسما المشروع والمقاول لما ينتهي حتى namedUntil وحده، وهو ما يُعرض سطراً سطراً</summary>
         Task<List<SupervisionHeldGuaranteeRow>> GetHeldGuaranteesAsync(int? branchId, DateTime namedUntil);
+        /// <summary>عقود قائمة غيّرت الأوامر قيمتها، وما بلغته من حدها</summary>
+        Task<List<SupervisionChangeLimitRow>> GetChangedContractsAsync(int? branchId);
         Task<Dictionary<int, string>> GetBranchNamesAsync(IReadOnlyCollection<int> branchIds);
         /// <summary>الجهات الطالبة المكتوبة في العمليات، لفلتر المؤشرات</summary>
         Task<List<string>> GetRequestingPartiesAsync(int? branchId);

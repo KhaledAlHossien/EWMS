@@ -2,6 +2,7 @@ using Application.Common;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.Evaluations;
+using Application.Features.EngineeringSupervision.Warnings;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -13,11 +14,13 @@ namespace Application.Features.EngineeringSupervision.Contractors
     {
         private readonly ISupervisionContractorService _service;
         private readonly ISupervisionEvaluationService _evaluations;
+        private readonly ISupervisionWarningService _warnings;
 
-        public SupervisionContractorSupport(ISupervisionContractorService service, ISupervisionEvaluationService evaluations)
+        public SupervisionContractorSupport(ISupervisionContractorService service, ISupervisionEvaluationService evaluations, ISupervisionWarningService warnings)
         {
             _service = service;
             _evaluations = evaluations;
+            _warnings = warnings;
         }
 
         public async Task<SupervisionContractor> LoadAsync(int id) =>
@@ -48,14 +51,23 @@ namespace Application.Features.EngineeringSupervision.Contractors
             entity.Notes = SupervisionRules.Clean(dto.Notes);
         }
 
-        /// <summary>الأسماء العربية والأهلية والتنبيهات والأعلام، وتقييم المقاول لمن يرى التقييمات</summary>
+        /// <summary>الأسماء العربية والأهلية والتنبيهات والأعلام، وتقييم المقاول وإنذاراته لمن يراها</summary>
         public async Task<List<SupervisionContractorDto>> CompleteAsync(List<SupervisionContractorDto> items, Viewer viewer)
         {
             var today = DateTime.Today;
             foreach (var item in items) Complete(item, viewer, today);
-            if (items.Count == 0 || !viewer.Has(SupervisionPermissions.ViewEvaluations)) return items;
-            var ratings = (await _evaluations.GetRatingsAsync(items.Select(i => i.Id).ToList())).ToLookup(r => r.ContractorId);
-            foreach (var item in items) item.Rating = SupervisionEvaluationRules.Rating(ratings[item.Id].ToList());
+            if (items.Count == 0) return items;
+            var ids = items.Select(i => i.Id).ToList();
+            if (viewer.Has(SupervisionPermissions.ViewEvaluations))
+            {
+                var ratings = (await _evaluations.GetRatingsAsync(ids)).ToLookup(r => r.ContractorId);
+                foreach (var item in items) item.Rating = SupervisionEvaluationRules.Rating(ratings[item.Id].ToList());
+            }
+            if (viewer.Has(SupervisionPermissions.ViewWarnings))
+            {
+                var letters = (await _warnings.GetForContractorsAsync(ids)).ToLookup(w => w.ContractorId);
+                foreach (var item in items) item.WarningLetters = SupervisionWarningRules.Summary(letters[item.Id].ToList());
+            }
             return items;
         }
 

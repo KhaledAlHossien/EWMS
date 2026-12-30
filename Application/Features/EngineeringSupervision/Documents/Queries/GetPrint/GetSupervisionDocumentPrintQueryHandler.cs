@@ -15,16 +15,18 @@ namespace Application.Features.EngineeringSupervision.Documents.Queries.GetPrint
         private readonly ISupervisionDocumentService _service;
         private readonly ISupervisionApprovalService _approvals;
         private readonly ISupervisionAcceptanceService _acceptances;
+        private readonly ISupervisionChangeService _changes;
         private readonly SupervisionDocumentSupport _documents;
         private readonly SupervisionKit _kit;
 
         public GetSupervisionDocumentPrintQueryHandler(ISupervisionProjectService projects, ISupervisionDocumentService service, ISupervisionApprovalService approvals,
-            ISupervisionAcceptanceService acceptances, SupervisionDocumentSupport documents, SupervisionKit kit)
+            ISupervisionAcceptanceService acceptances, ISupervisionChangeService changes, SupervisionDocumentSupport documents, SupervisionKit kit)
         {
             _projects = projects;
             _service = service;
             _approvals = approvals;
             _acceptances = acceptances;
+            _changes = changes;
             _documents = documents;
             _kit = kit;
         }
@@ -38,6 +40,7 @@ namespace Application.Features.EngineeringSupervision.Documents.Queries.GetPrint
             var ended = document.ContractId is int contractId ? await _service.GetArchivedAsync(contractId, SupervisionDocumentKind.EndOfWorks) : null;
             SupervisionContractStatus? stage = document.Contract is { } contract
                 ? SupervisionDocumentRules.StatusOn(document.Kind, document.DocumentDate, contract, await _acceptances.GetAcceptedDatesAsync(contract.Id)) : null;
+            int? duration = document.Contract is { } timed ? timed.DurationDays + await _changes.GetExtensionAsync(timed.Id, document.DocumentDate, document.Id) : null;
             var images = header.Signatures.Any(s => s.HasSignature) ? await _approvals.GetImagesAsync(document.Id) : [];
             return new SupervisionDocumentPrintDto
             {
@@ -57,6 +60,8 @@ namespace Application.Features.EngineeringSupervision.Documents.Queries.GetPrint
                 EndOfWorksDate = ended?.Date,
                 ContractStatusAtDate = (int?)stage,
                 ContractStatusAtDateName = stage is { } status ? SupervisionRules.Name(status) : null,
+                DurationDaysAtDate = duration,
+                PlannedEndAtDate = duration is int days ? SupervisionRules.PlannedEnd(document.Contract!.CommencementDate, days) : null,
                 Signatures = header.Signatures.Select(s => new SupervisionPrintSignatureDto
                 {
                     Signature = s,

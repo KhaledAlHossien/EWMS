@@ -30,9 +30,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 c.Status,
                 c.Currency,
                 c.UsdToSypRate,
-                c.Value,
+                Value = c.Value + c.ChangesValue,
                 c.CommencementDate,
-                c.DurationDays,
+                DurationDays = c.DurationDays + c.ExtensionDays,
                 c.ActualEndDate
             }).ToListAsync();
             if (contracts.Count == 0) return [];

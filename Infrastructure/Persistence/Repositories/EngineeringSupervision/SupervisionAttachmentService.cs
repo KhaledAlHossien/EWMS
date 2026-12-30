@@ -88,8 +88,8 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         public Task<int> CountForOwnerAsync(SupervisionEntityType ownerType, int ownerId) => ForOwner(ownerType, ownerId).CountAsync();
 
-        public Task<int> CountScansAsync(int documentId) =>
-            _context.SupervisionAttachments.CountAsync(a => a.DocumentId == documentId && a.Kind == SupervisionAttachmentKind.SignedDocument);
+        public Task<int> CountForDocumentAsync(int documentId, SupervisionAttachmentKind kind) =>
+            _context.SupervisionAttachments.CountAsync(a => a.DocumentId == documentId && a.Kind == kind);
 
         public async Task AddAsync(SupervisionAttachment attachment)
         {

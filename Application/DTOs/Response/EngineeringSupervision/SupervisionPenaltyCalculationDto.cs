@@ -8,6 +8,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public DateTime DelayTo { get; set; }
         public int CalendarDays { get; set; }
         public int FridayDays { get; set; }
+        /// <summary>من أوامر التغيير المعتمدة (عدا أيام الجمعة)</summary>
         public int JustifiedDays { get; set; }
         /// <summary>أيام التأخير الفعلية = التقويمية − الجمعة − المبررة</summary>
         public int EffectiveDays { get; set; }
@@ -18,6 +19,7 @@ namespace Application.DTOs.Response.EngineeringSupervision
         /// <summary>النسبة المطبَّقة بعد السقف، وهل بلغته</summary>
         public decimal AppliedPercent { get; set; }
         public bool IsCapped { get; set; }
+        /// <summary>بعد أوامر التغيير</summary>
         public decimal ContractValue { get; set; }
         public decimal? StatementsTotal { get; set; }
         /// <summary>الأكبر بينهما</summary>

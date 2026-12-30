@@ -10,6 +10,7 @@ namespace Application.Interfaces.EngineeringSupervision
         public SupervisionContractStatus Status { get; init; }
         public SupervisionCurrency Currency { get; init; }
         public decimal? UsdToSypRate { get; init; }
+        /// <summary>القيمة والمدة بعد أوامر التغيير المعتمدة</summary>
         public decimal Value { get; init; }
         public DateTime? CommencementDate { get; init; }
         public int DurationDays { get; init; }

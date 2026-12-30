@@ -11,9 +11,12 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public string StatusName { get; set; } = string.Empty;
         public DateTime? ContractDate { get; set; }
         public DateTime? CertifiedDate { get; set; }
+        /// <summary>الأصلية، وما أضافته أوامر التغيير المعتمدة أو أنقصته، والمدة الآن</summary>
         public int DurationDays { get; set; }
+        public int ExtensionDays { get; set; }
+        public int CurrentDurationDays => DurationDays + ExtensionDays;
         public DateTime? CommencementDate { get; set; }
-        /// <summary>المباشرة + المدة</summary>
+        /// <summary>المباشرة + المدة الآن</summary>
         public DateTime? PlannedEndDate { get; set; }
         public DateTime? ActualEndDate { get; set; }
         /// <summary>فترة الضمان بعد الاستلام المؤقت</summary>

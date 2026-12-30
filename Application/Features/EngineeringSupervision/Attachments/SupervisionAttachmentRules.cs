@@ -10,6 +10,7 @@ namespace Application.Features.EngineeringSupervision.Attachments
         public const int MaxFilesPerOwner = 100;
         public const int MaxCaptionLength = 300;
         public const string LastScan = "هذه آخر صورة موقّعة لوثيقة مؤرشفة — أعد الوثيقة إلى مسودة بسبب لاستبدالها";
+        public const string LastStudy = "هذه آخر دراسة تبريرية لأمر التغيير — ارفع البديلة أولاً، أو أعد الأمر إلى مسودة";
 
         /// <summary>كمرفقات الدراسات، ومعها ملفات الخرائط والفيديو (العمل ميداني)</summary>
         public static readonly string[] AllowedKinds = ["images", "pdf", "office", "cad", "text", "archives", "maps", "media"];

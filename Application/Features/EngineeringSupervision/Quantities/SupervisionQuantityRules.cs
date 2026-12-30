@@ -46,9 +46,9 @@ namespace Application.Features.EngineeringSupervision.Quantities
         /// <summary>النسبة والقيمة من المتراكم وأسعار العقد؛ null = لا شيء مقيس أو عقد بلا بنود مسعّرة</summary>
         public static (decimal? Percent, decimal? Value) Progress(IReadOnlyDictionary<int, decimal> totals, IReadOnlyCollection<SupervisionContractItemDto> items)
         {
-            var contracted = items.Sum(i => i.Quantity * i.UnitPrice);
+            var contracted = items.Sum(i => i.CurrentQuantity * i.UnitPrice);
             if (totals.Count == 0 || contracted <= 0) return (null, null);
-            var counted = items.Sum(i => Math.Min(totals.GetValueOrDefault(i.Id), i.Quantity) * i.UnitPrice);
+            var counted = items.Sum(i => Math.Min(totals.GetValueOrDefault(i.Id), i.CurrentQuantity) * i.UnitPrice);
             var value = items.Sum(i => SupervisionRules.LineTotal(totals.GetValueOrDefault(i.Id), i.UnitPrice));
             return (Math.Round(counted / contracted * 100m, 2, MidpointRounding.AwayFromZero), value);
         }
@@ -77,7 +77,7 @@ namespace Application.Features.EngineeringSupervision.Quantities
         public static decimal? Consumed(IEnumerable<SupervisionQuantityReport> reports, IReadOnlyCollection<SupervisionContractItemDto> items)
         {
             var latest = reports.OrderByDescending(r => r.PeriodTo).ThenByDescending(r => r.DocumentId).ToList();
-            var contracted = items.Sum(i => SupervisionRules.LineTotal(i.Quantity, i.UnitPrice));
+            var contracted = items.Sum(i => SupervisionRules.LineTotal(i.CurrentQuantity, i.UnitPrice));
             if (contracted > 0 && latest.FirstOrDefault(r => r.ExecutedValue != null)?.ExecutedValue is decimal value) return value / contracted * 100m;
             return latest.FirstOrDefault(r => r.ProgressPercent != null)?.ProgressPercent;
         }

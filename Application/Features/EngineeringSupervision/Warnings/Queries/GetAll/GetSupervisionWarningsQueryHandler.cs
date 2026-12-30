@@ -1,0 +1,31 @@
+using Application.DTOs.Response.Common;
+using Application.DTOs.Response.EngineeringSupervision;
+using Application.Interfaces.EngineeringSupervision;
+using Domain.Enums.EngineeringSupervision;
+using MediatR;
+
+namespace Application.Features.EngineeringSupervision.Warnings.Queries.GetAll
+{
+    public class GetSupervisionWarningsQueryHandler : IRequestHandler<GetSupervisionWarningsQuery, PagedResultDto<SupervisionWarningDto>>
+    {
+        private readonly ISupervisionDocumentService _service;
+        private readonly SupervisionWarningSupport _support;
+        private readonly SupervisionKit _kit;
+
+        public GetSupervisionWarningsQueryHandler(ISupervisionDocumentService service, SupervisionWarningSupport support, SupervisionKit kit)
+        {
+            _service = service;
+            _support = support;
+            _kit = kit;
+        }
+
+        public async Task<PagedResultDto<SupervisionWarningDto>> Handle(GetSupervisionWarningsQuery request, CancellationToken ct)
+        {
+            var viewer = await _kit.ViewerAsync();
+            var (page, pageSize) = SupervisionRules.NormalizePaging(request.Filter.Page, request.Filter.PageSize);
+            var (headers, total) = await _service.SearchAsync(request.Filter, SupervisionRules.BranchLimit(viewer),
+                [SupervisionDocumentKind.ContractorWarning], viewer.Id, page, pageSize);
+            return new PagedResultDto<SupervisionWarningDto> { Items = await _support.ListAsync(headers, viewer), TotalCount = total, Page = page, PageSize = pageSize };
+        }
+    }
+}

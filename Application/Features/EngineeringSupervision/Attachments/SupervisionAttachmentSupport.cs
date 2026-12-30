@@ -1,5 +1,6 @@
 using Application.Common;
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Changes;
 using Application.Features.EngineeringSupervision.Contractors;
 using Application.Features.EngineeringSupervision.Contracts;
 using Application.Features.EngineeringSupervision.Documents;
@@ -14,7 +15,7 @@ namespace Application.Features.EngineeringSupervision.Attachments
 {
     /// <summary>
     /// ما تتشاركه عمليات المرفقات. العرض بصلاحية عرض المالك، والرفع والتعديل والحذف بصلاحية تعديله ما دام المشروع مفتوحاً
-    /// (ولو كان العقد موقّعاً أو الكفالة مفرجاً عنها أو الوثيقة مؤرشفة، إلا آخر صورة موقّعة لها)، والحدّ مشاريع فرعه. ومن خرج إلى
+    /// (ولو كان العقد موقّعاً أو الكفالة مفرجاً عنها أو الوثيقة مؤرشفة، إلا آخر صورة موقّعة لها أو آخر دراسة تبريرية)، والحدّ مشاريع فرعه. ومن خرج إلى
     /// زيارة وله إدخال نتائجها يرفع صورها.
     /// </summary>
     public class SupervisionAttachmentSupport
@@ -114,32 +115,38 @@ namespace Application.Features.EngineeringSupervision.Attachments
             if (owner.Document?.Status == SupervisionDocumentStatus.Cancelled) throw new InvalidOperationException("الوثيقة ملغاة — لا تُعدَّل مرفقاتها");
         }
 
-        /// <summary>آخر صورة موقّعة لوثيقة مؤرشفة لا تُحذف ولا يُغيَّر نوعها: عليها قامت الأرشفة</summary>
-        public async Task EnsureKeepsScanAsync(SupervisionAttachmentOwner owner, SupervisionAttachment attachment)
+        /// <summary>آخر مرفق قامت عليه الوثيقة لا يُحذف ولا يُغيَّر نوعه</summary>
+        public async Task EnsureKeepsLastAsync(SupervisionAttachmentOwner owner, SupervisionAttachment attachment)
         {
-            if (IsScanOfArchived(owner, (int)attachment.Kind) && await _service.CountScansAsync(owner.Id) <= 1)
-                throw new InvalidOperationException(SupervisionAttachmentRules.LastScan);
+            if (KeptReason(owner, attachment.Kind) is string reason && await _service.CountForDocumentAsync(owner.Id, attachment.Kind) <= 1)
+                throw new InvalidOperationException(reason);
         }
 
-        private static bool IsScanOfArchived(SupervisionAttachmentOwner owner, int kind) =>
-            owner.Document?.Status == SupervisionDocumentStatus.Archived && kind == (int)SupervisionAttachmentKind.SignedDocument;
+        /// <summary>الصورة الموقّعة لوثيقة مؤرشفة، والدراسة التبريرية لأمر تغيير أُرسل للتوقيع أو اعتُمد (null = يُحذف)</summary>
+        private static string? KeptReason(SupervisionAttachmentOwner owner, SupervisionAttachmentKind kind) => (kind, owner.Document) switch
+        {
+            (SupervisionAttachmentKind.SignedDocument, { Status: SupervisionDocumentStatus.Archived }) => SupervisionAttachmentRules.LastScan,
+            (SupervisionAttachmentKind.Justification, { Status: SupervisionDocumentStatus.Archived or SupervisionDocumentStatus.PendingSignatures, Change: { } change })
+                when SupervisionChangeRules.ChangesContract(change) => SupervisionAttachmentRules.LastStudy,
+            _ => null
+        };
 
         /// <summary>أعلام كل مرفقات المالك</summary>
         public static List<SupervisionAttachmentDto> WithFlags(List<SupervisionAttachmentDto> files, SupervisionAttachmentOwner owner)
         {
             var canWrite = CanWrite(owner);
-            var scans = files.Count(f => f.Kind == (int)SupervisionAttachmentKind.SignedDocument);
             foreach (var file in files)
             {
                 file.CanEdit = canWrite;
-                file.CanDelete = canWrite && !(scans == 1 && IsScanOfArchived(owner, file.Kind));
+                file.CanDelete = canWrite && (KeptReason(owner, (SupervisionAttachmentKind)file.Kind) == null || files.Count(f => f.Kind == file.Kind) > 1);
             }
             return files;
         }
 
         /// <summary>المرفق بعد رفعه أو تعديله، بأعلامه كما في القائمة</summary>
         public async Task<SupervisionAttachmentDto> DtoAsync(int id, SupervisionAttachmentOwner owner) =>
-            WithFlags(await _service.GetForOwnerAsync(owner.Type, owner.Id), owner).First(f => f.Id == id);
+            WithFlags(await _service.GetForOwnerAsync(owner.Type, owner.Id), owner).FirstOrDefault(f => f.Id == id)
+            ?? throw new KeyNotFoundException("المرفق لم يعد موجوداً: حُذف هو أو سجله في هذه اللحظة");
 
         // ════════════════════ الملاحظة ════════════════════
 

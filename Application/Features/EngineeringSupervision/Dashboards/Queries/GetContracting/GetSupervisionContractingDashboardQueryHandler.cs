@@ -1,4 +1,5 @@
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision.Changes;
 using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
 using Domain.Enums.EngineeringSupervision;
@@ -8,16 +9,19 @@ namespace Application.Features.EngineeringSupervision.Dashboards.Queries.GetCont
 {
     public class GetSupervisionContractingDashboardQueryHandler : IRequestHandler<GetSupervisionContractingDashboardQuery, SupervisionContractingDashboardDto>
     {
-        private const int DefaultDays = 30, MaxStalled = 10, MaxDeadlines = 50;
+        private const int DefaultDays = 30, MaxStalled = 10, MaxDeadlines = 50, MaxLimits = 50;
 
         private readonly ISupervisionDashboardService _service;
+        private readonly ISupervisionWarningService _warnings;
         private readonly SupervisionDashboardSupport _support;
         private readonly SupervisionWaitingSupport _waiting;
         private readonly SupervisionKit _kit;
 
-        public GetSupervisionContractingDashboardQueryHandler(ISupervisionDashboardService service, SupervisionDashboardSupport support, SupervisionWaitingSupport waiting, SupervisionKit kit)
+        public GetSupervisionContractingDashboardQueryHandler(ISupervisionDashboardService service, ISupervisionWarningService warnings, SupervisionDashboardSupport support,
+            SupervisionWaitingSupport waiting, SupervisionKit kit)
         {
             _service = service;
+            _warnings = warnings;
             _support = support;
             _waiting = waiting;
             _kit = kit;
@@ -35,7 +39,9 @@ namespace Application.Features.EngineeringSupervision.Dashboards.Queries.GetCont
             var late = await _waiting.LateAsync(waiting, now);
             var lateSteps = late.GroupBy(w => w.Step).ToDictionary(g => g.Key, g => g.Count());
             var guarantees = await _service.GetHeldGuaranteesAsync(limit, now.Date.AddDays(horizon));
-            var deadlines = SupervisionDeadlineRules.Build(tenders, await _service.GetOpeningCommitteesAsync(limit), guarantees, now, horizon);
+            var warnings = await _warnings.GetDeadlinesAsync(limit, now.Date.AddDays(-SupervisionDeadlineRules.PassedWarningDays), now.Date.AddDays(horizon));
+            var deadlines = SupervisionDeadlineRules.Build(tenders, await _service.GetOpeningCommitteesAsync(limit), guarantees, warnings, now, horizon);
+            var limits = SupervisionChangeRules.NearLimit(await _service.GetChangedContractsAsync(limit));
 
             return new SupervisionContractingDashboardDto
             {
@@ -58,6 +64,8 @@ namespace Application.Features.EngineeringSupervision.Dashboards.Queries.GetCont
                 Deadlines = [.. deadlines.Where(d => d.IsOverdue).Take(MaxDeadlines), .. deadlines.Where(d => !d.IsOverdue).Take(MaxDeadlines)],
                 DeadlinesTotal = deadlines.Count,
                 OverdueDeadlines = deadlines.Count(d => d.IsOverdue),
+                ChangeLimits = limits.Take(MaxLimits).ToList(),
+                ChangeLimitsTotal = limits.Count,
                 Guarantees = SupervisionDeadlineRules.Summary(guarantees, now, horizon)
             };
         }

@@ -120,7 +120,7 @@ public sealed class SupervisionApprovalTests : IDisposable
         await _w.Decide(again.Signatures[0].Id, contracts, Decision.Rejected, "التاريخ خطأ");
 
         // أو تعديلها أولاً: تعود مسودة بلا تواقيع
-        form.JustifiedDays = 2;
+        form.PaperNumber = "ص-9";
         var edited = await _w.As(Head, new UpdateSupervisionPenaltyCommand(id, form));
         Assert.Equal(("مسودة", 0, 0), (edited.Document.StatusName, edited.Document.SignaturesCount, edited.Document.Signatures.Count));
         Assert.Equal("مؤرشفة", (await _w.Approve(id)).StatusName);

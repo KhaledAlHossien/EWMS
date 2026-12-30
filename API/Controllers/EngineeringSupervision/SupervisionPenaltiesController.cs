@@ -36,9 +36,9 @@ namespace API.Controllers.EngineeringSupervision
         /// <summary>الحساب أثناء تعبئة النموذج، بلا حفظ. 400 إن لم يكن في العقد تأخير يُغرَّم</summary>
         [HttpGet("Calculate")]
         [Authorize(Policy = "AnySupervisionPenaltyWrite")]
-        public async Task<ActionResult<SupervisionPenaltyCalculationDto>> Calculate([FromQuery] int contractId, [FromQuery] int justifiedDays,
+        public async Task<ActionResult<SupervisionPenaltyCalculationDto>> Calculate([FromQuery] int contractId,
             [FromQuery] decimal? statementsTotal, [FromQuery] DateTime? delayTo)
-            => Ok(await _mediator.Send(new CalculateSupervisionPenaltyQuery(contractId, delayTo, justifiedDays, statementsTotal)));
+            => Ok(await _mediator.Send(new CalculateSupervisionPenaltyQuery(contractId, delayTo, statementsTotal)));
 
         [HttpPost("Create")]
         [Authorize(Policy = "CreateSupervisionPenalty")]

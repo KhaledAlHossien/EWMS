@@ -81,6 +81,7 @@ namespace Application.Features.EngineeringSupervision
             SupervisionAttachmentKind.FieldPhoto => "صورة ميدانية",
             SupervisionAttachmentKind.Letter => "كتاب",
             SupervisionAttachmentKind.Other => "ملف آخر",
+            SupervisionAttachmentKind.Justification => "الدراسة التبريرية لأمر التغيير",
             _ => v.ToString()
         };
 
@@ -114,6 +115,9 @@ namespace Application.Features.EngineeringSupervision
             SupervisionDocumentKind.DailyReport => "تقرير يومي",
             SupervisionDocumentKind.MeetingMinutes => "محضر اجتماع",
             SupervisionDocumentKind.OtherPaper => "كتاب أو وثيقة أخرى",
+            SupervisionDocumentKind.ChangeOrder => "أمر تغيير",
+            SupervisionDocumentKind.ContractAnnex => "ملحق عقد",
+            SupervisionDocumentKind.ContractorWarning => "إنذار مقاول",
             SupervisionDocumentKind.PenaltyLetter => "كتاب غرامة التأخير",
             SupervisionDocumentKind.ContractorEvaluation => "بطاقة تقييم المقاول",
             SupervisionDocumentKind.ProvisionalCommittee => "قرار تشكيل لجنة الاستلام المؤقت",
@@ -339,6 +343,23 @@ namespace Application.Features.EngineeringSupervision
             _ => v.ToString()
         };
 
+        public static string Name(SupervisionChangeRequester v) => v switch
+        {
+            SupervisionChangeRequester.Owner => "الجهة المالكة",
+            SupervisionChangeRequester.Contractor => "المقاول",
+            SupervisionChangeRequester.Supervision => "جهاز الإشراف",
+            _ => v.ToString()
+        };
+
+        public static string Name(SupervisionWarningReason v) => v switch
+        {
+            SupervisionWarningReason.ExecutionDelay => "التأخر في برامج التوريد والتنفيذ",
+            SupervisionWarningReason.Specifications => "عدم مطابقة المواصفات الفنية",
+            SupervisionWarningReason.Documents => "التقصير في تقديم الوثائق التعاقدية",
+            SupervisionWarningReason.GuaranteeExtension => "التأخر في تمديد الضمانات المصرفية",
+            _ => v.ToString()
+        };
+
         public static string Name(SupervisionDeadlineKind v) => v switch
         {
             SupervisionDeadlineKind.BidsOpening => "نهاية التقديم وفتح المظاريف",
@@ -347,6 +368,7 @@ namespace Application.Features.EngineeringSupervision
             SupervisionDeadlineKind.OffersValidity => "نهاية التزام العارضين بعروضهم",
             SupervisionDeadlineKind.CommitteeValidity => "نهاية مدة لجنة الفض",
             SupervisionDeadlineKind.GuaranteeExpiry => "انتهاء كفالة",
+            SupervisionDeadlineKind.WarningEnd => "نهاية مهلة إنذار مقاول",
             _ => v.ToString()
         };
 

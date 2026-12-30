@@ -41,6 +41,7 @@ namespace Application.Features.EngineeringSupervision.Documents.Commands.Submit
                 ?? SupervisionDocumentRules.ContentProblem(document.Kind, await _service.GetContentAsync(document.Id));
             if (problem != null) throw new InvalidOperationException(problem);
 
+            // أمر التغيير قِيس من عقده في FactsAsync، ويُقاس ثانية عند آخر توقيع
             if (document.Kind == SupervisionDocumentKind.PriceMatch) await _prices.FreezeAsync(document);
             if (document.Kind == SupervisionDocumentKind.PenaltyLetter) SupervisionPenaltySupport.Freeze(document);
             await _approvals.StartAsync(document);
