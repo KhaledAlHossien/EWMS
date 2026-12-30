@@ -72,6 +72,15 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
         public Task<(List<SupervisionActivityLogDto> Items, int Total)> GetForEntityAsync(SupervisionEntityType type, int entityId, int page, int pageSize) =>
             PageAsync(_context.SupervisionActivityLogs.Where(l => l.EntityType == type && l.EntityId == entityId), page, pageSize);
 
+        public async Task<(List<SupervisionActivityLogDto> Items, int Total)> GetForDocumentAsync(int documentId, int page, int pageSize)
+        {
+            var files = await _context.SupervisionAttachments.Where(a => a.DocumentId == documentId).Select(a => a.Id).ToListAsync();
+            return files.Count == 0
+                ? await GetForEntityAsync(SupervisionEntityType.Document, documentId, page, pageSize)
+                : await PageAsync(_context.SupervisionActivityLogs.Where(l => (l.EntityType == SupervisionEntityType.Document && l.EntityId == documentId)
+                    || (l.EntityType == SupervisionEntityType.Attachment && files.Contains(l.EntityId))), page, pageSize);
+        }
+
         public async Task<(string? Details, DateTime CreatedAt)?> GetLastAsync(SupervisionEntityType type, int entityId, SupervisionLogAction action)
         {
             var row = await _context.SupervisionActivityLogs.AsNoTracking()

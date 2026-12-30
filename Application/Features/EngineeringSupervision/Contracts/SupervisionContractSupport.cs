@@ -2,6 +2,7 @@ using Application.Common;
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.Boqs;
+using Application.Features.EngineeringSupervision.Documents;
 using Application.Features.EngineeringSupervision.FollowUp;
 using Application.Features.EngineeringSupervision.Quantities;
 using Application.Interfaces.EngineeringSupervision;
@@ -196,6 +197,15 @@ namespace Application.Features.EngineeringSupervision.Contracts
             dto.CanCancel = SupervisionRules.CanCancel(status) && Can(SupervisionPermissions.CloseContract);
             dto.CanTerminate = SupervisionRules.CanTerminate(status) && Can(SupervisionPermissions.CloseContract);
             dto.CanAddGuarantee = !SupervisionRules.IsClosed(status) && Can(SupervisionPermissions.CreateGuarantee);
+            dto.CanSetExchangeRate = SupervisionRules.TakesExchangeRate((SupervisionCurrency)dto.Currency, status) && Can(SupervisionPermissions.EditContract);
+
+            bool CanAdd(SupervisionDocumentKind kind) => Can(SupervisionDocumentRules.PermissionsOf(kind).Create)
+                && SupervisionDocumentRules.CreateProblem(kind, status, dto.CommencementDate, dto.ActualEndDate) == null;
+            dto.AddableDocumentKinds = SupervisionDocumentRules.GeneralContractKinds.Where(CanAdd).Select(k => (int)k).ToList();
+            dto.CanAddDocument = dto.AddableDocumentKinds.Count > 0;
+            dto.CanAddVisit = CanAdd(SupervisionDocumentKind.FieldVisit);
+            dto.CanAddQuantityReport = CanAdd(SupervisionDocumentKind.QuantityReport);
+            dto.CanAddMaterialReport = CanAdd(SupervisionDocumentKind.MaterialReport);
             return dto;
         }
 
@@ -228,6 +238,10 @@ namespace Application.Features.EngineeringSupervision.Contracts
         {
             List<string> warnings = [];
             var status = (SupervisionContractStatus)dto.Status;
+            // المستلم نهائياً أيضاً: يبقى في متوسط إنجاز المشروع
+            if (dto.UsdToSypRate == null && SupervisionDocumentRules.IsSigned(status) && SupervisionRules.IsOpen((SupervisionProjectStatus)dto.ProjectStatus)
+                && SupervisionRules.TakesExchangeRate((SupervisionCurrency)dto.Currency, status) && await _service.HasSignedSypAsync(dto.ProjectId))
+                warnings.Add("العقد بالدولار بلا سعر صرف، وفي المشروع عقد بالليرة: لا يُحسب إنجاز المشروع قبل كتابته");
             if (SupervisionRules.IsClosed(status)) return warnings;
 
             if (await _contractors.GetByIdAsync(dto.ContractorId) is { } contractor)

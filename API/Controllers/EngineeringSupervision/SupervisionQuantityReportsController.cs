@@ -8,6 +8,7 @@ using Application.Features.EngineeringSupervision.Quantities.Commands.ImportLine
 using Application.Features.EngineeringSupervision.Quantities.Commands.Update;
 using Application.Features.EngineeringSupervision.Quantities.Queries.GetAll;
 using Application.Features.EngineeringSupervision.Quantities.Queries.GetById;
+using Application.Features.EngineeringSupervision.Quantities.Queries.GetPick;
 using Application.Features.EngineeringSupervision.Quantities.Queries.GetSummary;
 using Application.Features.EngineeringSupervision.Quantities.Queries.GetTemplate;
 using MediatR;
@@ -41,6 +42,12 @@ namespace API.Controllers.EngineeringSupervision
         [Authorize(Policy = "AnySupervisionDocumentRead")]
         public async Task<ActionResult<SupervisionQuantityReportDto>> Get(int id, [FromQuery] bool allItems = false)
             => Ok(await _mediator.Send(new GetSupervisionQuantityReportByIdQuery(id, allItems)));
+
+        /// <summary>محاضر العقد المؤرشفة (رقمها وفترتها فقط) لنموذجي مطابقة الكشوف ومطابقة المواد، ولو بلا صلاحية عرض الكميات</summary>
+        [HttpGet("Pick/{contractId:int}")]
+        [Authorize(Policy = "AnySupervisionQuantityReportPick")]
+        public async Task<ActionResult<List<SupervisionDocumentPickDto>>> Pick(int contractId)
+            => Ok(await _mediator.Send(new GetSupervisionQuantityReportPickQuery(contractId)));
 
         /// <summary>المنفَّذ والباقي من كل بند في العقد حتى آخر محضر مؤرشف</summary>
         [HttpGet("Summary/{contractId:int}")]

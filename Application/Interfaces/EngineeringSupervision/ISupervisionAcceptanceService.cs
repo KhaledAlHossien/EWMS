@@ -13,6 +13,8 @@ namespace Application.Interfaces.EngineeringSupervision
         Task<bool> IsCommitteeAsync(int documentId, int contractId, SupervisionDocumentKind committee);
         /// <summary>يوم الكشف في محضر الاستلام المؤقت المعمول به للعقد</summary>
         Task<DateTime?> GetProvisionalDateAsync(int contractId);
+        /// <summary>يوم الكشف في كل من محضري الاستلام المعمول بهما للعقد (بلا مفتاح = لم يُستلم)</summary>
+        Task<Dictionary<SupervisionDocumentKind, DateTime>> GetAcceptedDatesAsync(int contractId);
         /// <summary>وثائق العقد غير الملغاة من هذه الأنواع، من الأقدم</summary>
         Task<List<SupervisionProgressRow>> GetProgressAsync(int contractId, IReadOnlyCollection<SupervisionDocumentKind> kinds);
         /// <summary>وثائق العقد بكل أنواعها التي لم تُؤرشف ولم تُلغَ</summary>

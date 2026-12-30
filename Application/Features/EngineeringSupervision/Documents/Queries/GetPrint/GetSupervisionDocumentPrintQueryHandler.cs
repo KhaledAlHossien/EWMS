@@ -14,15 +14,17 @@ namespace Application.Features.EngineeringSupervision.Documents.Queries.GetPrint
         private readonly ISupervisionProjectService _projects;
         private readonly ISupervisionDocumentService _service;
         private readonly ISupervisionApprovalService _approvals;
+        private readonly ISupervisionAcceptanceService _acceptances;
         private readonly SupervisionDocumentSupport _documents;
         private readonly SupervisionKit _kit;
 
         public GetSupervisionDocumentPrintQueryHandler(ISupervisionProjectService projects, ISupervisionDocumentService service, ISupervisionApprovalService approvals,
-            SupervisionDocumentSupport documents, SupervisionKit kit)
+            ISupervisionAcceptanceService acceptances, SupervisionDocumentSupport documents, SupervisionKit kit)
         {
             _projects = projects;
             _service = service;
             _approvals = approvals;
+            _acceptances = acceptances;
             _documents = documents;
             _kit = kit;
         }
@@ -34,6 +36,8 @@ namespace Application.Features.EngineeringSupervision.Documents.Queries.GetPrint
             var header = await _documents.HeaderAsync(document.Id, viewer);
             var project = document.ProjectId is int projectId ? await _projects.GetDtoAsync(projectId) : null;
             var ended = document.ContractId is int contractId ? await _service.GetArchivedAsync(contractId, SupervisionDocumentKind.EndOfWorks) : null;
+            SupervisionContractStatus? stage = document.Contract is { } contract
+                ? SupervisionDocumentRules.StatusOn(document.Kind, document.DocumentDate, contract, await _acceptances.GetAcceptedDatesAsync(contract.Id)) : null;
             var images = header.Signatures.Any(s => s.HasSignature) ? await _approvals.GetImagesAsync(document.Id) : [];
             return new SupervisionDocumentPrintDto
             {
@@ -51,6 +55,8 @@ namespace Application.Features.EngineeringSupervision.Documents.Queries.GetPrint
                 ExecutionOrderDate = project?.ExecutionOrderDate,
                 EndOfWorksNumber = ended?.Number,
                 EndOfWorksDate = ended?.Date,
+                ContractStatusAtDate = (int?)stage,
+                ContractStatusAtDateName = stage is { } status ? SupervisionRules.Name(status) : null,
                 Signatures = header.Signatures.Select(s => new SupervisionPrintSignatureDto
                 {
                     Signature = s,

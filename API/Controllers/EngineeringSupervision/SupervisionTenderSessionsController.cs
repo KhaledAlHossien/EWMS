@@ -6,6 +6,7 @@ using Application.Features.EngineeringSupervision.TenderSessions.Commands.Delete
 using Application.Features.EngineeringSupervision.TenderSessions.Commands.Update;
 using Application.Features.EngineeringSupervision.TenderSessions.Queries.GetAll;
 using Application.Features.EngineeringSupervision.TenderSessions.Queries.GetById;
+using Application.Features.EngineeringSupervision.TenderSessions.Queries.GetCommittees;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -35,6 +36,12 @@ namespace API.Controllers.EngineeringSupervision
         [Authorize(Policy = "AnySupervisionDocumentRead")]
         public async Task<ActionResult<SupervisionTenderSessionDto>> Get(int id)
             => Ok(await _mediator.Send(new GetSupervisionTenderSessionByIdQuery(id)));
+
+        /// <summary>قرارات اللجنة التي تعقد جلسة المرحلة الحالية للعملية (الرقم والتاريخ وآخر السريان والحالة) لنموذج المحضر</summary>
+        [HttpGet("Committees/{tenderId:int}")]
+        [Authorize(Policy = "AnySupervisionTenderSessionWrite")]
+        public async Task<ActionResult<List<SupervisionDocumentPickDto>>> Committees(int tenderId)
+            => Ok(await _mediator.Send(new GetSupervisionTenderSessionCommitteesQuery(tenderId)));
 
         /// <summary>جلسة المرحلة الحالية للعملية. committeeDocumentId فارغ = لجنة الفرع السارية يوم الجلسة</summary>
         [HttpPost("Create")]

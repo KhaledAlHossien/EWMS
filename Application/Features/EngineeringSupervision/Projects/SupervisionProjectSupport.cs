@@ -179,10 +179,11 @@ namespace Application.Features.EngineeringSupervision.Projects
             dto.CanImportBoq = open && Can(SupervisionPermissions.ImportBoq);
             dto.CanAddContract = open && Can(SupervisionPermissions.CreateContract);
             dto.CanAddTender = open && Can(SupervisionPermissions.CreateTender);
+            dto.CanAddDocument = open && Can(SupervisionPermissions.CreateDocument);
             dto.AllowedStatuses = Can(SupervisionPermissions.ChangeProjectStatus)
                 ? Enum.GetValues<SupervisionProjectStatus>()
                     .Where(to => SupervisionRules.CanMove(status, to)
-                        && SupervisionRules.MoveProblem(to, dto.OpenTendersCount, dto.OpenContractsCount, dto.HeldGuaranteesCount) == null)
+                        && SupervisionRules.MoveProblem(to, dto.OpenTendersCount, dto.OpenContractsCount, dto.ExecutedContractsCount, dto.HeldGuaranteesCount) == null)
                     .Select(to => (int)to).ToList()
                 : [];
             return dto;

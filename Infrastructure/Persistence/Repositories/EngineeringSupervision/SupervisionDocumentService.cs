@@ -1,5 +1,6 @@
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Features.EngineeringSupervision;
 using Application.Features.EngineeringSupervision.Approvals;
 using Application.Features.EngineeringSupervision.Tenders;
 using Application.Interfaces.EngineeringSupervision;
@@ -260,6 +261,25 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
             _context.SupervisionDocuments.AsNoTracking()
                 .Where(d => d.ContractId == contractId && d.Kind == kind && d.Status == SupervisionDocumentStatus.Archived)
                 .OrderByDescending(d => d.Id).Select(d => new SupervisionPaperRow(d.PaperNumber ?? d.Number, d.DocumentDate)).FirstOrDefaultAsync();
+
+        public async Task<List<SupervisionDocumentPickDto>> GetCommitteesAsync(SupervisionDocumentKind committee, int branchId, int? contractId) =>
+            (await _context.SupervisionDocuments.AsNoTracking()
+                .Where(d => d.BranchId == branchId && d.Kind == committee && d.ContractId == contractId && d.Status != SupervisionDocumentStatus.Cancelled)
+                .Select(d => new { d.Id, d.Number, d.DocumentDate, d.Status, d.ValidUntil })
+                .ToListAsync())
+            .OrderByDescending(d => d.Status == SupervisionDocumentStatus.Archived).ThenByDescending(d => d.Status == SupervisionDocumentStatus.PendingSignatures)
+            .ThenByDescending(d => d.Id)
+            .Select(d => new SupervisionDocumentPickDto
+            {
+                Id = d.Id,
+                Number = d.Number,
+                Kind = (int)committee,
+                KindName = SupervisionRules.Name(committee),
+                DocumentDate = d.DocumentDate,
+                Status = (int)d.Status,
+                StatusName = SupervisionRules.Name(d.Status),
+                ValidUntil = d.ValidUntil
+            }).ToList();
 
         public Task<int> CountOpenFindingsAsync(int contractId) =>
             _context.SupervisionFindings.CountAsync(f => f.ContractId == contractId && f.Status == SupervisionFindingStatus.Open);

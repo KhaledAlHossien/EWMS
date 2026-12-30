@@ -54,6 +54,10 @@ namespace Application.Features.EngineeringSupervision.Documents
             !NeedsSummary(kind) && !IsOpeningCommittee(kind) && !NeedsTender(kind)
             && kind is not (SupervisionDocumentKind.ExecutionCommittee or SupervisionDocumentKind.SiteReceipt);
 
+        /// <summary>أنواع صفحة الوثائق التي تُكتب لعقد أو يصح ربطها به (لا قرارا لجنتي الفض ولا إخطار الترسية)</summary>
+        public static readonly SupervisionDocumentKind[] GeneralContractKinds =
+            Enum.GetValues<SupervisionDocumentKind>().Where(k => IsGeneral(k) && !IsOpeningCommittee(k) && !NeedsTender(k)).ToArray();
+
         /// <summary>موقّع ولو انتهى أمره؛ لا ورق ميداني لعقد لم يُوقَّع أو أُلغي قبل المباشرة</summary>
         public static bool IsSigned(SupervisionContractStatus status) =>
             status is not (SupervisionContractStatus.Preparing or SupervisionContractStatus.Cancelled);

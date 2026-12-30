@@ -55,10 +55,13 @@ namespace Application.Features.EngineeringSupervision
         public static bool IsOpen(SupervisionProjectStatus status) =>
             status is SupervisionProjectStatus.Running or SupervisionProjectStatus.Suspended;
 
+        /// <summary>ما يمنع العمل في مشروع مقفل (null = مفتوح)</summary>
+        public static string? LockedReason(SupervisionProjectStatus status) =>
+            IsOpen(status) ? null : $"المشروع {Name(status)} — أعده إلى «جارٍ» أولاً";
+
         public static void EnsureOpen(SupervisionProject project)
         {
-            if (!IsOpen(project.Status))
-                throw new InvalidOperationException($"المشروع {Name(project.Status)} — أعده إلى «جارٍ» أولاً");
+            if (LockedReason(project.Status) is string reason) throw new InvalidOperationException(reason);
         }
 
         /// <summary>الانتقالات المسموحة: من المقفل إلى «جارٍ» فقط</summary>
@@ -75,8 +78,11 @@ namespace Application.Features.EngineeringSupervision
             to is SupervisionProjectStatus.Suspended or SupervisionProjectStatus.Cancelled
             || (to == SupervisionProjectStatus.Running && !IsOpen(from));
 
-        /// <summary>ما يمنع إكمال المشروع أو إلغاءه (null = لا مانع): عملية تعاقد أو عقد لم ينتهِ أمره، وللإكمال كفالة ما زالت محجوزة</summary>
-        public static string? MoveProblem(SupervisionProjectStatus to, int openTenders, int openContracts, int heldGuarantees)
+        /// <summary>
+        /// ما يمنع إكمال المشروع أو إلغاءه (null = لا مانع): عملية تعاقد أو عقد لم ينتهِ أمره. وللإكمال أيضاً عقد واحد على الأقل
+        /// نُفّذ (مستلم نهائياً أو مفسوخ، والملغى لا يُحسب)، ولا كفالة ما زالت محجوزة.
+        /// </summary>
+        public static string? MoveProblem(SupervisionProjectStatus to, int openTenders, int openContracts, int executedContracts, int heldGuarantees)
         {
             if (to is not (SupervisionProjectStatus.Completed or SupervisionProjectStatus.Cancelled)) return null;
             var verb = to == SupervisionProjectStatus.Completed ? "إكماله" : "إلغائه";
@@ -84,6 +90,8 @@ namespace Application.Features.EngineeringSupervision
                 return $"في المشروع عمليات تعاقد لم تنتهِ ({openTenders}) — أكملها إلى توقيع عقدها أو ألغها قبل {verb}";
             if (openContracts > 0)
                 return $"في المشروع عقود لم ينتهِ أمرها ({openContracts}) — استلمها نهائياً أو افسخها أو ألغها قبل {verb}";
+            if (to == SupervisionProjectStatus.Completed && executedContracts == 0)
+                return "ليس في المشروع عقد مستلم نهائياً أو مفسوخ — لا يُكمَل مشروع لم يُنفَّذ فيه عقد، ويُلغى إن صُرف النظر عنه";
             if (to == SupervisionProjectStatus.Completed && heldGuarantees > 0)
                 return $"في المشروع كفالات محجوزة ({heldGuarantees}) — قرّر الإفراج عنها أو مصادرتها قبل {verb}";
             return null;
@@ -101,6 +109,13 @@ namespace Application.Features.EngineeringSupervision
         /// <summary>انتهى أمره: مستلم نهائياً أو مفسوخ أو ملغى (لا يمنع إكمال المشروع أو إلغاءه)</summary>
         public static bool IsClosed(SupervisionContractStatus status) =>
             status is SupervisionContractStatus.FinallyAccepted or SupervisionContractStatus.Terminated or SupervisionContractStatus.Cancelled;
+
+        /// <summary>
+        /// سعر الصرف يُكتب ويُعدَّل بعد التوقيع أيضاً: لا يدخل في قيمة العقد ولا غرامته ولا تأميناته، بل في متوسط إنجاز مشروع عقوده
+        /// بعملتين. ولا معنى له لعقد بالليرة، ولا لمفسوخ أو ملغى (خارج المتوسط).
+        /// </summary>
+        public static bool TakesExchangeRate(SupervisionCurrency currency, SupervisionContractStatus status) =>
+            currency == SupervisionCurrency.Usd && CountsAsContracted(status);
 
         /// <summary>الملغى والمفسوخ لا تُحسب كمياتهما متعاقداً عليها</summary>
         public static bool CountsAsContracted(SupervisionContractStatus status) =>

@@ -45,7 +45,7 @@ namespace Application.Features.EngineeringSupervision.PriceMatches
             match.FinalStatementDate = dto.FinalStatementDate?.Date;
 
             var items = await _contracts.GetItemsAsync(contractId);
-            if (items.Count == 0) throw new InvalidOperationException("العقد بلا بنود — مطابقة الكشوف لعقد له بنود بأسعارها");
+            if (items.Count == 0) throw new InvalidOperationException(SupervisionPriceMatchRules.NoItems);
             var statements = dto.Lines == null ? Saved(match) : SupervisionPriceMatchRules.Statements(dto.Lines, items.Select(i => i.Id).ToHashSet());
             await FillAsync(match, contractId, report.PeriodTo, items, statements);
         }
@@ -79,15 +79,11 @@ namespace Application.Features.EngineeringSupervision.PriceMatches
         private async Task<SupervisionReportPeriodRow> ReportAsync(int contractId, int chosenId)
         {
             var archived = await _quantities.GetPeriodsAsync(contractId);
-            if (archived.Count == 0)
-                throw new InvalidOperationException("لا تقرير كميات مؤرشف لهذا العقد — أرشف الحصر الفعلي أو محضر الحصر النهائي أولاً");
-            if (chosenId <= 0) return Latest(archived);
+            if (archived.Count == 0) throw new InvalidOperationException(SupervisionPriceMatchRules.NoReport);
+            if (chosenId <= 0) return SupervisionPriceMatchRules.Latest(archived);
             return archived.FirstOrDefault(r => r.DocumentId == chosenId)
                 ?? throw new InvalidOperationException("تقرير الكميات المختار ليس من محاضر الحصر المؤرشفة لهذا العقد — اختر غيره");
         }
-
-        private static SupervisionReportPeriodRow Latest(List<SupervisionReportPeriodRow> archived) =>
-            archived.LastOrDefault(r => r.Kind == SupervisionDocumentKind.QuantitySurvey) ?? archived[^1];
 
         // ════════════════════ الـ DTO ════════════════════
 
@@ -147,7 +143,7 @@ namespace Application.Features.EngineeringSupervision.PriceMatches
 
             // لا يعني إلا المسودة: المرسلة والمؤرشفة أرقامها ثابتة
             if (!dto.QuantityReportArchived) warnings.Add($"{dto.QuantityReportKindName} {dto.QuantityReportNumber} لم يعد مؤرشفاً — اختر تقرير كميات مؤرشفاً");
-            else if (Latest(await _quantities.GetPeriodsAsync(contractId)) is { } latest && latest.DocumentId != dto.QuantityReportId)
+            else if (SupervisionPriceMatchRules.Latest(await _quantities.GetPeriodsAsync(contractId)) is { } latest && latest.DocumentId != dto.QuantityReportId)
                 warnings.Add($"للعقد تقرير كميات أحدث: {SupervisionRules.Name(latest.Kind)} {latest.Number}");
             if (await _headers.GetOtherAsync(contractId, SupervisionDocumentKind.PriceMatch, dto.Document.Id) is { } other)
                 warnings.Add($"للعقد مطابقة كشوف أخرى: {other.Number} ({SupervisionRules.Name(other.Status)})");

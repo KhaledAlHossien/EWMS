@@ -1,6 +1,8 @@
 using Application.DTOs.Request.EngineeringSupervision;
 using Application.DTOs.Response.EngineeringSupervision;
+using Application.Interfaces.EngineeringSupervision;
 using Domain.Entities.EngineeringSupervision;
+using Domain.Enums.EngineeringSupervision;
 
 namespace Application.Features.EngineeringSupervision.PriceMatches
 {
@@ -8,6 +10,16 @@ namespace Application.Features.EngineeringSupervision.PriceMatches
     public static class SupervisionPriceMatchRules
     {
         public const string NoLines = "المطابقة بلا بنود — أدخل كميات الكشوف أو استوردها من Excel";
+        public const string NoReport = "لا تقرير كميات مؤرشف لهذا العقد — أرشف الحصر الفعلي أو محضر الحصر النهائي أولاً";
+        public const string NoItems = "العقد بلا بنود — مطابقة الكشوف لعقد له بنود بأسعارها";
+
+        /// <summary>ما يمنع إضافة مطابقة للعقد أياً كان ما يُكتب فيها (null = لا مانع)، بعد مرحلته</summary>
+        public static string? CreateProblem(bool hasArchivedReport, bool hasItems) => !hasArchivedReport ? NoReport : hasItems ? null : NoItems;
+
+        /// <summary>تقرير الكميات المعتمد إن لم يُختر غيره: آخر حصر فعلي مؤرشف، وإلا آخر محضر حصر</summary>
+        /// <param name="archived">فترات محاضر العقد المؤرشفة من الأقدم</param>
+        public static SupervisionReportPeriodRow Latest(List<SupervisionReportPeriodRow> archived) =>
+            archived.LastOrDefault(r => r.Kind == SupervisionDocumentKind.QuantitySurvey) ?? archived[^1];
 
         /// <summary>كميات الكشوف من النموذج: البند من العقد ومرة واحدة</summary>
         public static Dictionary<int, (decimal Quantity, string? Note)> Statements(IEnumerable<SupervisionPriceMatchLineFormDto> lines, IReadOnlySet<int> contractItemIds)

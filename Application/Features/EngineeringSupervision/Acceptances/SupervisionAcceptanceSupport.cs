@@ -63,7 +63,7 @@ namespace Application.Features.EngineeringSupervision.Acceptances
                     : throw new KeyNotFoundException("قرار تشكيل اللجنة غير موجود على هذا العقد");
             if (current > 0) return current;
             return await _service.GetCommitteeAsync(contractId, committee)
-                ?? throw new InvalidOperationException($"لا {SupervisionRules.Name(committee)} لهذا العقد — أضفه أولاً: أعضاؤه هم من يوقّع المحضر");
+                ?? throw new InvalidOperationException(SupervisionAcceptanceRules.NoCommittee(committee));
         }
 
         // ════════════════════ الـ DTO ════════════════════

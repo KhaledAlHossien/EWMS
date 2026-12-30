@@ -70,10 +70,10 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
 
         public async Task<List<SupervisionReportPeriodRow>> GetPeriodsAsync(int contractId) =>
             (await Archived(contractId).AsNoTracking()
-                .Select(r => new { r.DocumentId, r.Document.Kind, r.Document.Number, r.PeriodFrom, r.PeriodTo, r.IsCumulative, r.IsFinal })
+                .Select(r => new { r.DocumentId, r.Document.Kind, r.Document.Number, r.PeriodFrom, r.PeriodTo, r.IsCumulative, r.IsFinal, r.Document.DocumentDate })
                 .ToListAsync())
             .OrderBy(r => r.PeriodTo).ThenBy(r => r.DocumentId)
-            .Select(r => new SupervisionReportPeriodRow(r.DocumentId, r.Kind, r.Number, r.PeriodFrom, r.PeriodTo, r.IsCumulative, r.IsFinal))
+            .Select(r => new SupervisionReportPeriodRow(r.DocumentId, r.Kind, r.Number, r.PeriodFrom, r.PeriodTo, r.IsCumulative, r.IsFinal, r.DocumentDate))
             .ToList();
     }
 }
