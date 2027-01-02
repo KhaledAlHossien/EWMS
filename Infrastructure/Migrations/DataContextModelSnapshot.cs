@@ -5699,12 +5699,18 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<bool?>("OpenedInOrder")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Phase")
                         .HasColumnType("int");
 
                     b.Property<string>("Place")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool?>("PricesVerified")
+                        .HasColumnType("bit");
 
                     b.Property<int?>("RecommendedBidId")
                         .HasColumnType("int");

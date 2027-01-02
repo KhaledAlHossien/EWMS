@@ -241,7 +241,7 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                 s.Phase,
                 s.Document.Tender!.Path,
                 s.Document.TenderId,
-                AllDeclared = s.CountMatches && s.NoBanned && s.NoKinship,
+                AllDeclared = s.CountMatches && s.NoBanned && s.NoKinship && s.OpenedInOrder != false && s.PricesVerified != false,
                 RecommendedStatus = s.RecommendedBid == null ? null : (SupervisionBidStatus?)s.RecommendedBid.Status,
                 s.IsUnanimous
             }).FirstOrDefaultAsync();

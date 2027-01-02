@@ -40,7 +40,7 @@ namespace Application.Features.EngineeringSupervision.TenderSessions
             (session.CommitteeDocumentId, session.CommitteeDocument) = (committee.Id, committee);
             (session.HeldAt, session.Place, session.ObserverName) = (heldAt, SupervisionRules.Clean(dto.Place), SupervisionRules.Clean(dto.ObserverName));
             (session.CountMatches, session.NoBanned, session.NoKinship) = (dto.CountMatches, dto.NoBanned, dto.NoKinship);
-            ApplyRecommendation(dto, session, tender);
+            ApplyFinancial(dto, session, tender);
 
             await _documents.SetMembersAsync(document, dto.Members);
             var others = await _service.GetMembersAsync(tender.Id, OtherCommittee(session.Phase), document.Id);
@@ -53,13 +53,19 @@ namespace Application.Features.EngineeringSupervision.TenderSessions
             SupervisionTenderDocumentRules.CommitteeOf(phase) == SupervisionDocumentKind.FinancialOpeningCommittee
                 ? SupervisionDocumentKind.TechnicalOpeningCommittee : SupervisionDocumentKind.FinancialOpeningCommittee;
 
-        /// <summary>التوصية في محضر المالي وحده: عرض مسعَّر ما زال ينافس، أو لا أحد (توصية بإعلان الفشل)</summary>
-        private static void ApplyRecommendation(SupervisionTenderSessionFormDto dto, SupervisionTenderSession session, SupervisionTender tender)
+        /// <summary>
+        /// ما للمالية وحدها: التوصية (عرض مسعَّر ما زال ينافس، أو لا أحد = توصية بإعلان الفشل) وإقرارا فض الأسعار؛ يبقى فارغاً في الوثائق
+        /// والفني مهما أُرسل
+        /// </summary>
+        private static void ApplyFinancial(SupervisionTenderSessionFormDto dto, SupervisionTenderSession session, SupervisionTender tender)
         {
-            var bid = session.Phase == SupervisionTenderPhase.Financial && dto.RecommendedBidId is int id
+            var financial = session.Phase == SupervisionTenderPhase.Financial;
+            var bid = financial && dto.RecommendedBidId is int id
                 ? SupervisionTenderRules.PricedFinalist(tender, id, "العرض الموصى به") : null;
             (session.RecommendedBidId, session.RecommendedBid) = (bid?.Id, bid);
-            session.IsUnanimous = session.Phase == SupervisionTenderPhase.Financial ? dto.IsUnanimous : null;
+            session.IsUnanimous = financial ? dto.IsUnanimous : null;
+            session.OpenedInOrder = financial ? dto.OpenedInOrder : null;
+            session.PricesVerified = financial ? dto.PricesVerified : null;
         }
 
         private async Task<SupervisionDocument> CommitteeAsync(int? chosenId, SupervisionTenderSession session, int branchId, DateTime heldAt)

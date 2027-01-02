@@ -24,6 +24,9 @@ namespace Application.DTOs.Request.EngineeringSupervision
         public int? RecommendedBidId { get; set; }
         /// <summary>للمالية: true بالإجماع، false بالأغلبية</summary>
         public bool? IsUnanimous { get; set; }
+        /// <summary>إقرارا المالية: فُضّت العروض بالتسلسل وأشّر عليها رئيس اللجنة، وتحققت من نتائجها الحسابية. null = لم تُسأل اللجنة</summary>
+        public bool? OpenedInOrder { get; set; }
+        public bool? PricesVerified { get; set; }
         /// <summary>أعضاء متممون لهذه الجلسة وحدها (role = 4)؛ null = بلا تغيير</summary>
         public List<SupervisionCommitteeMemberFormDto>? Members { get; set; }
         public byte[]? RowVersion { get; set; }

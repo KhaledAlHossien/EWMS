@@ -16,7 +16,9 @@ namespace Application.Features.EngineeringSupervision.TenderSessions
                 .Add("لا محروم بين العارضين", YesNo(before.NoBanned), YesNo(after.NoBanned))
                 .Add("لا قرابة", YesNo(before.NoKinship), YesNo(after.NoKinship))
                 .Add("العرض الموصى به", before.RecommendedName, after.RecommendedName)
-                .Add("بالإجماع", YesNo(before.IsUnanimous), YesNo(after.IsUnanimous));
+                .Add("بالإجماع", YesNo(before.IsUnanimous), YesNo(after.IsUnanimous))
+                .Add("فُضّت العروض بالتسلسل", YesNo(before.OpenedInOrder), YesNo(after.OpenedInOrder))
+                .Add("تحققت اللجنة من الحسابات", YesNo(before.PricesVerified), YesNo(after.PricesVerified));
 
         private static string? YesNo(bool? value) => value == null ? null : value.Value ? "نعم" : "لا";
     }

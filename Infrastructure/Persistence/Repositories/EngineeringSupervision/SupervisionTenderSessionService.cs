@@ -35,7 +35,9 @@ namespace Infrastructure.Persistence.Repositories.EngineeringSupervision
                         NoKinship = s.NoKinship,
                         RecommendedBidId = s.RecommendedBidId,
                         RecommendedName = s.RecommendedBid == null ? null : s.RecommendedBid.Contractor.Name,
-                        IsUnanimous = s.IsUnanimous
+                        IsUnanimous = s.IsUnanimous,
+                        OpenedInOrder = s.OpenedInOrder,
+                        PricesVerified = s.PricesVerified
                     }
                 })
                 .ToListAsync())
