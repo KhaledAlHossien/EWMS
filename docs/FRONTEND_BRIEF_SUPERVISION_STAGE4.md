@@ -223,6 +223,7 @@
   "countMatches": true, "noBanned": true, "noKinship": true,
   "recommendedBidId": null,
   "isUnanimous": null,
+  "openedInOrder": null, "pricesVerified": null,
   "members": null,
   "summary": null,
   "rowVersion": null
@@ -231,6 +232,11 @@
 
 - المرحلة يحددها الخادم من حالة العملية، و`committeeDocumentId=null` يأخذ آخر لجنة سارية. وقائمة لجان المرحلة من `SupervisionTenderSessions/Committees/{tenderId}`.
 - **الإقرارات الثلاثة:** إن كان أحدها `false` لزم `summary`.
+- **إقرارا المالية (2027-01-02):** `openedInOrder` (فُضّت العروض بالتسلسل وأشّر رئيس اللجنة على المفتوح منها) و`pricesVerified` (تحققت اللجنة من النتائج الحسابية). في الحفظ وفي الرد، في القائمة والتفاصيل:
+  - `null` = لم تُسأل اللجنة: لا يمنع الإرسال، ولا يُطبع عنه شيء. كل المحاضر السابقة كذلك.
+  - `false` يلزم معه `summary` كالإقرارات الثلاثة، وبالرسالة نفسها في `submitBlockedReason`.
+  - في جلستي الوثائق والفني يعودان `null` مهما أُرسل.
+  - **التعديل يحفظ ما أُرسل:** طلب حفظ بلا الحقلين يعيدهما `null`، فأرسلهما دائماً مع بقية الحقول.
 - **للمالية وحدها:** `recommendedBidId` و`isUnanimous`. ترك `recommendedBidId` فارغاً يعني أن اللجنة **توصي بإعلان الفشل**، ويلزم معه `summary`. اجعله خياراً صريحاً في النموذج لا حقلاً منسياً.
 - `bids` في التفاصيل جدول نتائج العروض في هذه المرحلة، للعرض والطباعة. بعد الأرشفة يبقى كما كان يوم الاعتماد.
 - لا يُرسل للتوقيع وفي مرحلته عرض بلا نتيجة أو بلا سعر (`submitBlockedReason`).
