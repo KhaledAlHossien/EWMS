@@ -29,6 +29,9 @@ namespace Application.DTOs.Response.EngineeringSupervision
         public int? RecommendedBidId { get; set; }
         public string? RecommendedName { get; set; }
         public bool? IsUnanimous { get; set; }
+        /// <summary>إقرارا المالية؛ null = لم تُسأل اللجنة (محضر أقدم، أو جلسة غير مالية) فلا يُطبع شيء عنهما</summary>
+        public bool? OpenedInOrder { get; set; }
+        public bool? PricesVerified { get; set; }
 
         /// <summary>العروض ونتائجها في هذه المرحلة، في التفاصيل فقط. لمحضر مؤرشف: كما كانت يوم اعتماده، لا كما صارت بعده</summary>
         public List<SupervisionBidDto> Bids { get; set; } = [];

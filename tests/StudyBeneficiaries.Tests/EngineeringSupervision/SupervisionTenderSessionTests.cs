@@ -283,6 +283,60 @@ public sealed class SupervisionTenderSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task Financial_declarations_are_kept_as_answered_and_a_refused_one_is_explained()
+    {
+        await _w.AddOpeningCommittees();
+        var (tender, cheap, _) = await _w.Priced(TenderForm((await _w.Open()).Id));
+        var form = SessionForm(tender.Id, cheap.Id);
+        var id = (await _w.AddSession(form)).Document.Id;
+        async Task<(bool?, bool?)> Save(bool? opened, bool? verified, string? summary = null)
+        {
+            (form.OpenedInOrder, form.PricesVerified, form.Summary) = (opened, verified, summary);
+            var saved = await _w.As(Head, new UpdateSupervisionTenderSessionCommand(id, form));
+            return (saved.OpenedInOrder, saved.PricesVerified);
+        }
+
+        // لم تُسأل اللجنة: يبقيان فارغين ولا يمنعان الإرسال
+        var read = await _w.As(Head, new GetSupervisionTenderSessionByIdQuery(id));
+        Assert.Equal(((bool?)null, (bool?)null), (read.OpenedInOrder, read.PricesVerified));
+        await _w.Submit(id);
+        await _w.ToDraft(id);
+
+        // امتنعت عن أحدهما: يُشرح في الملخص
+        Assert.Equal((false, true), await Save(false, true));
+        Assert.Contains("إقرار لم تقرّ به اللجنة", await Refused(() => _w.Submit(id)));
+        Assert.Equal((null, false), await Save(null, false));
+        Assert.Contains("إقرار لم تقرّ به اللجنة", await Refused(() => _w.Submit(id)));
+        Assert.Equal((true, false), await Save(true, false, "خطأ جمع في جدول أحد العروض، صُحّح أمام اللجنة"));
+        await _w.Submit(id);
+        await _w.ToDraft(id);
+
+        Assert.Equal((true, true), await Save(true, true));
+        var log = _w.Read(db => db.SupervisionActivityLogs.Where(l => l.Details != null).OrderByDescending(l => l.Id).Select(l => l.Details!).First());
+        Assert.Contains("تحققت اللجنة من الحسابات: لا ← نعم", log);
+        Assert.DoesNotContain("فُضّت العروض بالتسلسل", log);   // لم يتغيّر
+        await _w.Approve(id);
+        read = await _w.As(Head, new GetSupervisionTenderSessionByIdQuery(id));
+        Assert.Equal(((bool?)true, (bool?)true, "مؤرشفة"), (read.OpenedInOrder, read.PricesVerified, read.Document.StatusName));
+    }
+
+    [Fact]
+    public async Task Declarations_of_the_financial_opening_are_ignored_in_other_sessions()
+    {
+        await _w.AddOpeningCommittees();
+        var (tender, a, b) = await Opened();
+        await _w.Score(a.Id, Phase.Documents);
+        await _w.Score(b.Id, Phase.Documents);
+        var form = SessionForm(tender.Id);
+        (form.OpenedInOrder, form.PricesVerified) = (false, true);
+        var session = await _w.AddSession(form);
+        Assert.Equal(((bool?)null, (bool?)null), (session.OpenedInOrder, session.PricesVerified));
+        var edited = await _w.As(Head, new UpdateSupervisionTenderSessionCommand(session.Document.Id, form));
+        Assert.Equal(((bool?)null, (bool?)null), (edited.OpenedInOrder, edited.PricesVerified));
+        await _w.Submit(session.Document.Id);   // ولا يلزم لهما ملخص
+    }
+
+    [Fact]
     public async Task Draft_minutes_are_removed_and_closing_a_tender_waits_for_nothing_but_signatures()
     {
         await _w.AddOpeningCommittees();

@@ -35,6 +35,11 @@ namespace Domain.Entities.EngineeringSupervision
         public SupervisionBid? RecommendedBid { get; set; }
         /// <summary>للمالية: بالإجماع (true) أو بالأغلبية</summary>
         public bool? IsUnanimous { get; set; }
+        // إقرارا المالية؛ null = لم تُسأل اللجنة (المحاضر الأقدم)، فلا يُنسب إليها إقرار ولا امتناع
+        /// <summary>للمالية: فُضّت العروض بالتسلسل المدوّن في محضر التسجيل، وأشّر رئيس اللجنة على المفتوح منها</summary>
+        public bool? OpenedInOrder { get; set; }
+        /// <summary>للمالية: تحققت اللجنة من النتائج الحسابية للعروض</summary>
+        public bool? PricesVerified { get; set; }
 
         /// <summary>جدول نتائجها كما اعتُمد (يُكتب عند أرشفتها ويُمحى بعودتها مسودة)</summary>
         public List<SupervisionTenderSessionResult> Results { get; set; } = [];
